@@ -1,0 +1,44 @@
+---
+description: How to create git commits - message format, staging, and pre-commit checks
+alwaysApply: true
+---
+
+# Commit Conventions
+
+Commit only when the user asks. Before committing, run `git status` and `git diff --staged`.
+
+## Message Format (Conventional Commits)
+
+```text
+type(scope): imperative summary
+
+Optional body: explain why the change was made, wrapped at 72 characters.
+
+Optional footer: BREAKING CHANGE: ... or Refs: #123
+```
+
+- Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`.
+- Summary: 72 characters or fewer, imperative mood, no trailing period.
+
+```text
+// BAD
+updated stuff
+
+// GOOD
+feat(booking): reject overlapping appointment slots
+```
+
+## Staging
+- Stage explicit paths (`git add path/to/file`). Avoid `git add -A` or `git add .` unless `git status` has been reviewed.
+- One logical change per commit. Split unrelated changes into separate commits.
+- Keep formatting-only changes separate from behavior changes.
+
+## Pre-commit Checks
+- Stop and ask before committing if staged files include `.env`, keys, credentials, or machine-local config.
+- Run the relevant tests and linter when they exist. Do not commit code known to fail.
+- Do not use `--no-verify`. Fix the failing hook instead.
+
+## Identity and History
+- Use the repository's configured `user.name` and `user.email`. Do not set or change git identity on the user's behalf.
+- Do not `--amend` or rebase commits that have already been pushed.
+- Do not push unless the user asks. Push feature branches with `git push -u origin <branch>`.

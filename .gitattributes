@@ -1,0 +1,22 @@
+# Normalize text line endings to LF in the repository;
+# check out using the platform's native endings.
+* text=auto
+
+# Force LF for files consumed by Unix tooling
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# PowerShell scripts are run on Windows; keep CRLF
+*.ps1 text eol=crlf
+
+# Binary files: never diff or convert
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.woff binary
+*.woff2 binary

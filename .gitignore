@@ -1,0 +1,61 @@
+# ---- Secrets & local config (never commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+secrets.*
+*.local.json
+appsettings.*.local.json
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ---- Editors / IDEs ----
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.idea/
+*.swp
+*.swo
+
+# Cursor: share rules and skills, keep local state private
+.cursor/*
+!.cursor/rules/
+!.cursor/skills/
+
+# ---- Logs & temp ----
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+
+# ---- Build output & dependencies (adjust when the stack is chosen) ----
+node_modules/
+dist/
+build/
+out/
+coverage/
+bin/
+obj/
+target/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---- Test & tooling caches ----
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.parcel-cache/
+.next/
+.nuxt/

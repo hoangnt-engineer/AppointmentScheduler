@@ -1,0 +1,14 @@
+---
+description: Git branching, commit message, and repository hygiene standards
+alwaysApply: true
+---
+
+# Git Workflow
+
+- Default branch is `main`. Do not commit directly to `main` for feature work; use a short-lived branch.
+- Branch names: `feature/<short-topic>`, `fix/<short-topic>`, `chore/<short-topic>` (kebab-case).
+- Commit message format and staging rules live in `commit-conventions.mdc`.
+- Never commit secrets, `.env` files, credentials, or machine-local config. If one is staged, unstage it and add the pattern to `.gitignore`.
+- Never rewrite history on shared branches (`git push --force` only on your own unmerged branch, with `--force-with-lease`).
+- Never use `--no-verify` to bypass hooks; fix the failing check instead.
+- Do not commit generated output, dependencies (`node_modules/`, `.venv/`), or build artifacts.

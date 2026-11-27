@@ -1,0 +1,20 @@
+---
+description: Spec Kit feature workflow - spec, plan, tasks, then implement
+globs: specs/**,.specify/**
+alwaysApply: false
+---
+
+# Spec-Driven Workflow
+
+Features follow the Spec Kit sequence. Do not skip ahead.
+
+1. `specs/<###-feature>/spec.md` - what and why; user stories with acceptance criteria. No tech stack details.
+2. `specs/<###-feature>/plan.md` - how; architecture and stack choices checked against the constitution.
+3. `specs/<###-feature>/tasks.md` - ordered, checkable tasks grouped by user story.
+4. Implement tasks in order, marking each `[X]` in `tasks.md` as it completes.
+
+## Rules
+- Read `.specify/memory/constitution.md` before writing a plan. Constitution principles override other guidance.
+- Mark open questions in the spec as `[NEEDS CLARIFICATION]` rather than guessing.
+- Keep `spec.md` free of implementation details; keep `plan.md` free of user-story prose.
+- If implementation reveals a spec gap, update the spec first, then the plan, then the code.

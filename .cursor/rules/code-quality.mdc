@@ -1,0 +1,46 @@
+---
+description: General code quality, security, and testing standards for all source files
+alwaysApply: true
+---
+
+# Code Quality
+
+## Simplicity
+- Build the smallest change that fully satisfies the request. No speculative features or abstractions (YAGNI).
+- Prefer editing existing code over adding parallel implementations.
+- Keep functions small and single-purpose. Extract only when reused or when it clarifies intent.
+
+## Naming & Readability
+- Names describe intent: `appointmentStart`, not `d` or `tmp2`.
+- Delete dead code and commented-out blocks instead of leaving them behind.
+- Comments explain *why*, not *what*.
+
+## Error Handling
+- Never swallow errors silently.
+
+```typescript
+// BAD
+try { await save(appt); } catch (e) {}
+
+// GOOD
+try {
+  await save(appt);
+} catch (error) {
+  logger.error("Failed to save appointment", { appointmentId: appt.id, error });
+  throw new AppointmentSaveError("Could not save appointment", { cause: error });
+}
+```
+
+## Security
+- Never hardcode secrets, tokens, or connection strings. Read them from environment variables or a secret store.
+- Validate all external input (request bodies, query params, file uploads) at the boundary.
+- Use parameterized queries; never build SQL by string concatenation.
+
+## Testing
+- Add or update tests for every behavior change. Bug fixes start with a test that reproduces the bug.
+- Tests must be deterministic: no reliance on wall-clock time, network, or test order without mocking.
+- Run the relevant test suite before reporting a task as done.
+
+## Dependencies
+- Add a new dependency only when the standard library or existing code cannot reasonably do the job.
+- Pin versions in the lockfile and commit the lockfile.
