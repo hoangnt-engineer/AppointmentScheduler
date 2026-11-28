@@ -20,7 +20,7 @@
 - [x] Part 2 backend and README/test deliverables reflected
 - [x] Success criteria are measurable
 - [x] Edge cases identified for double-booking and availability
-- [x] OAuth 2.0/OIDC and resource management documented under Nice to Have only
+- [x] Optional JWT in baseline; extended OAuth and gateway rate limits under Nice to Have
 
 ## Feature Readiness
 

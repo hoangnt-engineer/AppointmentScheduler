@@ -48,7 +48,7 @@ The following are **team choices for implementation** unless the SDD documents o
 
 - Java/Spring, PostgreSQL, Flyway, Docker Compose, OpenAPI, Gradle, Testcontainers, Actuator — see `plan.md` when created.
 
-**Nice to have** (see `spec.md`): OAuth 2.0/OIDC (external IdP, API as resource server) and dealership resource management. Not required for the Keyloop baseline. Security (tenancy, staff roles), cancellation, idempotency, and multi-service deployment remain optional unless promoted from SDD or nice-to-have work.
+**Nice to have** (see `spec.md`): extended OAuth hardening (scopes), gateway rate limiting, dealership resource management. Baseline may include **optional JWT** and anonymous access per `spec.md`. Service/database topology is chosen in SDD/`plan.md`, not mandated by Keyloop.
 
 ## Development Workflow and Quality Gates
 

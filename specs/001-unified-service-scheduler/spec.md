@@ -35,7 +35,28 @@ This specification is derived only from the Keyloop Technical Assessment brief. 
 
 ## Overview
 
-The Unified Service Scheduler replaces manual dealership service booking. A user requests an appointment for a vehicle, service type, dealership, and start time. The system checks that a qualified technician and a suitable service bay are free for the full service duration, then persists a confirmed appointment linking customer, vehicle, technician, and service bay.
+The Unified Service Scheduler replaces manual dealership service booking. A user requests an appointment for a vehicle, service type, dealership, and start time. The system checks that a qualified technician and a suitable service bay are free for the full service duration, then persists a confirmed appointment linking customer, vehicle, technician, and service bay. By default the server assigns an eligible technician–bay pair; the client may optionally request a specific pair when provided.
+
+## Clarifications
+
+### Session 2026-11-28
+
+- Q: When confirming a booking, must the client name technician and bay, or does the server assign them? → A: **Default server auto-assignment**; client **may optionally** supply `technicianId` and `serviceBayId` to request that pair. If both ids are omitted, server selects an eligible free pair. If both are present, server validates and books that pair only (no substitution). If exactly one id is present, reject the request with a validation error.
+- Q: For the baseline, how are “qualified technician” and “suitable service bay” defined for a service type? → A: Technician must hold **every skill** required by the service type; service bay must **explicitly support** that service type (via seed/reference data). Shift, opening-hours, and active/inactive flags are **not** part of the baseline eligibility rule unless added later.
+- Q: How should the REST API expose real-time availability for the baseline? → A: **Both** a dedicated availability operation **and** a booking operation; booking MUST **re-validate** availability immediately before persisting (same rules as availability), so a stale pre-check cannot confirm a taken slot.
+- Q: How is the **customer** on the appointment determined? → A: **(1)** If the caller is **authenticated** (non-anonymous access token), use the **customer identity from the token**; it MUST match the vehicle’s linked customer or the request is rejected. **(2)** Else if the client sends optional **`customerId`** (customer info), use it only when it **matches** the vehicle’s linked customer; otherwise reject. **(3)** Else (anonymous / no customer fields), set appointment customer to the **vehicle’s linked customer**. `customerId` is never required when the vehicle uniquely implies the owner.
+- Q: Should back-to-back appointments on the same technician or bay be allowed, and what do real shops do? → A: **Conflict detection** uses half-open **`[start, end)`** intervals (start inclusive, end exclusive), so adjacent appointments (first ends exactly when second starts) **do not overlap** and both MAY be confirmed. This matches how scheduling systems prevent double-booking the same instant ([Service VIN](https://www.servicevin.com/docs/booking-availability) re-checks at book time; duration blocks the bay). **Real workshops** often add a separate **turnover buffer** (commonly **15–30 minutes**) between *offered* slots for handover ([shop practice summaries](https://os.mysyara.com/blog/bay-scheduling-auto-repair)) — that buffer is **not** required for the Keyloop baseline; document or configure in SDD / future enhancement if slot generation should mirror shop floor practice.
+
+### Session 2026-11-28 (Grill — confirmed)
+
+- **Access**: Same REST routes; **anonymous** allowed; **optional Bearer JWT**; invalid or expired JWT → **401**; valid JWT applies FR-006a customer rules.
+- **Concurrency**: **Pessimistic** row locks (`FOR UPDATE`) on technician and bay in **ascending id order** within one transaction; overlap or lost race → **409** with stable code; DB exclusion constraints **not** required.
+- **Auto-assign tie-break**: **lowest `technicianId`**, then **lowest `serviceBayId`** among eligible free pairs.
+- **Availability**: **Range slot list** and **single-slot** check; range lists only starts where **full service duration** fits and an eligible pair exists.
+- **Errors**: **RFC 7807** Problem Details with stable machine-readable codes (e.g. `BOOKING_CONFLICT`).
+- **Seed minimum**: one dealership, ≥2 technicians, ≥2 bays, ≥2 service types (one skill-gated).
+- **Reference implementation** (SDD choice, not Keyloop mandate): Spring Boot API, PostgreSQL, Docker Compose, Keycloak for JWT/Swagger demo; may extend to multiple deployables if scope warrants.
+- **Deferred**: **API gateway rate limiting** (not in application code); turnover buffer in slot generation.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -43,7 +64,7 @@ The Unified Service Scheduler replaces manual dealership service booking. A user
 
 **Maps to:** Scenario A requirements 1 and 3.
 
-A user submits a booking for a vehicle, service type, dealership, and desired start time. The system assigns or selects a qualified technician and an available service bay for the full duration, then creates a confirmed appointment.
+A user submits a booking for a vehicle, service type, dealership, and desired start time, with or without a Bearer JWT. The client may omit technician and bay (server auto-assigns per tie-break rules) or include both ids to book that specific pair. The system verifies availability for the full duration under a transactional lock, then creates a confirmed appointment.
 
 **Independent Test**: With seeded vehicle, service type, dealership, free technician, and free bay, submit a valid booking. Verify the persisted appointment includes customer, vehicle, technician, and service bay.
 
@@ -52,7 +73,17 @@ A user submits a booking for a vehicle, service type, dealership, and desired st
 1. **Given** a qualified technician and suitable bay are free for the entire interval, **When** a valid booking request arrives, **Then** a confirmed appointment is created with customer, vehicle, technician, and service bay.
 2. **Given** no qualified technician–bay pair is free, **When** a booking request arrives, **Then** the request is rejected with a clear reason and no appointment is stored.
 3. **Given** two concurrent requests for the same resource, **When** both are processed, **Then** at most one appointment is confirmed for that overlapping interval.
-4. **Given** the requested interval exceeds available duration (e.g. service longer than remaining shift), **When** a booking request arrives, **Then** the request is rejected.
+4. **Given** vehicle, service type, or dealership references are inconsistent (e.g. vehicle not at the requested dealership), **When** a booking request arrives, **Then** the request is rejected.
+5. **Given** technician and bay ids are omitted, **When** multiple eligible pairs are free, **Then** the server assigns the pair with lowest `technicianId`, then lowest `serviceBayId`, and confirms the appointment.
+6. **Given** both technician and bay ids are specified, **When** that pair is eligible and free for the full duration, **Then** the appointment uses that pair.
+7. **Given** only one of technician or bay id is specified, **When** a booking request arrives, **Then** the request is rejected with a validation error.
+8. **Given** the only technician lacks a required skill for the service type, **When** a booking request arrives, **Then** the request is rejected.
+9. **Given** the only bay does not support the service type, **When** a booking request arrives, **Then** the request is rejected.
+10. **Given** no token and no `customerId`, **When** a valid booking for a vehicle succeeds, **Then** the appointment customer is the vehicle’s linked customer.
+11. **Given** optional `customerId` that does not match the vehicle’s linked customer, **When** a booking request arrives, **Then** the request is rejected.
+12. **Given** an authenticated token for Customer A and a vehicle owned by Customer B, **When** a booking is attempted, **Then** the request is rejected.
+13. **Given** an expired or malformed Bearer token, **When** a booking request arrives, **Then** the response is **401**.
+14. **Given** concurrent bookings on the same resource, **When** one wins the lock, **Then** the other receives **409** and no partial appointment exists.
 
 ---
 
@@ -60,7 +91,7 @@ A user submits a booking for a vehicle, service type, dealership, and desired st
 
 **Maps to:** Scenario A requirement 2.
 
-Before confirmation, the user or client can determine whether a slot can succeed by checking availability of both a service bay and a qualified technician for the entire service duration (explicit availability API and/or checks inside the booking flow).
+Before confirmation, the client uses **(1)** a **range** availability operation returning bookable start times for a date range and **(2)** a **single-slot** check for one start time. Only starts where the **full** service duration fits with an eligible pair are returned. The **booking operation** performs the same checks under lock at confirm time before persisting.
 
 **Independent Test**: Seed busy and free resources. Query availability or attempt booking. Verify no confirmation without both resources free for the full duration.
 
@@ -91,27 +122,42 @@ A reviewer clones the repository, follows the README, runs the API against a per
 
 ### Edge Cases
 
-- Overlapping vs adjacent appointments on the same technician or bay.
+- **Adjacent** appointments on the same technician or bay (end of first = start of second) — allowed under `[start, end)`.
+- **Overlapping** intervals (any shared interior time) — rejected.
 - Service duration spans multiple hours.
 - No qualified technician or no suitable bay.
 - Two simultaneous bookings competing for the same technician or bay.
 - Invalid or unknown vehicle, service type, or dealership references.
+- Booking with only `technicianId` or only `serviceBayId` (must send both or neither).
+- Technician missing one or more skills required by the service type.
+- Bay not linked as supporting the requested service type.
+- Token customer identity inconsistent with vehicle owner.
+- Optional `customerId` inconsistent with vehicle owner.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: System MUST accept a service appointment request for a **vehicle**, **service type**, **dealership**, and desired **start time**.
+- **FR-001**: System MUST accept a service appointment request for a **vehicle**, **service type**, **dealership**, and desired **start time**; **technicianId** and **serviceBayId** are **optional** and must be provided **together or not at all**.
+- **FR-001a**: If **neither** resource id is sent, System MUST **auto-assign** an eligible technician and service bay that are free for the full interval, choosing the pair with **lowest `technicianId`**, then **lowest `serviceBayId`** when multiple pairs qualify.
+- **FR-001b**: If **both** resource ids are sent, System MUST book **only** that pair when eligible and free; System MUST NOT substitute a different pair.
+- **FR-001c**: If **exactly one** resource id is sent, System MUST reject the request with a validation error.
 - **FR-002**: System MUST derive **end time** from the service type duration (or documented rule in SDD).
-- **FR-003**: System MUST verify a **qualified Technician** is available for the **entire** `[start, end)` interval before confirmation.
-- **FR-004**: System MUST verify a **ServiceBay** is available for the **entire** `[start, end)` interval before confirmation.
+- **FR-003**: System MUST verify a **qualified Technician** is available for the **entire** `[start, end)` interval before confirmation. A technician is **qualified** when they belong to the dealership and hold **every skill** required by the service type.
+- **FR-004**: System MUST verify a **ServiceBay** is available for the **entire** `[start, end)` interval before confirmation. A bay is **suitable** when it belongs to the dealership and **explicitly supports** the service type in reference data.
 - **FR-005**: System MUST NOT confirm a booking unless **both** FR-003 and FR-004 pass.
 - **FR-006**: System MUST persist a confirmed **Appointment** linking **customer, vehicle, technician, and service bay**.
-- **FR-007**: System MUST prevent overlapping confirmed appointments on the same technician.
-- **FR-008**: System MUST prevent overlapping confirmed appointments on the same service bay.
-- **FR-009**: System MUST handle concurrent booking attempts without double-booking the same resource.
-- **FR-010**: System MUST expose **real-time availability** for a requested slot or equivalent pre-confirm check (REST).
-- **FR-011**: System MUST return clear errors for validation failures, unavailability, and conflicts.
+- **FR-006a**: System MUST resolve the appointment **customer** in this order: **(1)** authenticated caller’s customer identity from the access token when present; **(2)** else optional request **`customerId`** when present; **(3)** else the **vehicle’s linked customer**. In cases (1) and (2), the resolved customer MUST equal the vehicle’s linked customer or the request MUST be rejected.
+- **FR-006b**: **`customerId`** on the booking request is **optional**; when omitted and the call is anonymous, FR-006a step (3) applies without error.
+- **FR-007**: System MUST prevent overlapping confirmed appointments on the same technician using **`[start, end)`** semantics (adjacent intervals that touch only at the end/start boundary do not overlap).
+- **FR-008**: System MUST prevent overlapping confirmed appointments on the same service bay using the same **`[start, end)`** rule as FR-007.
+- **FR-009**: System MUST handle concurrent booking attempts without double-booking the same resource, using a **single database transaction** with **pessimistic locks** on the selected technician and service bay rows (`FOR UPDATE`), acquired in **ascending id order**.
+- **FR-009a**: Database-level exclusion constraints are **not** required; application-level overlap validation inside the locked transaction is required.
+- **FR-010**: System MUST expose **two** REST availability operations: **(a)** date-range **slot list** and **(b)** **single start-time** bookability check, both using the same qualification and overlap rules as booking.
+- **FR-010b**: Range slot lists MUST include only start times where the **entire** service duration fits and at least one eligible technician–bay pair is free for `[start, end)`.
+- **FR-010a**: The **booking operation** MUST **re-validate** technician–bay eligibility and non-overlap for the full interval immediately before persist; a successful availability response does not guarantee booking without this check.
+- **FR-011**: System MUST return **RFC 7807** Problem Details with **stable error codes** for validation failures, unavailability, and conflicts (e.g. `BOOKING_CONFLICT` → HTTP **409**).
+- **FR-011a**: API routes MUST support **anonymous** calls and **optional** `Authorization: Bearer` JWT on the same endpoints; missing token uses anonymous customer resolution; **invalid** token MUST yield **401**.
 
 ### Part 2 — API and persistence
 
@@ -130,11 +176,12 @@ A reviewer clones the repository, follows the README, runs the API against a per
 ### Key Entities
 
 - **Customer** — person associated with the appointment.
-- **Vehicle** — vehicle being serviced.
+- **Vehicle** — vehicle being serviced; linked to exactly one **customer** for baseline booking resolution.
 - **Dealership** — service location.
-- **ServiceType** — work type with duration; defines what “qualified” means for technicians and bays.
-- **Technician** — resource that must be qualified for the service.
-- **ServiceBay** — physical bay resource.
+- **ServiceType** — work type with duration and a set of **required skills**.
+- **Skill** — qualification tag; service types require a set; technicians hold a set.
+- **Technician** — dealership employee with assigned skills; must satisfy all required skills for eligibility.
+- **ServiceBay** — physical bay; eligibility via explicit **supported service types**.
 - **Appointment** — confirmed record: customer, vehicle, technician, service bay, interval, status.
 
 ## Success Criteria *(mandatory)*
@@ -143,31 +190,41 @@ A reviewer clones the repository, follows the README, runs the API against a per
 - **SC-002**: Automated tests demonstrate **no double-booking** of the same technician or bay under concurrent attempts.
 - **SC-003**: Availability or booking rejects any slot where either resource is unavailable for the **full** service duration.
 - **SC-004**: README instructions allow a reviewer to build, run, and execute tests without unpublished setup.
-- **SC-005**: Rejected bookings return an understandable reason.
+- **SC-005**: Rejected bookings return RFC 7807 Problem Details with an understandable reason and stable code.
+- **SC-006**: Concurrent booking tests show exactly one success and **409** (or equivalent conflict code) for the loser when competing for the same resource.
 
 ## Assumptions *(document matching assumptions in SDD)*
 
-- “Qualified technician” and “suitable bay” are defined by rules tied to **ServiceType** (skills, bay capability); exact rules are an SDD assumption if the brief is silent.
+- **Qualified technician**: holds **all** skills required by the service type; same dealership as the request.
+- **Suitable bay**: listed as **supporting** the service type; same dealership as the request.
 - Customer and vehicle exist in seed or reference data; onboarding is not required by Scenario A.
-- One technician and one bay per confirmed appointment.
-- Implementation stack, security model, and deployment shape are **not** fixed by Keyloop; if used, document in SDD.
+- Each vehicle has a linked customer; booking may be anonymous (no token) using vehicle-only requests.
+- Optional `customerId` is for explicit confirmation or integrator use; **optional JWT** validated when `Authorization` is present (Keycloak/JWKS in reference implementation).
+- One technician and one bay per confirmed appointment; assignment is server-chosen by default with optional client-specified pair.
+- Appointment intervals are **`[start, end)`**; turnover buffers between offered slots are optional shop policy, not part of Scenario A minimum.
+- Implementation stack and deployment topology are **not** fixed by Keyloop; see **Reference implementation targets** below and `plan.md`.
+
+## Reference implementation targets *(SDD — not Keyloop requirements)*
+
+Chosen approach for this assessment repository (may evolve if scope warrants):
+
+- Spring Boot REST API, PostgreSQL, Docker Compose, Keycloak for JWT validation and Swagger PKCE demos.
+- README prioritizes **anonymous** cURL; JWT path shown via Compose and integration tests.
+- **Not** a permanent constraint on service count, database count, or monolith vs distributed layout.
 
 ## Nice to Have (Future Release)
 
-Not required for the Keyloop baseline. Implement only after Scenario A deliverables pass. Baseline uses seed data and unsecured or simplified API access unless promoted in the SDD.
+Not required for the Keyloop baseline. Baseline includes **optional JWT** (FR-011a) and anonymous access; items below extend beyond that minimum.
 
-### User Story 4 - Secure access with OAuth 2.0 and OIDC (Priority: P4, deferred)
+### User Story 4 - Extended OAuth hardening (Priority: P4, deferred)
 
-API clients obtain access tokens from an external OIDC provider (e.g. Keycloak). The Scheduler API acts as an OAuth 2.0 **resource server** (validates JWT via JWKS); it does not issue tokens or host a custom auth service.
-
-**Independent Test**: Call protected endpoints with no token, invalid token, and valid token with required scope. Verify 401/403 as appropriate. Booking with valid customer token succeeds.
+**Independent Test**: Under-scoped token → 403; PKCE walkthrough for video; wrong-audience token → 401.
 
 **Acceptance Scenarios**:
 
-1. **Given** no access token, **When** a protected endpoint is called, **Then** the response is 401.
-2. **Given** a valid token without required scope, **When** a protected booking is attempted, **Then** the response is 403.
-3. **Given** authorization code flow with PKCE in OpenAPI/Swagger, **When** used locally, **Then** a test client can obtain a token and call the API.
-4. **Given** the API, **When** validating tokens, **Then** it checks signature, issuer, audience, and expiry; tokens are not logged.
+1. **Given** a valid token without required scope, **When** a booking is attempted, **Then** the response is 403.
+2. **Given** interactive OpenAPI with PKCE against Keycloak, **When** used locally, **Then** obtain a token and complete a booking.
+3. **Given** a token with wrong audience, **When** presented, **Then** the response is 401.
 
 ### User Story 5 - Manage dealership scheduling resources (Priority: P5, deferred)
 
@@ -181,6 +238,14 @@ Authorized managers maintain technicians, bays, service catalog, shifts, and clo
 2. **Given** a manager for Dealership A, **When** they deactivate a technician with no active appointments, **Then** that technician is excluded from new assignments.
 3. **Given** a manager for Dealership A, **When** they change Dealership B resources, **Then** access is denied.
 
+### Turnover buffer between offered slots (Priority: P5, deferred)
+
+Align online slot generation with shop-floor practice by inserting a configurable gap between bookable starts (e.g. 15 minutes after each job’s end before the next offered start on the same bay/technician). Distinct from overlap prevention (`[start, end)`).
+
+### API gateway rate limiting (Priority: P5, deferred)
+
+Per-IP or per-client rate limits on book and availability at an **API gateway** (not inside the Spring application). Document limits in SDD when introduced.
+
 ## Out of Scope *(mandatory baseline)*
 
 - Cancellation, rescheduling, waitlists, payments, DMS, parts, reminders, admin UI.
@@ -192,10 +257,10 @@ Authorized managers maintain technicians, bays, service catalog, shifts, and clo
 ## Dependencies
 
 - Persistent relational (or equivalent) database per Part 2.
-- Seed or migration data for dealerships, service types, technicians, bays, customers, and vehicles sufficient to demo booking.
+- Seed or migration data: at minimum **one dealership**, **≥2 technicians**, **≥2 bays**, **≥2 service types** (one requiring a rare skill), plus customers and vehicles for booking demos and concurrency tests.
 
 ## Decisions Pending Confirmation *(SDD)*
 
-- Definition of “qualified” technician and supported bay for each service type.
-- Whether availability is a dedicated endpoint, embedded in a single book call, or both.
-- Observability and stack choices for the reference implementation.
+- Whether availability responses include the auto-assigned `technicianId` and `serviceBayId` for each slot when ids were not requested.
+- Exact slot stepping within a date range (implementation detail).
+- Observability depth for the reference implementation.
