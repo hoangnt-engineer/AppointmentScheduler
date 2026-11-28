@@ -1,0 +1,30 @@
+---
+description: Layering, module boundaries and dependency direction (Clean Architecture). Use when designing or reviewing package structure, layers, ports and adapters, or service boundaries.
+alwaysApply: false
+---
+
+# Architecture
+
+Distilled from the clean-architecture skill. For principles, examples and decision tables, read `.cursor/skills/clean-architecture/SKILL.md`. For code-level style, follow `code-quality.mdc`.
+
+## Dependency Rule
+- Source dependencies point inward: Frameworks and Drivers -> Interface Adapters -> Use Cases -> Entities.
+- `domain` and `application` code imports no framework, ORM, HTTP or cloud SDK types.
+- When control flows outward (use case -> presenter or repository), declare an interface in the inner ring and implement it in the outer ring.
+- Data crossing a boundary is a plain DTO or value. Never pass ORM rows or domain entities across it.
+
+## Structure
+- Top-level packages name the domain (appointments, scheduling), not the framework.
+- Keep business invariants inside entities or use cases, not in controllers, consumers or queries.
+- Module dependency graphs have no cycles. Other modules import only a module's public API.
+- Instantiate concrete classes and read environment config only in the main/composition root.
+
+## Keep it proportional
+- Add an interface only when it enables a fake in tests or shields a volatile dependency.
+- Simple CRUD does not need full ring separation. Match boundary cost to rule complexity.
+- Record major boundary decisions and exceptions in an ADR.
+
+## Review questions
+- Do business-rule tests run without a DB, broker or HTTP server?
+- Can a new entry channel (REST, queue consumer) or storage adapter be added without editing business rules?
+- Are type or vendor variations handled by strategies or tables instead of scattered `if (type == ...)` branches?

@@ -1,0 +1,32 @@
+---
+description: JPA, Hibernate, JDBC and Spring Data rules for entity mappings, queries, fetching, batching and transactions. Use when writing or reviewing persistence code.
+alwaysApply: false
+---
+
+# JPA / Hibernate Persistence
+
+Distilled from the high-performance-java-persistence skill. For symptoms, rationale and config values, read `.cursor/skills/high-performance-java-persistence/SKILL.md`.
+
+## Entities
+- Every `@ManyToOne` and `@OneToOne` uses `fetch = FetchType.LAZY`. No EAGER collections.
+- Bidirectional associations use `mappedBy` plus add/remove helper methods. No unidirectional `@OneToMany`. Use `Set` for `@ManyToMany`.
+- Use `@Version` on entities edited through forms, `EnumType.STRING` for enums, `BigDecimal` for money.
+- Generate IDs with SEQUENCE; `allocationSize` must match the DB `INCREMENT BY`.
+- The database owns integrity: NOT NULL, unique, FK and CHECK constraints, versioned migrations. Never use auto-DDL in production.
+
+## Queries
+- Read-only screens use DTO projections with only the needed columns. Never serialize entities to JSON.
+- Bound every list and `ORDER BY` a unique key. Use keyset pagination for deep pages.
+- Never `join fetch` several collections, or combine `join fetch` of a collection with `setMaxResults`.
+- Bind parameters only; never concatenate SQL.
+- Set `spring.jpa.open-in-view=false`.
+
+## Transactions
+- Put transaction boundaries on the service layer. Use `readOnly = true` for read-only services.
+- No HTTP, messaging or file calls inside a transaction. Commit big jobs in chunks (flush and clear).
+- Use `rollbackFor` for checked exceptions. Do not swallow exceptions inside `@Transactional`.
+- Pessimistic locks need a timeout and a consistent lock order. Retry only whole, idempotent transactions.
+
+## Verify
+- Check the generated SQL. Assert statement counts in integration tests to catch N+1.
+- Confirm batching in logs (`Batch:True`), not only in config.

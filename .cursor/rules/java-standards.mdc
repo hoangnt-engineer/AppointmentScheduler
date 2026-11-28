@@ -1,0 +1,43 @@
+---
+description: Java coding standards distilled from the effective-java skill
+globs: **/*.java
+alwaysApply: false
+---
+
+# Java Standards
+
+Item numbers refer to Effective Java. For the Why and fixes, read `.cursor/skills/effective-java/SKILL.md`, then the linked reference file.
+
+## Objects
+- Constructor with many or optional params: use a builder or a record (Items 1, 2).
+- Inject collaborators; no hand-rolled singletons (Items 3, 5).
+- Close resources with try-with-resources. Never use `finalize` or `Cleaner` (Items 8, 9).
+
+## Classes and contracts
+- Override `equals` and `hashCode` together. Never implement `compareTo` by subtraction (Items 10, 11, 14).
+- Keep fields private, minimize accessibility, make classes `final` unless designed for inheritance. Prefer composition (Items 15-19).
+- Records: copy mutable components in the compact constructor (Item 50).
+
+## Generics, enums, lambdas
+- No raw types. Justify every `@SuppressWarnings("unchecked")` (Items 26, 27).
+- Use enums, `EnumSet`, `EnumMap` instead of `int` constants or `ordinal()` (Items 34-37).
+- Keep lambdas to three lines or fewer. No `.parallel()` without measurement (Items 42, 46, 48).
+
+## Methods
+- Validate parameters and make defensive copies at the boundary (Items 49, 50).
+- Return empty collections, never `null`. Use `Optional` for return values only, not fields or parameters (Items 54, 55).
+- Use `BigDecimal` for money, not `double` or `float` (Item 60).
+
+## Exceptions and concurrency
+- No empty `catch`. Keep the cause when rethrowing. Translate exceptions to the caller's abstraction level (Items 73, 77).
+- Use executors, not `new Thread`. Synchronize shared mutable state. Do not call alien code while holding a lock (Items 78-80).
+- Do not add Java serialization for external data (Items 85, 86).
+
+```java
+// BAD
+catch (IOException e) { }
+// GOOD
+catch (IOException e) {
+    throw new ReportExportException("Could not export report", e);
+}
+```
