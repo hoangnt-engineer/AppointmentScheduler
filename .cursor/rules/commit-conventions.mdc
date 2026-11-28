@@ -28,6 +28,27 @@ updated stuff
 feat(booking): reject overlapping appointment slots
 ```
 
+## Commit and push (repo helper)
+
+In Cursor Agent chat, run **`/commit-push`** (project command) to stage, commit, and push with the workflow in `.cursor/commands/commit-push.md`.
+
+From repository root, after `git status` / `git diff` review:
+
+```text
+.\commit-push.cmd -Message "type(scope): imperative summary" path/to/changed-file ...
+```
+
+Equivalent:
+
+```text
+powershell -NoProfile -ExecutionPolicy Bypass -File .\.specify\scripts\powershell\commit-push.ps1 -Message "..." path ...
+```
+
+- Script: `.specify/scripts/powershell/commit-push.ps1`
+- Help: `.\commit-push.cmd -Help`
+- Stages **only** the paths you list; then `git commit -m` and `git push` on the current branch.
+- Remove constitution Sync Impact Report HTML comments before committing `constitution.md`.
+
 ## Staging
 - Stage explicit paths (`git add path/to/file`). Avoid `git add -A` or `git add .` unless `git status` has been reviewed.
 - One logical change per commit. Split unrelated changes into separate commits.
