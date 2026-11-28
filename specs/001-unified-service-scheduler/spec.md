@@ -151,8 +151,9 @@ A reviewer clones the repository, follows the README, runs the API against a per
 - **FR-006b**: **`customerId`** on the booking request is **optional**; when omitted and the call is anonymous, FR-006a step (3) applies without error.
 - **FR-007**: System MUST prevent overlapping confirmed appointments on the same technician using **`[start, end)`** semantics (adjacent intervals that touch only at the end/start boundary do not overlap).
 - **FR-008**: System MUST prevent overlapping confirmed appointments on the same service bay using the same **`[start, end)`** rule as FR-007.
-- **FR-009**: System MUST handle concurrent booking attempts without double-booking the same resource, using a **single database transaction** with **pessimistic locks** on the selected technician and service bay rows (`FOR UPDATE`), acquired in **ascending id order**.
-- **FR-009a**: Database-level exclusion constraints are **not** required; application-level overlap validation inside the locked transaction is required.
+- **FR-009**: System MUST handle concurrent booking attempts without double-booking the same resource, using a **single database transaction** with **pessimistic locks** on the selected technician and service bay rows (`FOR UPDATE`), acquired in **ascending id order**, and a configured **lock timeout** (documented in `plan.md`).
+- **FR-009a**: Database-level exclusion constraints are **not** required; **appointment overlap** MUST be validated inside the locked transaction by querying existing **confirmed** appointments for the same technician and same service bay where the interval overlaps `[start, end)` under half-open semantics.
+- **FR-009b**: Locking technician/bay rows alone is insufficient; the overlap query on **appointments** MUST run before insert in the same transaction.
 - **FR-010**: System MUST expose **two** REST availability operations: **(a)** date-range **slot list** and **(b)** **single start-time** bookability check, both using the same qualification and overlap rules as booking.
 - **FR-010b**: Range slot lists MUST include only start times where the **entire** service duration fits and at least one eligible technician–bay pair is free for `[start, end)`.
 - **FR-010a**: The **booking operation** MUST **re-validate** technician–bay eligibility and non-overlap for the full interval immediately before persist; a successful availability response does not guarantee booking without this check.
@@ -259,8 +260,17 @@ Per-IP or per-client rate limits on book and availability at an **API gateway** 
 - Persistent relational (or equivalent) database per Part 2.
 - Seed or migration data: at minimum **one dealership**, **≥2 technicians**, **≥2 bays**, **≥2 service types** (one requiring a rare skill), plus customers and vehicles for booking demos and concurrency tests.
 
-## Decisions Pending Confirmation *(SDD)*
+## Decisions Resolved *(plan 2026-11-28)*
 
-- Whether availability responses include the auto-assigned `technicianId` and `serviceBayId` for each slot when ids were not requested.
-- Exact slot stepping within a date range (implementation detail).
-- Observability depth for the reference implementation.
+- **Availability slot payload**: Each bookable slot in the **range** response includes **`startTime`**, **`endTime`**, and the **`technicianId` / `serviceBayId`** pair the server would auto-assign for that start (same tie-break as booking).
+- **Single-slot check** response includes **`bookable`** (boolean) and, when true, the resolved pair ids.
+- **Range stepping**: Iterate candidate starts at **`durationMinutes`** of the service type from range `from` (aligned instants); omit any start where no eligible free pair exists for `[start, end)`.
+- **Booking transaction order** (see `plan.md`): resolve pair → lock technician then bay by ascending id → overlap queries on appointments → insert → commit.
+- **Observability (P-1)**: Spring Boot Actuator **health** and **readiness**; structured logs; Micrometer counter **`booking.conflicts`**.
+- **JWT customer claim (P-2)**: Map realm user to customer via claim **`customer_id`** (fallback: **`sub`** only if it matches seeded customer external id — document in SDD).
+- **Availability range limit (P-3)**: Max **31 days** per range request; exceed → **400** with stable problem code.
+- **SDD location (P-4)**: **`docs/system-design.md`** is the System Design Document for Keyloop Part 1.
+
+## Decisions Still Pending
+
+None — defaults accepted 2026-11-28.

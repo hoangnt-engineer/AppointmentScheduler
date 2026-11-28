@@ -26,7 +26,8 @@
 
 - [x] User scenarios cover Scenario A and backend deliverable verification
 - [x] Functional requirements trace to assessment text
-- [x] Assumptions defer ambiguity to SDD per assessment instructions
+- [x] Assumptions defer remaining ambiguity to plan/SDD (see Decisions Still Pending)
+- [x] plan.md exists with constitution check and resolved booking concurrency
 
 ## Notes
 
