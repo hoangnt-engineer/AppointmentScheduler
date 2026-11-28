@@ -1,0 +1,167 @@
+openapi: 3.0.3
+info:
+  title: Unified Service Scheduler API
+  version: 1.0.0
+  description: Keyloop Scenario A baseline — anonymous + optional Bearer JWT
+servers:
+  - url: http://localhost:8080/api/v1
+paths:
+  /dealerships/{dealershipId}/availability:
+    get:
+      summary: List bookable slots for a date range
+      operationId: listAvailability
+      parameters:
+        - name: dealershipId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+        - name: serviceTypeId
+          in: query
+          required: true
+          schema: { type: integer, format: int64 }
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Bookable slots
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityRangeResponse'
+        '400':
+          $ref: '#/components/responses/Problem'
+      security:
+        - bearerAuth: []
+        - {}
+  /dealerships/{dealershipId}/availability/check:
+    get:
+      summary: Check one start time
+      operationId: checkAvailability
+      parameters:
+        - name: dealershipId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+        - name: serviceTypeId
+          in: query
+          required: true
+          schema: { type: integer, format: int64 }
+        - name: startTime
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Slot check
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityCheckResponse'
+        '400':
+          $ref: '#/components/responses/Problem'
+      security:
+        - bearerAuth: []
+        - {}
+  /appointments:
+    post:
+      summary: Book an appointment
+      operationId: createAppointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAppointmentRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+      security:
+        - bearerAuth: []
+        - {}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AvailabilitySlot:
+      type: object
+      required: [startTime, endTime, technicianId, serviceBayId]
+      properties:
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        technicianId: { type: integer, format: int64 }
+        serviceBayId: { type: integer, format: int64 }
+    AvailabilityRangeResponse:
+      type: object
+      required: [slots]
+      properties:
+        slots:
+          type: array
+          items: { $ref: '#/components/schemas/AvailabilitySlot' }
+    AvailabilityCheckResponse:
+      type: object
+      required: [bookable]
+      properties:
+        bookable: { type: boolean }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        technicianId: { type: integer, format: int64, nullable: true }
+        serviceBayId: { type: integer, format: int64, nullable: true }
+    CreateAppointmentRequest:
+      type: object
+      required: [vehicleId, serviceTypeId, dealershipId, startTime]
+      properties:
+        vehicleId: { type: integer, format: int64 }
+        serviceTypeId: { type: integer, format: int64 }
+        dealershipId: { type: integer, format: int64 }
+        startTime: { type: string, format: date-time }
+        customerId: { type: integer, format: int64, nullable: true }
+        technicianId: { type: integer, format: int64, nullable: true }
+        serviceBayId: { type: integer, format: int64, nullable: true }
+    AppointmentResponse:
+      type: object
+      required: [id, customerId, vehicleId, dealershipId, serviceTypeId, technicianId, serviceBayId, startTime, endTime, status]
+      properties:
+        id: { type: integer, format: int64 }
+        customerId: { type: integer, format: int64 }
+        vehicleId: { type: integer, format: int64 }
+        dealershipId: { type: integer, format: int64 }
+        serviceTypeId: { type: integer, format: int64 }
+        technicianId: { type: integer, format: int64 }
+        serviceBayId: { type: integer, format: int64 }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        status: { type: string, example: CONFIRMED }
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string }
+  responses:
+    Problem:
+      description: RFC 7807 problem
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

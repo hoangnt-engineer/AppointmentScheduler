@@ -103,8 +103,46 @@ See spec **Decisions Resolved (plan 2026-11-28)** — slot payload, stepping, tr
 | **P-3** | Availability range max **31 days** → HTTP 400 if exceeded |
 | **P-4** | SDD at **`docs/system-design.md`** |
 
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-unified-service-scheduler/
+├── plan.md              # This file
+├── research.md          # Phase 0
+├── data-model.md        # Phase 1
+├── quickstart.md        # Phase 1 validation scenarios
+├── contracts/
+│   └── openapi.yaml     # Phase 1 API contract
+├── spec.md
+└── tasks.md             # Phase 2 (/speckit-tasks)
+```
+
+### Source (implementation target)
+
+```text
+src/main/java/.../scheduling/
+  domain/
+  application/
+  adapter/in/web/
+  adapter/out/persistence/
+src/test/java/...
+docker-compose.yml
+docs/system-design.md    # Keyloop Part 1 (P-4)
+```
+
+## Constitution Check (post-design)
+
+| Gate | Result |
+|------|--------|
+| Scenario A coverage in contracts | Pass — book + dual availability |
+| Concurrency approach documented | Pass — research.md + booking transaction |
+| Deliverables traceable | Pass — quickstart → README; openapi → implementation |
+| No unjustified constitution violation | Pass — Complexity Tracking documents no exclusion |
+
 ## Next steps
 
-1. `/speckit-tasks` from this plan + spec.
-2. Phase 1 artifacts (optional): `data-model.md`, `contracts/openapi.yaml`, `quickstart.md`.
-3. Implement US3 first slice: schema + book + one concurrency IT.
+1. **`/speckit-tasks`** — generate `tasks.md`.
+2. Implement: Flyway schema per `data-model.md`, OpenAPI-aligned controllers, concurrency IT.
+3. Author **`docs/system-design.md`** from plan + research (Keyloop Part 1).

@@ -1,0 +1,48 @@
+# Quickstart: Validation Scenarios (001)
+
+Prerequisites: Docker, JDK 21, implementation present (after tasks.md). Until then, use this as the acceptance checklist.
+
+## Setup (target)
+
+```bash
+docker compose up -d
+./gradlew bootRun
+# or: ./gradlew test
+```
+
+## Scenario 1 — Anonymous book (US1)
+
+1. `GET /api/v1/dealerships/{id}/availability?serviceTypeId=&from=&to=` — expect `slots[]` with pair ids.
+2. `POST /api/v1/appointments` with `vehicleId`, `serviceTypeId`, `dealershipId`, `startTime` (no tech/bay).
+3. Expect **201** and response with customer, vehicle, technician, serviceBay.
+
+## Scenario 2 — Unavailable / validation (US1)
+
+1. Book overlapping slot on same technician — expect **409** `BOOKING_CONFLICT`.
+2. Send only `technicianId` without `serviceBayId` — expect **400** validation.
+
+## Scenario 3 — Availability vs book race (US2)
+
+1. `GET .../availability/check?startTime=` → `bookable: true`.
+2. Complete a booking for that slot from another client.
+3. Second `POST` same start — expect **409**; no double row.
+
+## Scenario 4 — Concurrent (SC-006)
+
+Run integration test `ConcurrentBookingIT` (or parallel curl) — exactly one **201**, one **409**.
+
+## Scenario 5 — JWT optional (FR-011a)
+
+1. `POST` without `Authorization` — succeeds (anonymous).
+2. `POST` with invalid Bearer — **401**.
+3. Valid token with `customer_id` matching vehicle owner — **201**; mismatch — **400/403**.
+
+## Scenario 6 — Range limit (P-3)
+
+`from`/`to` span > 31 days — **400** `RANGE_TOO_WIDE`.
+
+## References
+
+- API contract: [contracts/openapi.yaml](./contracts/openapi.yaml)
+- Data model: [data-model.md](./data-model.md)
+- Spec: [spec.md](./spec.md)
