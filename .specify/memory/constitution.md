@@ -1,12 +1,3 @@
-<!--
-Sync Impact Report
-- Version change: 1.0.0 -> 1.1.0
-- Modified principles: II (no mandated PostgreSQL mechanism); III (tests scoped to assessment); IV removed; V replaced (deliverable quality, no architecture bans)
-- Removed sections: Principle IV Secure by Default; Technical stack mandates as assessment requirements
-- Added sections: Assessment authority reference; implementation defaults note
-- Follow-up TODOs: record stack and security choices in plan.md when adopted
--->
-
 # Unified Service Scheduler Constitution
 
 ## Assessment authority
@@ -29,7 +20,7 @@ Ambiguous requirements MUST be resolved with a **reasonable assumption documente
 
 ### I. Correctness Before Throughput
 
-Every confirmed appointment MUST associate **customer, vehicle, technician, and service bay** (per assessment). The system MUST verify both the technician and the service bay for the entire service interval before confirmation. A confirmed appointment MUST NOT double-book the same technician or the same bay for overlapping active intervals. A failed booking MUST leave no partial reservation. Correctness and prevention of double-booking take precedence over latency and feature breadth.
+Every confirmed appointment MUST associate **customer, vehicle, technician, and service bay** (per assessment). The system MUST verify both the technician and the service bay for the entire **`[start, end)`** service interval before confirmation. A confirmed appointment MUST NOT double-book the same technician or the same bay for overlapping active intervals. A failed booking MUST leave no partial reservation. Correctness and prevention of double-booking take precedence over latency and feature breadth.
 
 **Rationale**: Scenario A exists to replace manual booking with a correct scheduler.
 
@@ -62,11 +53,12 @@ The following are **team choices for implementation** unless the SDD documents o
 ## Development Workflow and Quality Gates
 
 1. **Spec first**: `spec.md` reflects Scenario A and deliverables only; extras go to Out of Scope or SDD assumptions.
-2. **Plan second**: `plan.md` records architecture, stack, data model, API, and trade-offs.
-3. **Tasks third**: `tasks.md` lists ordered work.
-4. **Implement fourth**: Incremental delivery with tests.
+2. **Plan second**: `plan.md` records architecture, stack, data model, API, and trade-offs; includes a **Constitution Check** against Scenario A and this document.
+3. **Tasks third**: `tasks.md` lists ordered work grouped by user story.
+4. **Implement fourth**: Incremental delivery with tests; mark tasks complete as work finishes.
 5. **Verify before claiming**: Run tests and report actual results.
-6. **Definition of done**: Core booking and availability tests pass; migrations apply; README and OpenAPI (if used) are current; SDD assumptions match the build.
+6. **Document decisions**: Update spec, plan, README, or SDD when behavior or trade-offs change.
+7. **Definition of done**: Core booking and availability tests pass; migrations apply; README and OpenAPI (if used) are current; SDD assumptions match the build.
 
 **Quality gates**:
 
@@ -77,8 +69,16 @@ The following are **team choices for implementation** unless the SDD documents o
 
 ## Governance
 
-This constitution supersedes conflicting local habits. Feature `plan.md` MUST include a Constitution Check against **Scenario A and deliverables**. Repository-only rules MUST NOT be presented as Keyloop requirements.
+This constitution supersedes conflicting local habits. Feature `plan.md` MUST include a Constitution Check against **Scenario A, deliverables, and Core Principles**. Repository-only rules MUST NOT be presented as Keyloop requirements. Any intentional deviation from a principle MUST be recorded in the plan’s complexity or trade-off section with the simpler alternative that was rejected.
 
-Amendments use semantic versioning. Update the Sync Impact Report before commit.
+**Amendments** require a documented change (pull request or reviewed edit) that states the reason, affected principles, and migration impact. Update the Sync Impact Report at the top of this file during review; remove that block before the amended constitution is committed.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Semantic versioning** for this document:
+
+- **MAJOR**: backward-incompatible governance change, principle removal, or principle redefinition.
+- **MINOR**: new principle or materially expanded guidance.
+- **PATCH**: clarification, wording fix, or non-semantic refinement.
+
+**Compliance** is reviewed when creating or updating `plan.md` and at any material architecture change.
+
+**Version**: 1.1.1 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
