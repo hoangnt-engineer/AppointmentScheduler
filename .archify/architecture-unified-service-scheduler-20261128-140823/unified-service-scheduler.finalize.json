@@ -1,0 +1,439 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-11-28T07:38:35.888Z",
+  "specification": {
+    "path": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\candidate.json",
+    "sha256": "cf0b950b65e5e7332944aec2b4a24eebe19fdc587343f195981d9865d436adfa",
+    "bytes": 3849
+  },
+  "artifact": {
+    "path": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+    "sha256": "398ae823d58f3c368b7a69d3f99acdead8e5d24bf7b4c4ba1f847bd003f33b67",
+    "bytes": 944405
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\PCPV\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\candidate.json",
+        "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "D:\\AppointmentScheduler",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "cf0b950b65e5e7332944aec2b4a24eebe19fdc587343f195981d9865d436adfa",
+          "bytes": 3849
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 9464,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\PCPV\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\candidate.json",
+        "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "D:\\AppointmentScheduler",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "e041e23c-f70c-42eb-aa42-9061b21a3fd3",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\candidate.json",
+        "output": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+        "specification": {
+          "sha256": "cf0b950b65e5e7332944aec2b4a24eebe19fdc587343f195981d9865d436adfa",
+          "bytes": 3849
+        },
+        "artifact": {
+          "sha256": "398ae823d58f3c368b7a69d3f99acdead8e5d24bf7b4c4ba1f847bd003f33b67",
+          "bytes": 944405
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 520,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\PCPV\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+        "artifact": {
+          "sha256": "398ae823d58f3c368b7a69d3f99acdead8e5d24bf7b4c4ba1f847bd003f33b67",
+          "bytes": 944405
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 2,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 6.2,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 7.5,
+            "maxBends": 2,
+            "routesOverSuggestedBends": 0,
+            "maxStretch": 1.13,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 16,
+            "minInteriorSegmentPx": 314,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "client-oidc",
+                  "from": "client",
+                  "to": "oidc",
+                  "label": "authorize + token (PKCE)",
+                  "collectionIndex": 2,
+                  "artifactIndex": 3
+                },
+                "right": {
+                  "id": "scheduling-db",
+                  "from": "scheduling",
+                  "to": "db",
+                  "label": "persist appointment",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "point": [
+                  615.8,
+                  375
+                ]
+              },
+              {
+                "left": {
+                  "id": "client-oidc",
+                  "from": "client",
+                  "to": "oidc",
+                  "label": "authorize + token (PKCE)",
+                  "collectionIndex": 2,
+                  "artifactIndex": 3
+                },
+                "right": {
+                  "id": "api-db",
+                  "from": "api",
+                  "to": "db",
+                  "label": "read / write",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "point": [
+                  615.8,
+                  318
+                ]
+              }
+            ],
+            "crowdedSides": [
+              {
+                "node": "api",
+                "label": "Scheduler API",
+                "side": "right",
+                "relationships": 6,
+                "sidePx": 60,
+                "neededPx": 102
+              }
+            ],
+            "detours": []
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 48,
+            "emptyTopRatio": 0.075,
+            "occupiedTop": 48,
+            "viewBoxTop": 0,
+            "canvasHeight": 640,
+            "typicalNodeHeight": 60,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "recognized-declared-wide",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930.9375,
+            "actualBudgetPx": 930.9375,
+            "actualReaderWidth": 960.9375,
+            "desiredReaderWidth": 960.9375,
+            "viewportCap": 1376,
+            "limit": "source-size",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": true,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "edge",
+              "id": "client-api",
+              "from": "client",
+              "to": "api"
+            },
+            "minimumSourceTextPx": 8,
+            "minimumProjectedTextPx": 7.5,
+            "semanticTextCount": 24
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "e041e23c-f70c-42eb-aa42-9061b21a3fd3"
+      }
+    },
+    "browser-check": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": 24,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\PCPV\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "fail",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "e041e23c-f70c-42eb-aa42-9061b21a3fd3",
+        "artifact": {
+          "path": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+          "sha256": "398ae823d58f3c368b7a69d3f99acdead8e5d24bf7b4c4ba1f847bd003f33b67",
+          "bytes": 944405
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "not-checked",
+          "executable": null
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/evidence-path-conflict",
+            "severity": "error",
+            "message": "browser-check will not replace the existing unowned evidence path \"D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.browser-check.json\".",
+            "subject": {
+              "artifact": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+              "evidencePath": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.browser-check.json"
+            },
+            "evidence": {
+              "reason": {
+                "code": "ownership-artifact-mismatch"
+              }
+            },
+            "supportedFixes": [
+              "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "fail",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": []
+        },
+        "themeStates": {
+          "status": "fail",
+          "viewports": []
+        },
+        "readability": {
+          "status": "fail",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": []
+        },
+        "viewerChrome": {
+          "status": "fail",
+          "viewports": []
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "unified-service-scheduler.browser-check.json",
+          "files": []
+        },
+        "error": "browser-check will not replace the existing unowned evidence path \"D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.browser-check.json\"."
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.browser-check.json\".",
+      "subject": {
+        "artifact": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+        "evidencePath": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-artifact-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.finalize.json",
+    "summaryReceipt": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.finalize-summary.json",
+    "browserCheckReceipt": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2026-11-28T07:38:46.149Z",
+  "durationMs": 10261,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-28T07:09:01.240Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

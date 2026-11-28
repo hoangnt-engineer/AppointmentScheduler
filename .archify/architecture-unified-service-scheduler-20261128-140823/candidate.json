@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Unified Service Scheduler",
+    "subtitle": "Keyloop baseline; OAuth/OIDC + resource admin deferred (nice to have)",
+    "output": "unified-service-scheduler.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User",
+      "sublabel": "booking scenario"
+    },
+    {
+      "id": "client",
+      "type": "external",
+      "label": "API client",
+      "sublabel": "cURL, tests, OpenAPI"
+    },
+    {
+      "id": "oidc",
+      "type": "security",
+      "label": "OIDC provider",
+      "sublabel": "nice to have (P4) — e.g. Keycloak"
+    },
+    {
+      "id": "manager",
+      "type": "external",
+      "label": "Dealership manager",
+      "sublabel": "nice to have (P5)"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Scheduler API",
+      "sublabel": "RESTful (Part 2 backend)"
+    },
+    {
+      "id": "scheduling",
+      "type": "backend",
+      "label": "Scheduling logic",
+      "sublabel": "availability + confirm"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "Persistent database",
+      "sublabel": "appointments + seed data"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Baseline application",
+      "wraps": ["api", "scheduling", "db"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-client",
+      "from": "user",
+      "to": "client",
+      "label": "exercises booking flow"
+    },
+    {
+      "id": "client-api",
+      "from": "client",
+      "to": "api",
+      "label": "REST — availability & book",
+      "variant": "emphasis"
+    },
+    {
+      "id": "client-oidc",
+      "from": "client",
+      "to": "oidc",
+      "label": "authorize + token (PKCE)",
+      "variant": "dashed"
+    },
+    {
+      "id": "client-api-jwt",
+      "from": "client",
+      "to": "api",
+      "label": "Bearer JWT when P4 enabled",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-jwks",
+      "from": "api",
+      "to": "oidc",
+      "label": "JWKS validate (resource server)",
+      "variant": "dashed"
+    },
+    {
+      "id": "manager-api",
+      "from": "manager",
+      "to": "api",
+      "label": "manage bays, techs, catalog",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-scheduling",
+      "from": "api",
+      "to": "scheduling",
+      "label": "qualified tech + bay, full duration"
+    },
+    {
+      "id": "scheduling-db",
+      "from": "scheduling",
+      "to": "db",
+      "label": "persist appointment"
+    },
+    {
+      "id": "api-db",
+      "from": "api",
+      "to": "db",
+      "label": "read / write"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Scenario A (required)",
+      "items": [
+        "Request: vehicle, service type, dealership, time",
+        "Check ServiceBay + qualified Technician for full duration",
+        "Persist: customer, vehicle, technician, service bay"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Correctness",
+      "items": [
+        "No double-book on same technician or bay",
+        "Concurrent booking: at most one winner",
+        "Clear errors when resources unavailable"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Submission",
+      "items": [
+        "System Design Document",
+        "README: build, run, test + AI narrative",
+        "Core business logic tests; demo via cURL/OpenAPI"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Nice to have (deferred)",
+      "items": [
+        "OAuth 2.0 / OIDC: external IdP issues tokens; API validates only",
+        "Resource management: CRUD for technicians, bays, catalog, shifts",
+        "Implement after baseline deliverables pass"
+      ]
+    }
+  ]
+}

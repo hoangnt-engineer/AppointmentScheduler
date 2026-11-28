@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\candidate.json",
+    "sha256": "cf0b950b65e5e7332944aec2b4a24eebe19fdc587343f195981d9865d436adfa",
+    "bytes": 3849
+  },
+  "artifact": {
+    "path": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+    "sha256": "398ae823d58f3c368b7a69d3f99acdead8e5d24bf7b4c4ba1f847bd003f33b67",
+    "bytes": 944405
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.browser-check.json\".",
+      "subject": {
+        "artifact": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.html",
+        "evidencePath": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-artifact-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.finalize.json",
+    "summaryReceipt": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.finalize-summary.json",
+    "browserCheckReceipt": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261128-140823\\unified-service-scheduler.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-28T07:09:01.240Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 10261,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}
