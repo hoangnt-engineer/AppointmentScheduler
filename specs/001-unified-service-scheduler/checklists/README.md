@@ -21,6 +21,13 @@
 | [security-auth.md](./security-auth.md) | CHK001–CHK018 | Optional JWT, customer resolution, actuator exposure |
 | [deliverables.md](./deliverables.md) | CHK001–CHK022 | US3, SDD, README, tests, video, AI narrative, constitution |
 
+## Implementation tracking
+
+| Artifact | Purpose |
+|----------|---------|
+| [tasks.md](../tasks.md) | Canonical T001–T065 list |
+| [tasks-board.html](../tasks-board.html) | Browser UI: status per task, filters, export/import JSON |
+
 **Marker semantics**: `[x]` = reviewer satisfied that *requirements are well-written*; not “built in code”.
 
 ## Deferred feature (US4–US5)

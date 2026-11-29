@@ -158,7 +158,7 @@ specs/001-unified-service-scheduler/
 │   └── openapi.yaml     # Phase 1 API contract
 ├── spec.md
 ├── checklists/          # Requirements-quality gates (see plan § Checklists)
-└── tasks.md             # Phase 2 (/speckit-tasks)
+└── tasks.md             # Implementation tasks (generated)
 ```
 
 ### Source (implementation target)

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Task board — 001 Unified Service Scheduler</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --todo: #6b7a8f;
+      --prog: #e6a817;
+      --done: #3dd68c;
+      --accent: #5b9fd4;
+      --p: #a78bfa;
+    }
+  @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f4f6f9;
+        --panel: #fff;
+        --border: #d8dee8;
+        --text: #1a2332;
+        --muted: #5c6b7f;
+        --todo: #94a3b8;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 1.25rem clamp(1rem, 3vw, 2rem) 3rem;
+    }
+    header { max-width: 1100px; margin: 0 auto 1.5rem; }
+    h1 { font-size: 1.35rem; font-weight: 600; margin: 0 0 0.35rem; }
+    .meta { color: var(--muted); font-size: 0.875rem; }
+    .meta a { color: var(--accent); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.75rem;
+      max-width: 1100px;
+      margin: 0 auto 1.25rem;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+    }
+    .stat strong { display: block; font-size: 1.5rem; }
+    .stat span { font-size: 0.8rem; color: var(--muted); }
+    .progress-wrap {
+      max-width: 1100px;
+      margin: 0 auto 1.25rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+  .progress-wrap label { font-size: 0.8rem; color: var(--muted); }
+    .bar {
+      height: 10px;
+      background: var(--border);
+      border-radius: 5px;
+      margin-top: 0.35rem;
+      overflow: hidden;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--done));
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .toolbar {
+      max-width: 1100px;
+      margin: 0 auto 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .toolbar select, .toolbar button {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.4rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .toolbar button { cursor: pointer; }
+    .toolbar button:hover { border-color: var(--accent); }
+    main { max-width: 1100px; margin: 0 auto; }
+    section.phase {
+      margin-bottom: 1.5rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    section.phase > header {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    section.phase h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .phase-pct { font-size: 0.8rem; color: var(--muted); }
+    ul.tasks { list-style: none; margin: 0; padding: 0.35rem 0; }
+    li.task {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.65rem;
+      align-items: start;
+      padding: 0.55rem 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    li.task:first-child { border-top: none; }
+    li.task.done { opacity: 0.72; }
+    li.task.done .desc { text-decoration: line-through; }
+    .tid {
+      font-family: ui-monospace, monospace;
+      font-size: 0.8rem;
+      color: var(--accent);
+      min-width: 2.8rem;
+    }
+    .desc { word-break: break-word; }
+    .badges { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.2rem; }
+    .badge {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      background: var(--border);
+      color: var(--muted);
+    }
+    .badge.p { background: #3d2f5c; color: #c4b5fd; }
+    .badge.us { background: #1e3a5f; color: #93c5fd; }
+    select.status {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.35rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      min-width: 6.5rem;
+    }
+    select.status[data-v="todo"] { border-color: var(--todo); }
+    select.status[data-v="in_progress"] { border-color: var(--prog); }
+    select.status[data-v="done"] { border-color: var(--done); }
+    footer {
+      max-width: 1100px;
+      margin: 2rem auto 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Implementation task board</h1>
+    <p class="meta">
+      Feature <strong>001-unified-service-scheduler</strong> —
+      source <a href="tasks.md">tasks.md</a> (65 tasks).
+      Status saved in this browser (<code>localStorage</code>).
+    </p>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="progress-wrap">
+    <label>Overall progress</label>
+    <div class="bar"><i id="overallBar"></i></div>
+  </div>
+
+  <div class="toolbar">
+    <label>Filter phase <select id="filterPhase"><option value="">All</option></select></label>
+    <label>Filter story <select id="filterStory">
+      <option value="">All</option>
+      <option value="US1">US1</option>
+      <option value="US2">US2</option>
+      <option value="US3">US3</option>
+      <option value="_none">No story</option>
+    </select></label>
+    <label>Status <select id="filterStatus">
+      <option value="">All</option>
+      <option value="todo">To do</option>
+      <option value="in_progress">In progress</option>
+      <option value="done">Done</option>
+    </select></label>
+    <button type="button" id="exportBtn">Export status JSON</button>
+    <button type="button" id="importBtn">Import status JSON</button>
+    <button type="button" id="resetBtn">Reset all to do</button>
+  </div>
+
+  <main id="board"></main>
+
+  <footer>
+    Tip: check off work here while implementing; markdown <code>tasks.md</code> stays the canonical task list.
+    Export JSON to share progress across machines.
+  </footer>
+
+  <script id="task-data" type="application/json">
+{
+  "phases": [
+    { "id": "p1", "title": "Phase 1: Setup", "taskFrom": "T001", "taskTo": "T008" },
+    { "id": "p2", "title": "Phase 2: Foundational", "taskFrom": "T009", "taskTo": "T028" },
+    { "id": "p3", "title": "Phase 3: US1 — Booking (MVP)", "taskFrom": "T029", "taskTo": "T043" },
+    { "id": "p4", "title": "Phase 4: US2 — Availability", "taskFrom": "T044", "taskTo": "T052" },
+    { "id": "p5", "title": "Phase 5: US3 — Deliverables", "taskFrom": "T053", "taskTo": "T060" },
+    { "id": "p6", "title": "Phase 6: Polish", "taskFrom": "T061", "taskTo": "T065" }
+  ],
+  "tasks": [
+    { "id": "T001", "phase": "p1", "p": false, "story": null, "text": "Create Gradle wrapper and settings.gradle.kts at repository root" },
+    { "id": "T002", "phase": "p1", "p": false, "story": null, "text": "Create build.gradle.kts (Java 21, Spring Boot 3.5.x, JPA, Flyway, PG, Actuator, Micrometer, springdoc, Testcontainers, Security OAuth2 RS)" },
+    { "id": "T003", "phase": "p1", "p": false, "story": null, "text": "Create AppointmentSchedulerApplication.java" },
+    { "id": "T004", "phase": "p1", "p": false, "story": null, "text": "Create application.yml and application-test.yml (open-in-view=false, Flyway, lock timeout)" },
+    { "id": "T005", "phase": "p1", "p": true, "story": null, "text": "Create docker-compose.yml (PostgreSQL 16; optional Keycloak profile)" },
+    { "id": "T006", "phase": "p1", "p": true, "story": null, "text": "Update .gitignore for Gradle/build, IDE (no .env committed)" },
+    { "id": "T007", "phase": "p1", "p": true, "story": null, "text": "OpenApiConfig.java for /api/v1 springdoc" },
+    { "id": "T008", "phase": "p1", "p": true, "story": null, "text": "AbstractIntegrationTest.java with Testcontainers PostgreSQL" },
+    { "id": "T009", "phase": "p2", "p": false, "story": null, "text": "Flyway V1__schema.sql per data-model (tables, partial indexes)" },
+    { "id": "T010", "phase": "p2", "p": false, "story": null, "text": "booking_idempotency table in V1" },
+    { "id": "T011", "phase": "p2", "p": false, "story": null, "text": "appointment CHECK constraints in V1" },
+    { "id": "T012", "phase": "p2", "p": false, "story": null, "text": "service_type.duration_minutes CHECK in V1" },
+    { "id": "T013", "phase": "p2", "p": false, "story": null, "text": "V2__demo_seed.sql fixed demo UUIDs" },
+    { "id": "T014", "phase": "p2", "p": false, "story": null, "text": "DemoIds.java test constants" },
+    { "id": "T015", "phase": "p2", "p": true, "story": null, "text": "DealershipEntity JPA" },
+    { "id": "T016", "phase": "p2", "p": true, "story": null, "text": "CustomerEntity, VehicleEntity JPA" },
+    { "id": "T017", "phase": "p2", "p": true, "story": null, "text": "Skill, ServiceType, junction entities JPA" },
+    { "id": "T018", "phase": "p2", "p": true, "story": null, "text": "TechnicianEntity, ServiceBayEntity JPA" },
+    { "id": "T019", "phase": "p2", "p": true, "story": null, "text": "AppointmentEntity JPA" },
+    { "id": "T020", "phase": "p2", "p": true, "story": null, "text": "BookingIdempotencyEntity JPA" },
+    { "id": "T021", "phase": "p2", "p": false, "story": null, "text": "Spring Data repositories (eligibility, overlap)" },
+    { "id": "T022", "phase": "p2", "p": false, "story": null, "text": "IntervalOverlap.java domain" },
+    { "id": "T023", "phase": "p2", "p": true, "story": null, "text": "EligibilityRules.java domain" },
+    { "id": "T024", "phase": "p2", "p": false, "story": null, "text": "ProblemDetailFactory + stable codes" },
+    { "id": "T025", "phase": "p2", "p": false, "story": null, "text": "SecurityConfig (optional JWT, 401, mockJwt)" },
+    { "id": "T026", "phase": "p2", "p": true, "story": null, "text": "IntervalOverlapTest unit" },
+    { "id": "T027", "phase": "p2", "p": true, "story": null, "text": "EligibilityRulesTest unit" },
+    { "id": "T028", "phase": "p2", "p": false, "story": null, "text": "FlywayMigrationIT" },
+    { "id": "T029", "phase": "p3", "p": true, "story": "US1", "text": "BookingHappyPathIT" },
+    { "id": "T030", "phase": "p3", "p": true, "story": "US1", "text": "BookingValidationIT" },
+    { "id": "T031", "phase": "p3", "p": true, "story": "US1", "text": "BookingCustomerResolutionIT" },
+    { "id": "T032", "phase": "p3", "p": true, "story": "US1", "text": "ConcurrentBookingIT (SC-006)" },
+    { "id": "T033", "phase": "p3", "p": true, "story": "US1", "text": "BookingIdempotencyIT" },
+    { "id": "T034", "phase": "p3", "p": true, "story": "US1", "text": "AutoAssignTieBreakTest unit" },
+    { "id": "T035", "phase": "p3", "p": false, "story": "US1", "text": "CustomerResolver.java" },
+    { "id": "T036", "phase": "p3", "p": false, "story": "US1", "text": "ResourcePairResolver.java" },
+    { "id": "T037", "phase": "p3", "p": false, "story": "US1", "text": "BookAppointmentService.java (booking TX steps 1–9)" },
+    { "id": "T038", "phase": "p3", "p": false, "story": "US1", "text": "Pessimistic lock + overlap SQL in repositories" },
+    { "id": "T039", "phase": "p3", "p": false, "story": "US1", "text": "IdempotencyService.java" },
+    { "id": "T040", "phase": "p3", "p": true, "story": "US1", "text": "REST DTOs per openapi.yaml" },
+    { "id": "T041", "phase": "p3", "p": false, "story": "US1", "text": "AppointmentController POST + Idempotency-Key" },
+    { "id": "T042", "phase": "p3", "p": false, "story": "US1", "text": "Micrometer booking.conflicts counter" },
+    { "id": "T043", "phase": "p3", "p": false, "story": "US1", "text": "US1 booking tests green" },
+    { "id": "T044", "phase": "p4", "p": true, "story": "US2", "text": "AvailabilityRangeIT" },
+    { "id": "T045", "phase": "p4", "p": true, "story": "US2", "text": "AvailabilityCheckIT" },
+    { "id": "T046", "phase": "p4", "p": true, "story": "US2", "text": "AvailabilityRangeLimitIT (31-day)" },
+    { "id": "T047", "phase": "p4", "p": true, "story": "US2", "text": "AvailabilityStaleCheckIT" },
+    { "id": "T048", "phase": "p4", "p": false, "story": "US2", "text": "SlotGrid.java UTC stepping" },
+    { "id": "T049", "phase": "p4", "p": false, "story": "US2", "text": "FindAvailabilityService.java" },
+    { "id": "T050", "phase": "p4", "p": false, "story": "US2", "text": "AvailabilityController" },
+    { "id": "T051", "phase": "p4", "p": false, "story": "US2", "text": "SDD performance subsection (correctness-first)" },
+    { "id": "T052", "phase": "p4", "p": false, "story": "US2", "text": "US2 availability tests green" },
+    { "id": "T053", "phase": "p5", "p": true, "story": "US3", "text": "README.md build/run/test + Demo UUID table" },
+    { "id": "T054", "phase": "p5", "p": true, "story": "US3", "text": "README AI Collaboration Narrative" },
+    { "id": "T055", "phase": "p5", "p": false, "story": "US3", "text": "docs/system-design.md full SDD" },
+    { "id": "T056", "phase": "p5", "p": true, "story": "US3", "text": "OpenAPI springdoc sync with contracts/openapi.yaml" },
+    { "id": "T057", "phase": "p5", "p": true, "story": "US3", "text": "README cURL examples + quickstart refs" },
+    { "id": "T058", "phase": "p5", "p": false, "story": "US3", "text": "Actuator health/readiness only public" },
+    { "id": "T059", "phase": "p5", "p": false, "story": "US3", "text": "Full ./gradlew test SC-004 rehearsal" },
+    { "id": "T060", "phase": "p5", "p": false, "story": "US3", "text": "Optional docs/video-outline.md" },
+    { "id": "T061", "phase": "p6", "p": true, "story": null, "text": "logback-spring.xml structured JSON" },
+    { "id": "T062", "phase": "p6", "p": true, "story": null, "text": "OpenAPI contract alignment" },
+    { "id": "T063", "phase": "p6", "p": false, "story": null, "text": "Manual quickstart scenarios 1–7 validation" },
+    { "id": "T064", "phase": "p6", "p": true, "story": null, "text": "SDD appendix deferred features" },
+    { "id": "T065", "phase": "p6", "p": true, "story": null, "text": "Optional Keycloak realm + README JWT path" }
+  ]
+}
+  </script>
+
+  <script>
+    const STORAGE_KEY = 'appointment-scheduler-001-task-status-v1';
+    const data = JSON.parse(document.getElementById('task-data').textContent);
+
+    function loadStatus() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveStatus(map) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    }
+
+    let statusMap = loadStatus();
+
+    function getStatus(id) {
+      return statusMap[id] || 'todo';
+    }
+
+    function setStatus(id, value) {
+      statusMap[id] = value;
+      saveStatus(statusMap);
+      render();
+    }
+
+    function countStats() {
+      const total = data.tasks.length;
+      let done = 0, prog = 0;
+      for (const t of data.tasks) {
+        const s = getStatus(t.id);
+        if (s === 'done') done++;
+        else if (s === 'in_progress') prog++;
+      }
+      return { total, done, prog, todo: total - done - prog };
+    }
+
+    function phaseStats(phaseId) {
+      const tasks = data.tasks.filter(t => t.phase === phaseId);
+      const done = tasks.filter(t => getStatus(t.id) === 'done').length;
+      return { total: tasks.length, done };
+    }
+
+    function matchesFilters(task) {
+      const fp = document.getElementById('filterPhase').value;
+      const fs = document.getElementById('filterStory').value;
+      const fst = document.getElementById('filterStatus').value;
+      if (fp && task.phase !== fp) return false;
+      if (fs === '_none' && task.story) return false;
+      if (fs && fs !== '_none' && task.story !== fs) return false;
+      if (fst && getStatus(task.id) !== fst) return false;
+      return true;
+    }
+
+    function render() {
+      const st = countStats();
+      document.getElementById('stats').innerHTML = `
+        <div class="stat"><strong>${st.done}</strong><span>Done</span></div>
+        <div class="stat"><strong>${st.prog}</strong><span>In progress</span></div>
+        <div class="stat"><strong>${st.todo}</strong><span>To do</span></div>
+        <div class="stat"><strong>${st.total}</strong><span>Total tasks</span></div>
+      `;
+      const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
+      document.getElementById('overallBar').style.width = pct + '%';
+
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+
+      for (const phase of data.phases) {
+        const tasks = data.tasks.filter(t => t.phase === phase.id);
+        const visible = tasks.filter(matchesFilters);
+        const ps = phaseStats(phase.id);
+        const pp = ps.total ? Math.round((ps.done / ps.total) * 100) : 0;
+
+        const sec = document.createElement('section');
+        sec.className = 'phase';
+        if (visible.length === 0) sec.classList.add('hidden');
+        sec.innerHTML = `
+          <header>
+            <h2>${phase.title}</h2>
+            <span class="phase-pct">${ps.done}/${ps.total} done (${pp}%)</span>
+          </header>
+          <ul class="tasks"></ul>
+        `;
+        const ul = sec.querySelector('ul');
+        for (const t of tasks) {
+          if (!matchesFilters(t)) continue;
+          const li = document.createElement('li');
+          li.className = 'task' + (getStatus(t.id) === 'done' ? ' done' : '');
+          const badges = [];
+          if (t.p) badges.push('<span class="badge p">parallel</span>');
+          if (t.story) badges.push(`<span class="badge us">${t.story}</span>`);
+          const sel = document.createElement('select');
+          sel.className = 'status';
+          sel.dataset.v = getStatus(t.id);
+          ['todo', 'in_progress', 'done'].forEach(v => {
+            const o = document.createElement('option');
+            o.value = v;
+            o.textContent = v.replace('_', ' ');
+            if (v === getStatus(t.id)) o.selected = true;
+            sel.appendChild(o);
+          });
+          sel.addEventListener('change', () => {
+            setStatus(t.id, sel.value);
+            sel.dataset.v = sel.value;
+          });
+          li.innerHTML = `
+            <span class="tid">${t.id}</span>
+            <div>
+              <div class="desc">${t.text}</div>
+              <div class="badges">${badges.join('')}</div>
+            </div>
+          `;
+          li.appendChild(sel);
+          ul.appendChild(li);
+        }
+        board.appendChild(sec);
+      }
+    }
+
+    const phaseSel = document.getElementById('filterPhase');
+    data.phases.forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.title.replace('Phase ', 'P');
+      phaseSel.appendChild(o);
+    });
+    ['filterPhase', 'filterStory', 'filterStatus'].forEach(id =>
+      document.getElementById(id).addEventListener('change', render)
+    );
+
+    document.getElementById('exportBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify({ updated: new Date().toISOString(), status: statusMap }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'tasks-status-001.json';
+      a.click();
+    };
+
+    document.getElementById('importBtn').onclick = () => {
+      const raw = prompt('Paste exported JSON (status object or { status: {...} })');
+      if (!raw) return;
+      try {
+        const j = JSON.parse(raw);
+        statusMap = j.status || j;
+        saveStatus(statusMap);
+        render();
+      } catch (e) {
+        alert('Invalid JSON: ' + e.message);
+      }
+    };
+
+    document.getElementById('resetBtn').onclick = () => {
+      if (confirm('Reset all tasks to to do?')) {
+        statusMap = {};
+        saveStatus(statusMap);
+        render();
+      }
+    };
+
+    render();
+  </script>
+</body>
+</html>
