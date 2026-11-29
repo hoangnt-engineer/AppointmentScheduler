@@ -2,6 +2,10 @@
 
 Prerequisites: Docker, JDK 21, implementation present (after tasks.md). Until then, use this as the acceptance checklist.
 
+Implementation defaults (milestones, grid, seed IDs, CI vs Compose): [plan.md](./plan.md) § **Implementation defaults (grill 2026-11-29)**.
+
+Use **short availability ranges** (e.g. ≤7 days) in manual checks; all times **UTC** ISO-8601.
+
 ## Setup (target)
 
 ```bash
@@ -29,7 +33,10 @@ docker compose up -d
 
 ## Scenario 4 — Concurrent (SC-006)
 
-Run integration test `ConcurrentBookingIT` (or parallel curl) — exactly one **201**, one **409**.
+`ConcurrentBookingIT` (two cases):
+
+1. Two parallel `POST`s for the **same** `startTime` (auto-assign) — one **201**, one **409**.
+2. Two parallel `POST`s with **different** explicit pairs sharing one **technician** — one **201**, one **409**.
 
 ## Scenario 5 — JWT optional (FR-011a)
 
@@ -40,6 +47,12 @@ Run integration test `ConcurrentBookingIT` (or parallel curl) — exactly one **
 ## Scenario 6 — Range limit (P-3)
 
 `from`/`to` span > 31 days — **400** `RANGE_TOO_WIDE`.
+
+## Scenario 7 — Idempotency (grill Q7)
+
+1. `POST /appointments` with header `Idempotency-Key: demo-book-1` — **201**.
+2. Retry same body and key — **201** with same `id` (no second appointment row).
+3. Same key, different `startTime` — **400** `IDEMPOTENCY_KEY_REUSED`.
 
 ## References
 

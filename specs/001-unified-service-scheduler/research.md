@@ -1,7 +1,9 @@
 # Research: Unified Service Scheduler (001)
 
-**Date**: 2026-11-28  
+**Date**: 2026-11-28 (grill supplements 2026-11-29)  
 **Status**: Complete — no NEEDS CLARIFICATION remain
+
+See [plan.md](./plan.md) § **Implementation defaults (grill 2026-11-29)** for the full list.
 
 ## Concurrency without exclusion constraints
 
@@ -17,7 +19,7 @@
 
 ## Optional JWT on shared routes
 
-- **Decision**: Spring Security OAuth2 Resource Server with `permitAll` on booking/availability; validate Bearer when present; invalid → 401; `customer_id` JWT claim mapped to customer.
+- **Decision**: Spring Security OAuth2 Resource Server with `permitAll` on booking/availability; validate Bearer when present; invalid → 401; `customer_id` JWT claim = customer UUID.
 - **Rationale**: FR-011a, anonymous README path, video JWT demo.
 - **Alternatives**: Separate authenticated routes (rejected); auth required everywhere (rejected).
 
@@ -26,6 +28,42 @@
 - **Decision**: Two operations — range slot list (max 31 days, step = service duration) and single-slot check; slots include proposed pair ids.
 - **Rationale**: Spec Decisions Resolved; Keyloop real-time check.
 - **Alternatives**: Book-only (rejected).
+
+## Availability range grid (grill 2026-11-29)
+
+- **Decision**: Grid anchored at UTC midnight on the UTC date of `from`; step = `durationMinutes`; first emitted slot is smallest grid instant **≥ `from`**.
+- **Rationale**: Deterministic demos/tests; misaligned `from` allowed without returning times before `from`.
+- **Alternatives**: Reject misaligned `from` with 400; global epoch grid (rejected for readability).
+
+## Range response volume (grill 2026-11-29)
+
+- **Decision**: No API cap on slot count; README/video/quickstart use short ranges; SDD documents worst-case payload for 31-day window.
+- **Rationale**: YAGNI for assessment; avoid surprise huge JSON in docs only.
+- **Alternatives**: Hard cap with error code (deferred).
+
+## BOOKING_CONFLICT payload (grill 2026-11-29)
+
+- **Decision**: Generic RFC 7807 body (`BOOKING_CONFLICT`); no leaking conflicting appointment id or resource hint beyond human-readable `detail`.
+- **Rationale**: Privacy and stable contract.
+- **Alternatives**: Structured conflict metadata (deferred).
+
+## Seed & test data (grill 2026-11-29)
+
+- **Decision**: Frozen Flyway seed with fixed demo **UUID**s; README **Demo UUIDs** table; tests use shared constants.
+- **Rationale**: Video, cURL, and IT alignment.
+- **Alternatives**: Per-test SQL fixtures only (heavier).
+
+## JWT in automated tests (grill 2026-11-29)
+
+- **Decision**: Default test suite uses `mockJwt()` with `customer_id`; Keycloak only on Compose/manual/video path.
+- **Rationale**: Stable CI without Keycloak flake.
+- **Alternatives**: Testcontainers Keycloak (rejected for cost).
+
+## Actuator exposure (grill 2026-11-29)
+
+- **Decision**: Public unauthenticated **health** and **readiness** only; other actuator endpoints secured/disabled by default.
+- **Rationale**: P-1 without exposing env/metrics.
+- **Alternatives**: Full actuator public (rejected).
 
 ## Auto-assign tie-break
 
@@ -52,3 +90,15 @@
 
 - **Decision**: `docs/system-design.md` (Keyloop Part 1).
 - **Rationale**: Accepted P-4.
+
+## Public identifiers (grill 2026-11-29)
+
+- **Decision**: **UUID** primary keys exposed in REST JSON (`format: uuid`); tie-break uses PostgreSQL `ORDER BY id ASC`.
+- **Rationale**: Dealer schedulers (e.g. myKaarma appointment/customer/dealer UUIDs) and API guidance favor opaque string IDs over enumerable integers.
+- **Alternatives considered**: UUIDv7-only generation (deferred); BIGINT + public UUID column (YAGNI); timestamp/snowflake IDs (rejected — leak ordering/volume).
+
+## Booking idempotency (grill Q7)
+
+- **Decision**: Optional **`Idempotency-Key`** header on `POST /appointments`; persist key with request fingerprint and `appointment_id`; **24h** TTL; replay **201** + same body when key and payload match; **400** `IDEMPOTENCY_KEY_REUSED` when key matches but body differs.
+- **Rationale**: [Omni Octo scheduling](https://docs.omniocto.com/platform-api/scheduling/) uses idempotency on booking POST; complements FR-009 concurrency (network retry vs double row).
+- **Alternatives**: Required header on every client (rejected — anonymous cURL path); idempotency only in gateway (rejected — in-app for assessment).

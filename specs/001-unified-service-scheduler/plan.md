@@ -44,18 +44,19 @@ Single `@Transactional` boundary on confirm booking:
 1. Validate request (vehicle/dealership/service type, optional ids together-or-neither).
 2. Resolve customer (FR-006a).
 3. Compute `[start, end)` from service type duration.
-4. Resolve technician–bay pair (explicit or auto-assign with lowest ids).
+4. Resolve technician–bay pair (explicit or auto-assign with **ascending UUID** sort — spec “lowest id” semantics).
 5. Verify eligibility (skills, bay supports type, dealership).
 6. **Lock rows**: `SELECT … FOR UPDATE` technician then bay, **ascending id**, `lock_timeout` set (e.g. 5s).
 7. **Overlap check**: count/query appointments for that technician OR bay with overlapping `[start, end)` (half-open); if any → 409 `BOOKING_CONFLICT`.
 8. Insert appointment; commit.
+9. **Idempotency** (when `Idempotency-Key` header present): after successful commit, persist key → `appointment_id` + request fingerprint; within retention window, duplicate key + same body → **replay stored response** (no second insert); same key + different body → **400** `IDEMPOTENCY_KEY_REUSED`.
 
 Availability endpoints use the **same eligibility and overlap rules** but **no locks** (advisory); booking always re-runs steps 6–8.
 
 ## Layering (architecture.mdc / clean-architecture)
 
 ```text
-src/main/java/.../scheduling/
+src/main/java/com/appointmentscheduler/scheduling/
   domain/          # interval overlap, eligibility rules (pure Java)
   application/     # BookAppointment, FindAvailability use cases
   adapter/
@@ -70,14 +71,14 @@ src/main/java/.../scheduling/
 
 | Operation | Purpose |
 |-----------|---------|
-| `GET/POST …/availability` (range) | Slot list per **Decisions Resolved** |
-| `GET/POST …/availability/check` | Single `startTime` → `bookable` + pair ids |
-| `POST …/appointments` | Book with re-validate + transaction above |
+| `GET …/availability` (range) | Slot list per **Decisions Resolved** + grill grid below |
+| `GET …/availability/check` | Single `startTime` → `bookable` + pair ids |
+| `POST …/appointments` | Book with re-validate + transaction; optional **`Idempotency-Key`** (grill Q7) |
 
 ## Data model (high level)
 
-- `dealership`, `customer`, `vehicle`, `skill`, `service_type`, `service_type_skill`, `technician`, `technician_skill`, `service_bay`, `bay_service_type`, `appointment` (`start`, `end`, FKs, status `CONFIRMED`).
-- Indexes: `(technician_id, start, end)`, `(service_bay_id, start, end)` for overlap queries.
+- Full schema: [data-model.md](./data-model.md) (**UUID** PKs, partial indexes on `CONFIRMED` overlaps).
+- Entities: dealership, customer, vehicle, skill, service_type, junctions, technician, service_bay, appointment.
 
 ## Test matrix
 
@@ -87,8 +88,10 @@ src/main/java/.../scheduling/
 | Skill/bay eligibility | Unit |
 | Auto-assign tie-break | Unit |
 | Happy book + reject no pair | Integration |
-| Concurrent same slot | Integration (SC-006) |
-| Optional JWT / invalid 401 | Integration |
+| Concurrent same slot (auto-assign) | Integration `ConcurrentBookingIT` (SC-006) |
+| Concurrent shared technician (explicit pairs) | Integration `ConcurrentBookingIT` (SC-006) |
+| Optional JWT / invalid 401 | Integration (`mockJwt` in CI; Keycloak in Compose for manual/video) |
+| Idempotency-Key replay | Integration — same key → one row; same 201 body |
 
 ## Resolved decisions
 
@@ -99,9 +102,47 @@ See spec **Decisions Resolved (plan 2026-11-28)** — slot payload, stepping, tr
 | ID | Decision |
 |----|----------|
 | **P-1** | Actuator health/readiness, structured logs, Micrometer `booking.conflicts` |
-| **P-2** | JWT `customer_id` claim (fallback `sub` per SDD); realm documented in SDD |
+| **P-2** | JWT `customer_id` claim = customer **UUID** string (fallback `sub` per SDD); realm in SDD |
 | **P-3** | Availability range max **31 days** → HTTP 400 if exceeded |
 | **P-4** | SDD at **`docs/system-design.md`** |
+
+## Implementation defaults (grill 2026-11-29)
+
+Accepted after grill; **spec.md unchanged** (Keyloop wording only there).
+
+### Milestone & deliverables
+
+- **First implementation slice:** Flyway schema + **frozen seed**, both **availability** GETs, **`POST /appointments`**, shared rules, **`ConcurrentBookingIT`** in one milestone (not book-only first).
+- **SDD:** `docs/system-design.md` only; README links, no duplicate SDD body.
+- **README:** build/run/test, **Demo UUIDs** table, **AI Collaboration Narrative** section.
+- **Video (5–10 min):** Compose up → availability → book → show concurrent **409** (live demo, not slides-only).
+
+### Runtime & packaging
+
+- **Root package:** `com.appointmentscheduler` with `…scheduling.{domain,application,adapter…}`.
+- **Default `./gradlew test`:** Testcontainers PostgreSQL; JWT via Spring **`mockJwt()`** + `customer_id`; **no Keycloak in CI**.
+- **Compose:** app + Postgres + **Keycloak** for full-stack README and video JWT scenario.
+
+### Time & availability grid
+
+- **API/storage:** UTC only; `dealership.timezone` seeded, **not used** in baseline.
+- **Range stepping:** grid from **UTC midnight** on the UTC calendar date of `from`, step = service **`durationMinutes`**; emit slots with **`startTime >= from`** and `< to` (ceil `from` onto grid).
+- **Range size:** 31-day max (P-3); **no slot-count cap** in API; docs/video use **short ranges** (≤7 days); SDD notes worst-case JSON size.
+
+### Seed & errors
+
+- **Seed:** single Flyway migration with **fixed demo UUIDs**; README table + shared test constants (e.g. `DemoIds`).
+- **409 `BOOKING_CONFLICT`:** generic Problem Detail (stable `code`; no conflicting appointment id).
+
+### Security & ops
+
+- **Actuator:** only **`/actuator/health`** and **readiness** unauthenticated; lock down other actuator endpoints in default config.
+
+### Identifiers & idempotency (grill 2026-11-29 final)
+
+- **Q1:** **UUID** PKs everywhere (API + DB); auto-assign tie-break = **`ORDER BY id ASC`**; spec “lowest technicianId” explained in **SDD** (pattern: [myKaarma](https://docs.mykaarma.com/our-products/scheduler/API/appointment-data-model), [Omni Octo booking](https://docs.omniocto.com/platform-api/scheduling/)).
+- **Q7:** **`POST /appointments`** supports optional **`Idempotency-Key`** header (recommended for clients); **24h** retention; align conflict story with Omni `409 slot_taken` + idempotent retry.
+- **Q2–Q5:** Checklist gate **api-booking** + **persistence** before tasks; hybrid **tasks.md**; SDD performance honesty; **commit docs** before `tasks.md`.
 
 ## Project Structure
 
@@ -116,18 +157,19 @@ specs/001-unified-service-scheduler/
 ├── contracts/
 │   └── openapi.yaml     # Phase 1 API contract
 ├── spec.md
+├── checklists/          # Requirements-quality gates (see plan § Checklists)
 └── tasks.md             # Phase 2 (/speckit-tasks)
 ```
 
 ### Source (implementation target)
 
 ```text
-src/main/java/.../scheduling/
+src/main/java/com/appointmentscheduler/scheduling/
   domain/
   application/
   adapter/in/web/
   adapter/out/persistence/
-src/test/java/...
+src/test/java/com/appointmentscheduler/...
 docker-compose.yml
 docs/system-design.md    # Keyloop Part 1 (P-4)
 ```
@@ -141,8 +183,65 @@ docs/system-design.md    # Keyloop Part 1 (P-4)
 | Deliverables traceable | Pass — quickstart → README; openapi → implementation |
 | No unjustified constitution violation | Pass — Complexity Tracking documents no exclusion |
 
+## Feature scope (all user stories)
+
+| Story | Priority | In baseline implementation | Spec / contract |
+|-------|----------|---------------------------|-----------------|
+| **US1** Request & confirm booking | P1 | **Yes** — book + concurrency + customer resolution | spec US1, FR-001–009, openapi `POST /appointments` |
+| **US2** Real-time availability | P1 | **Yes** — range + check, re-validate at book | spec US2, FR-010, openapi availability GETs |
+| **US3** Backend deliverable & verification | P1 | **Yes** — README, tests, OpenAPI/cURL, Compose | spec US3, FR-012–017, quickstart.md |
+| **US4** Extended OAuth hardening | P4 | **No** — document in SDD; optional Keycloak polish | spec Nice to Have |
+| **US5** Resource management CRUD | P5 | **No** — seed + Flyway only in baseline | spec Nice to Have |
+| Turnover buffer slots | P5 | **No** — SDD “future” | spec Nice to Have |
+| Gateway rate limiting | P5 | **No** — out of app | spec Nice to Have |
+
+**Out of scope (baseline):** cancellation, reschedule, UI, payments, mandated topology — see spec **Out of Scope**.
+
+**Submission (constitution + spec):** [docs/system-design.md](../../docs/system-design.md) (P-4), README + AI narrative, core tests, 5–10 min video (content not repo-tested).
+
+## Requirements traceability (baseline)
+
+| Area | FR / SC | Design artifacts | Verification |
+|------|---------|------------------|--------------|
+| Booking & assign | FR-001–006, SC-001 | spec, openapi, data-model | Unit + integration |
+| Overlap & interval | FR-007–008 | spec clarifications, domain tests | Unit |
+| Concurrency | FR-009–009b, SC-002, SC-006 | plan booking TX, data-model | `ConcurrentBookingIT` |
+| Availability | FR-010, FR-010a–b, SC-003 | openapi, plan grid, quickstart | Integration |
+| Errors | FR-011, SC-005 | research, openapi Problem | Integration |
+| Optional JWT | FR-011a, FR-006a | plan grill, P-2 | mockJwt IT; Compose manual |
+| Persistence | FR-013 | data-model, Flyway | Migration + IT |
+| Deliverables | FR-014–017, SC-004 | README, SDD, quickstart | Manual reviewer |
+
+## Implementation phases
+
+| Phase | Goal | Exit criteria |
+|-------|------|----------------|
+| **0** Design | Spec + plan + contracts locked | requirements.md + api-booking checklist reviewed |
+| **1** Foundation | Gradle, Spring Boot, Flyway `V1`/`V2`, health | App boots; seed queryable |
+| **2** Core scheduling | Domain rules, book + availability, Problem Details | quickstart scenarios 1–3 pass manually or via IT |
+| **3** Integrity | Pessimistic locks, overlap, `ConcurrentBookingIT`, metrics | SC-006 satisfied; `booking.conflicts` counter |
+| **4** Submission | `docs/system-design.md`, README, OpenAPI publish, AI narrative, video script | SC-004; deliverables checklist green |
+| **5** Optional polish | Keycloak PKCE demo, extended observability | Not gating Keyloop baseline |
+
+Phase **5** maps to US4/US5 only if time remains after Phase 4.
+
+## Requirements-quality checklists
+
+Reviewer-owned; `[x]` = requirements writing quality, not implementation done.
+
+| Checklist | Path | Focus |
+|-----------|------|--------|
+| Spec quality (built-in) | [checklists/requirements.md](./checklists/requirements.md) | Specify / clarify gate |
+| API & booking | [checklists/api-booking.md](./checklists/api-booking.md) | FR-001–011, contracts, concurrency narrative |
+| Persistence | [checklists/persistence.md](./checklists/persistence.md) | data-model vs spec, integrity, UUID |
+| Security & auth | [checklists/security-auth.md](./checklists/security-auth.md) | FR-006a, FR-011a, optional JWT baseline |
+| Deliverables | [checklists/deliverables.md](./checklists/deliverables.md) | US3, constitution, SDD, README, video |
+| Index | [checklists/README.md](./checklists/README.md) | When to run which checklist |
+
+Run **all** checklist files before `/speckit-tasks` or Phase 1 implementation when treating design as release-ready.
+
 ## Next steps
 
-1. **`/speckit-tasks`** — generate `tasks.md`.
-2. Implement: Flyway schema per `data-model.md`, OpenAPI-aligned controllers, concurrency IT.
-3. Author **`docs/system-design.md`** from plan + research (Keyloop Part 1).
+1. Review **all** checklists under `checklists/`; resolve CHK items still `[ ]`.
+2. **`/speckit-tasks`** — generate dependency-ordered [tasks.md](./tasks.md) from this plan + spec.
+3. Execute phases 1–4; author **[docs/system-design.md](../../docs/system-design.md)** in parallel with phase 2–4.

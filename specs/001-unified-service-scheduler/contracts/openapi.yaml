@@ -14,11 +14,11 @@ paths:
         - name: dealershipId
           in: path
           required: true
-          schema: { type: integer, format: int64 }
+          schema: { type: string, format: uuid }
         - name: serviceTypeId
           in: query
           required: true
-          schema: { type: integer, format: int64 }
+          schema: { type: string, format: uuid }
         - name: from
           in: query
           required: true
@@ -47,11 +47,11 @@ paths:
         - name: dealershipId
           in: path
           required: true
-          schema: { type: integer, format: int64 }
+          schema: { type: string, format: uuid }
         - name: serviceTypeId
           in: query
           required: true
-          schema: { type: integer, format: int64 }
+          schema: { type: string, format: uuid }
         - name: startTime
           in: query
           required: true
@@ -72,6 +72,14 @@ paths:
     post:
       summary: Book an appointment
       operationId: createAppointment
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional; duplicate key + same body within 24h replays the stored 201 response
+          schema:
+            type: string
+            maxLength: 128
       requestBody:
         required: true
         content:
@@ -107,8 +115,8 @@ components:
       properties:
         startTime: { type: string, format: date-time }
         endTime: { type: string, format: date-time }
-        technicianId: { type: integer, format: int64 }
-        serviceBayId: { type: integer, format: int64 }
+        technicianId: { type: string, format: uuid }
+        serviceBayId: { type: string, format: uuid }
     AvailabilityRangeResponse:
       type: object
       required: [slots]
@@ -123,30 +131,30 @@ components:
         bookable: { type: boolean }
         startTime: { type: string, format: date-time }
         endTime: { type: string, format: date-time }
-        technicianId: { type: integer, format: int64, nullable: true }
-        serviceBayId: { type: integer, format: int64, nullable: true }
+        technicianId: { type: string, format: uuid, nullable: true }
+        serviceBayId: { type: string, format: uuid, nullable: true }
     CreateAppointmentRequest:
       type: object
       required: [vehicleId, serviceTypeId, dealershipId, startTime]
       properties:
-        vehicleId: { type: integer, format: int64 }
-        serviceTypeId: { type: integer, format: int64 }
-        dealershipId: { type: integer, format: int64 }
+        vehicleId: { type: string, format: uuid }
+        serviceTypeId: { type: string, format: uuid }
+        dealershipId: { type: string, format: uuid }
         startTime: { type: string, format: date-time }
-        customerId: { type: integer, format: int64, nullable: true }
-        technicianId: { type: integer, format: int64, nullable: true }
-        serviceBayId: { type: integer, format: int64, nullable: true }
+        customerId: { type: string, format: uuid, nullable: true }
+        technicianId: { type: string, format: uuid, nullable: true }
+        serviceBayId: { type: string, format: uuid, nullable: true }
     AppointmentResponse:
       type: object
       required: [id, customerId, vehicleId, dealershipId, serviceTypeId, technicianId, serviceBayId, startTime, endTime, status]
       properties:
-        id: { type: integer, format: int64 }
-        customerId: { type: integer, format: int64 }
-        vehicleId: { type: integer, format: int64 }
-        dealershipId: { type: integer, format: int64 }
-        serviceTypeId: { type: integer, format: int64 }
-        technicianId: { type: integer, format: int64 }
-        serviceBayId: { type: integer, format: int64 }
+        id: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        vehicleId: { type: string, format: uuid }
+        dealershipId: { type: string, format: uuid }
+        serviceTypeId: { type: string, format: uuid }
+        technicianId: { type: string, format: uuid }
+        serviceBayId: { type: string, format: uuid }
         startTime: { type: string, format: date-time }
         endTime: { type: string, format: date-time }
         status: { type: string, example: CONFIRMED }
