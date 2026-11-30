@@ -48,7 +48,7 @@ The following are **team choices for implementation** unless the SDD documents o
 
 - Java/Spring, PostgreSQL, Flyway, Docker Compose, OpenAPI, Gradle, Testcontainers, Actuator — see `plan.md` when created.
 
-**Nice to have** (see `spec.md`): extended OAuth hardening (scopes), gateway rate limiting, dealership resource management. Baseline may include **optional JWT** and anonymous access per `spec.md`. Service/database topology is chosen in SDD/`plan.md`, not mandated by Keyloop.
+**Nice to have** (see `spec.md`): extended OAuth hardening (scopes), gateway rate limiting, dealership resource management. Keyloop does **not** mandate JWT; this repository’s baseline MUST include **optional JWT** and anonymous access per `spec.md` **FR-011a**. Service/database topology is chosen in SDD/`plan.md`, not mandated by Keyloop.
 
 ## Development Workflow and Quality Gates
 
@@ -71,6 +71,8 @@ The following are **team choices for implementation** unless the SDD documents o
 
 This constitution supersedes conflicting local habits. Feature `plan.md` MUST include a Constitution Check against **Scenario A, deliverables, and Core Principles**. Repository-only rules MUST NOT be presented as Keyloop requirements. Any intentional deviation from a principle MUST be recorded in the plan’s complexity or trade-off section with the simpler alternative that was rejected.
 
+When `spec.md` and `plan.md` diverge, `spec.md` is normative for behavior and acceptance; `plan.md` is normative for implementation choices. Update `spec.md` first, then `plan.md`, then code. Record the resolution in the SDD or an ADR so reviewers see one decision trail.
+
 **Amendments** require a documented change (pull request or reviewed edit) that states the reason, affected principles, and migration impact. Update the Sync Impact Report at the top of this file during review; remove that block before the amended constitution is committed.
 
 **Semantic versioning** for this document:
@@ -81,4 +83,4 @@ This constitution supersedes conflicting local habits. Feature `plan.md` MUST in
 
 **Compliance** is reviewed when creating or updating `plan.md` and at any material architecture change.
 
-**Version**: 1.1.1 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Version**: 1.1.2 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-30

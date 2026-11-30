@@ -63,7 +63,7 @@ One **row** = one agent session (or parallel bundle where **[P]** and same track
 
 | Session | Track | Tasks | Flow / notes |
 |---------|-------|-------|----------------|
-| P0-GATE-A | GATE | T086 | api-booking + persistence; blocks **T023** |
+| P0-GATE-A | GATE | T086 | api-booking + persistence + idempotency-scheduling-policy; blocks **T023** |
 | P0-GATE-B | GATE | T115 | security-auth + deliverables; blocks **T056** |
 
 ### Phase 1 — shell

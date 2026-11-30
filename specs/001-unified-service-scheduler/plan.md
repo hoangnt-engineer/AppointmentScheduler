@@ -49,7 +49,7 @@ Single `@Transactional` boundary on confirm booking:
 6. **Lock rows**: `SELECT … FOR UPDATE` technician then bay, **ascending id**, `lock_timeout` set (e.g. 5s).
 7. **Overlap check**: count/query appointments for that technician OR bay with overlapping `[start, end)` (half-open); if any → 409 `BOOKING_CONFLICT`.
 8. Insert appointment; commit.
-9. **Idempotency** (when `Idempotency-Key` header present): after successful commit, persist key → `appointment_id` + request fingerprint; within retention window, duplicate key + same body → **replay stored response** (no second insert); same key + different body → **400** `IDEMPOTENCY_KEY_REUSED`.
+9. **Idempotency** (when `Idempotency-Key` header present, **FR-010c**): **after successful commit only**, persist key → `appointment_id` + **SHA-256 fingerprint** (see [data-model.md](./data-model.md)); within retention window, duplicate key + same fingerprint → **replay stored 201** (no second insert); same key + different fingerprint → **400** `IDEMPOTENCY_KEY_REUSED`. Parallel POSTs with the same key: single winner under FR-009 locks; others **replay 201** once the row exists. **409** outcomes do **not** write idempotency rows.
 
 Availability endpoints use the **same eligibility and overlap rules** but **no locks** (advisory); booking always re-runs steps 6–8.
 

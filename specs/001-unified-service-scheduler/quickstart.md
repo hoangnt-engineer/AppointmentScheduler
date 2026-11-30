@@ -2,11 +2,13 @@
 
 Prerequisites: Docker, JDK 21, implementation present (after tasks.md). Until then, use this as the acceptance checklist.
 
+Seed minimum: at least **2 technicians**, **2 service bays**, and **2 service types**, with fixed demo UUIDs shared by README and tests ([spec.md](./spec.md) Dependencies; [data-model.md](./data-model.md) demo section).
+
 Implementation defaults (milestones, grid, seed IDs, CI vs Compose): [plan.md](./plan.md) § **Implementation defaults (grill 2026-11-29)**.
 
 Use **short availability ranges** (e.g. ≤7 days) in manual checks; all times **UTC** ISO-8601.
 
-**Manual gate (**`T060`**):** scenarios **1–10** only. **Scenario 11** (shop hours/turnover) runs after Phase 13 — see below.
+**Manual gate (**`T060`**):** scenarios **1–7** only. Scenarios **8–10** are optional P4/P3 product checks; **Scenario 11** (shop hours/turnover) runs after Phase 13 — see below.
 
 ## Setup (target)
 
@@ -70,7 +72,7 @@ docker compose up -d
 
 ## Scenario 11 — Shop hours & turnover (P2, senior slice)
 
-**After Keyloop gate (`T056`).** Not part of manual **T060** (scenarios 1–10). Run after Phase 13 (**T099–T103**) or via **`OpeningHoursIT` / `TurnoverBufferIT`** on **T103**.
+**After Keyloop gate (`T056`).** Not part of manual **T060** (scenarios 1–7). Run after Phase 13 (**T099–T103**) or via **`OpeningHoursIT` / `TurnoverBufferIT`** on **T103**.
 
 Prereq: `scheduling.turnover-minutes=15`, demo dealership `Europe/London` hours Mon–Fri 08:00–17:00.
 

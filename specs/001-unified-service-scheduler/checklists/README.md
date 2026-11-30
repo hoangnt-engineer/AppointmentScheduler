@@ -10,6 +10,7 @@
 |-------|-------------------|
 | After specify/clarify | [requirements.md](./requirements.md) (maintained by `/speckit-specify`, `/speckit-clarify`) |
 | Before `/speckit-tasks` or Phase 1 code | All custom checklists below |
+| Before `/speckit-implement` | `requirements.md` + **all** custom checklists below MUST pass; unresolved items need explicit reviewer waiver |
 | Before submission / PR to Keyloop | **T115**: [deliverables.md](./deliverables.md) + [security-auth.md](./security-auth.md); before **T056** |
 
 ## Custom checklists (reviewer-owned)
@@ -24,6 +25,15 @@
 | [project-readiness.md](./project-readiness.md) | CHK001–CHK038 | **Whole-project** holism: milestones, P1/P4 gates, artifact roles, cross-doc consistency |
 
 **Whole-project gate:** run [project-readiness.md](./project-readiness.md) after domain checklists when scope spans spec + plan + tasks + supporting docs.
+
+## Milestones and slices
+
+| Milestone | Tasks | Slices | Gate |
+|-----------|-------|--------|------|
+| MVP | `T041` | `S20`–`S28` | Keyloop core |
+| Keyloop-ready | `T041`–`T056` | `S30`–`S43` | `T115` then `T056` |
+| P4 product | `T062`–`T075` | `S60`–`S63`, `S70`–`S72` | non-gating |
+| Shop realism | `T099`–`T103` | `S80`–`S83` | non-gating |
 
 ## Implementation tracking
 

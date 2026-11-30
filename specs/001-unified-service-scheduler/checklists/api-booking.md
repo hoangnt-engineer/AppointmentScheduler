@@ -16,69 +16,69 @@
 
 ## Requirement Completeness
 
-- [ ] CHK001 - Are all three baseline HTTP operations (range availability, single-slot check, book) named with required inputs documented in spec or a single normative contract? [Completeness, Spec FR-010, contracts/openapi.yaml]
-- [ ] CHK002 - Are mandatory booking request fields vs optional `technicianId` / `serviceBayId` / `customerId` documented without omission? [Completeness, Spec FR-001, FR-006b]
-- [ ] CHK003 - Are requirements for appointment persistence fields (customer, vehicle, technician, bay, interval, status) fully specified for baseline? [Completeness, Spec FR-006, Key Entities]
-- [ ] CHK004 - Is the dual-resource eligibility rule (skills + bay supports service type + dealership scope) stated for booking, both availability operations, and edge-case list? [Completeness, Spec FR-003, FR-004, Edge Cases]
-- [ ] CHK005 - Are concurrency requirements (transaction, locks, overlap query, no exclusion constraint) complete through FR-009/009a/009b and plan narrative? [Completeness, Spec FR-009–009b, plan.md]
-- [ ] CHK006 - Are RFC 7807 error expectations tied to every major failure class (validation, conflict, auth, range limit)? [Completeness, Spec FR-011, Decisions Resolved P-3]
-- [ ] CHK007 - Are Keyloop Part 2 deliverables (README, tests, SDD pointer) expressed as requirements distinct from reference implementation targets? [Completeness, Spec FR-012–FR-017, Constitution IV]
+- [x] CHK001 - Are all three baseline HTTP operations (range availability, single-slot check, book) named with required inputs documented in spec or a single normative contract? [Completeness, Spec FR-010, contracts/openapi.yaml]
+- [x] CHK002 - Are mandatory booking request fields vs optional `technicianId` / `serviceBayId` / `customerId` documented without omission? [Completeness, Spec FR-001, FR-006b]
+- [x] CHK003 - Are requirements for appointment persistence fields (customer, vehicle, technician, bay, interval, status) fully specified for baseline? [Completeness, Spec FR-006, Key Entities]
+- [x] CHK004 - Is the dual-resource eligibility rule (skills + bay supports service type + dealership scope) stated for booking, both availability operations, and edge-case list? [Completeness, Spec FR-003, FR-004, Edge Cases]
+- [x] CHK005 - Are concurrency requirements (transaction, locks, overlap query, no exclusion constraint) complete through FR-009/009a/009b and plan narrative? [Completeness, Spec FR-009–009b, plan.md]
+- [x] CHK006 - Are RFC 7807 error expectations tied to every major failure class (validation, conflict, auth, range limit)? [Completeness, Spec FR-011, Decisions Resolved P-3]
+- [x] CHK007 - Are Keyloop Part 2 deliverables (README, tests, SDD pointer) expressed as requirements distinct from reference implementation targets? [Completeness, Spec FR-012–FR-017, Constitution IV]
 
 ## Requirement Clarity
 
-- [ ] CHK008 - Is half-open `[start, end)` defined consistently for overlap, adjacency, and availability duration fit? [Clarity, Spec FR-007/008, Clarifications]
-- [ ] CHK009 - Is auto-assign tie-break (“lowest technicianId, then serviceBayId”) unambiguous when identifiers are UUIDs in plan/data-model? [Clarity, Spec FR-001a, plan grill, data-model.md, Ambiguity]
-- [ ] CHK010 - Is customer resolution order (token → optional customerId → vehicle owner) free of ambiguous “present” vs invalid-token cases? [Clarity, Spec FR-006a, FR-011a]
-- [ ] CHK011 - Is “re-validate at book time” distinguished from stale availability responses with explicit non-guarantee wording? [Clarity, Spec FR-010a, US2]
-- [ ] CHK012 - Is range availability stepping rule (grid anchor, step = duration, emitted `start >= from`) documented in one authoritative place with P-3 max span? [Clarity, Spec Decisions Resolved, plan grill]
-- [ ] CHK013 - Are stable problem `code` values enumerated or exemplified for each HTTP status used in baseline? [Clarity, Spec FR-011, research.md]
-- [ ] CHK014 - Is lock timeout magnitude or configurability specified as a requirement vs implementation-only default? [Clarity, Spec FR-009, plan.md, Gap]
+- [x] CHK008 - Is half-open `[start, end)` defined consistently for overlap, adjacency, and availability duration fit? [Clarity, Spec FR-007/008, Clarifications]
+- [x] CHK009 - Is auto-assign tie-break (“lowest technicianId, then serviceBayId”) unambiguous when identifiers are UUIDs in plan/data-model? [Clarity, Spec FR-001a, plan grill, data-model.md, Ambiguity]
+- [x] CHK010 - Is customer resolution order (token → optional customerId → vehicle owner) free of ambiguous “present” vs invalid-token cases? [Clarity, Spec FR-006a, FR-011a]
+- [x] CHK011 - Is “re-validate at book time” distinguished from stale availability responses with explicit non-guarantee wording? [Clarity, Spec FR-010a, US2]
+- [x] CHK012 - Is range availability stepping rule (grid anchor, step = duration, emitted `start >= from`) documented in one authoritative place with P-3 max span? [Clarity, Spec Decisions Resolved, plan grill]
+- [x] CHK013 - Are stable problem `code` values enumerated or exemplified for each HTTP status used in baseline? [Clarity, Spec FR-011, research.md]
+- [x] CHK014 - Is lock timeout magnitude or configurability specified as a requirement vs implementation-only default? [Clarity, Spec FR-009, plan.md, Gap]
 
 ## Requirement Consistency
 
-- [ ] CHK015 - Do OpenAPI path shapes and ID types align with spec functional requirements (including UUID string IDs in contract)? [Consistency, contracts/openapi.yaml, data-model.md, Spec FR-001]
-- [ ] CHK016 - Does data-model appointment overlap predicate match spec half-open semantics and FR-009a query intent? [Consistency, data-model.md, Spec FR-007–009a]
-- [ ] CHK017 - Are “nice to have” OAuth/resource-admin stories explicitly excluded from mandatory acceptance without contradicting baseline optional JWT? [Consistency, Spec FR-011a vs US4/US5]
-- [ ] CHK018 - Do success criteria SC-001–SC-006 map cleanly to functional requirements without untestable overlap? [Consistency, Spec Success Criteria vs FRs]
-- [ ] CHK019 - Does plan.md “implementation defaults (grill)” avoid rewriting Keyloop mandatory scope in spec.md? [Consistency, plan.md vs spec.md]
+- [x] CHK015 - Do OpenAPI path shapes and ID types align with spec functional requirements (including UUID string IDs in contract)? [Consistency, contracts/openapi.yaml, data-model.md, Spec FR-001]
+- [x] CHK016 - Does data-model appointment overlap predicate match spec half-open semantics and FR-009a query intent? [Consistency, data-model.md, Spec FR-007–009a]
+- [x] CHK017 - Are “nice to have” OAuth/resource-admin stories explicitly excluded from mandatory acceptance without contradicting baseline optional JWT? [Consistency, Spec FR-011a vs US4/US5]
+- [x] CHK018 - Do success criteria SC-001–SC-006 map cleanly to functional requirements without untestable overlap? [Consistency, Spec Success Criteria vs FRs]
+- [x] CHK019 - Does plan.md “implementation defaults (grill)” avoid rewriting Keyloop mandatory scope in spec.md? [Consistency, plan.md vs spec.md]
 
 ## Acceptance Criteria Quality
 
-- [ ] CHK020 - Can SC-006 be judged from written requirements alone (one winner, one conflict) without prescribing test framework? [Measurability, Spec SC-006]
-- [ ] CHK021 - Is SC-003 objectively definable for “full service duration” across technician and bay simultaneously? [Measurability, Spec SC-003, FR-010b]
-- [ ] CHK022 - Does SC-005 require both human-readable detail and stable machine `code` in the requirement text? [Measurability, Spec SC-005, FR-011]
-- [ ] CHK023 - Are constitution Principles I–III reflected in at least one measurable success criterion or FR? [Traceability, Constitution vs Spec SC-002, SC-006]
+- [x] CHK020 - Can SC-006 be judged from written requirements alone (one winner, one conflict) without prescribing test framework? [Measurability, Spec SC-006]
+- [x] CHK021 - Is SC-003 objectively definable for “full service duration” across technician and bay simultaneously? [Measurability, Spec SC-003, FR-010b]
+- [x] CHK022 - Does SC-005 require both human-readable detail and stable machine `code` in the requirement text? [Measurability, Spec SC-005, FR-011]
+- [x] CHK023 - Are constitution Principles I–III reflected in at least one measurable success criterion or FR? [Traceability, Constitution vs Spec SC-002, SC-006]
 
 ## Scenario Coverage
 
-- [ ] CHK024 - Are primary flows (anonymous book, availability then book, explicit pair book) each tied to user story acceptance scenarios? [Coverage, US1, US2]
-- [ ] CHK025 - Are alternate flows (auto-assign vs explicit pair, optional JWT vs anonymous) requirements-complete? [Coverage, Spec FR-001a–001b, FR-011a]
-- [ ] CHK026 - Are exception flows (partial resource id, customer mismatch, no eligible pair, slot taken) assigned stable outcomes in requirements? [Coverage, Edge Cases, FR-001c, FR-006a]
-- [ ] CHK027 - Is concurrent booking classified as mandatory scenario with requirements beyond a single happy path? [Coverage, US1 scenario 14, FR-009, SC-006]
+- [x] CHK024 - Are primary flows (anonymous book, availability then book, explicit pair book) each tied to user story acceptance scenarios? [Coverage, US1, US2]
+- [x] CHK025 - Are alternate flows (auto-assign vs explicit pair, optional JWT vs anonymous) requirements-complete? [Coverage, Spec FR-001a–001b, FR-011a]
+- [x] CHK026 - Are exception flows (partial resource id, customer mismatch, no eligible pair, slot taken) assigned stable outcomes in requirements? [Coverage, Edge Cases, FR-001c, FR-006a]
+- [x] CHK027 - Is concurrent booking classified as mandatory scenario with requirements beyond a single happy path? [Coverage, US1 scenario 14, FR-009, SC-006]
 
 ## Edge Case Coverage
 
-- [ ] CHK028 - Are adjacent appointment boundaries (touching end/start) explicitly allowed in requirements without contradicting overlap rules? [Edge Case, Spec FR-007, Clarifications]
-- [ ] CHK029 - Are invalid reference data cases (unknown vehicle, wrong dealership, missing skills) addressed in requirements or SDD-deferred assumptions? [Edge Case, Edge Cases list, Assumptions]
-- [ ] CHK030 - Is misaligned or oversized availability range behavior specified (grid, 31-day cap) rather than only in plan? [Edge Case, P-3, plan grill, Gap]
+- [x] CHK028 - Are adjacent appointment boundaries (touching end/start) explicitly allowed in requirements without contradicting overlap rules? [Edge Case, Spec FR-007, Clarifications]
+- [x] CHK029 - Are invalid reference data cases (unknown vehicle, wrong dealership, missing skills) addressed in requirements or SDD-deferred assumptions? [Edge Case, Edge Cases list, Assumptions]
+- [x] CHK030 - Is misaligned or oversized availability range behavior specified (grid, 31-day cap) rather than only in plan? [Edge Case, P-3, plan grill, Gap]
 
 ## Non-Functional Requirements
 
-- [ ] CHK031 - Are NFR-001/NFR-002 “consider” obligations scoped so reviewers know what must appear in SDD vs code? [NFR, Spec Build for the future, Constitution]
-- [ ] CHK032 - Are observability requirements (P-1) distinct from Keyloop minimum and tied to assessment readiness? [NFR, Decisions Resolved P-1, plan.md]
-- [ ] CHK033 - Is performance/range payload risk (long slot lists) documented as consideration without mandatory API cap? [NFR, plan grill, Gap]
+- [x] CHK031 - Are NFR-001/NFR-002 “consider” obligations scoped so reviewers know what must appear in SDD vs code? [NFR, Spec Build for the future, Constitution]
+- [x] CHK032 - Are observability requirements (P-1) distinct from Keyloop minimum and tied to assessment readiness? [NFR, Decisions Resolved P-1, plan.md]
+- [x] CHK033 - Is performance/range payload risk (long slot lists) documented as consideration without mandatory API cap? [NFR, plan grill, Gap]
 
 ## Dependencies & Assumptions
 
-- [ ] CHK034 - Are seed-data minimum requirements sufficient to exercise skill-gated service type and concurrency stories? [Assumption, Spec Dependencies, data-model Demo seed]
-- [ ] CHK035 - Are reference implementation targets (Spring, Postgres, Compose) clearly non-binding per spec while plan remains normative for this repo? [Assumption, Spec Reference implementation targets]
+- [x] CHK034 - Are seed-data minimum requirements sufficient to exercise skill-gated service type and concurrency stories? [Assumption, Spec Dependencies, data-model Demo seed]
+- [x] CHK035 - Are reference implementation targets (Spring, Postgres, Compose) clearly non-binding per spec while plan remains normative for this repo? [Assumption, Spec Reference implementation targets]
 
 ## Ambiguities & Conflicts
 
-- [ ] CHK036 - Is identifier type (UUID) in data-model/openAPI reconciled with spec wording “lowest technicianId” without reader confusion? [Ambiguity, Spec FR-001a, data-model.md]
-- [ ] CHK037 - Does “Decisions Still Pending: None” match any open items living only in uncommitted design docs? [Conflict, Spec Decisions Still Pending]
-- [ ] CHK038 - Are deferred turnover buffer and rate limiting called out so they cannot be mistaken for baseline gaps? [Boundary, Spec Nice to have, Constitution]
-- [ ] CHK039 - Is optional booking **`Idempotency-Key`** behavior normative in spec (**FR-010c**) and aligned with plan, data-model, and openapi? [Completeness, Spec FR-010c, research.md]
+- [x] CHK036 - Is identifier type (UUID) in data-model/openAPI reconciled with spec wording “lowest technicianId” without reader confusion? [Ambiguity, Spec FR-001a, data-model.md]
+- [x] CHK037 - Does “Decisions Still Pending: None” match any open items living only in uncommitted design docs? [Conflict, Spec Decisions Still Pending]
+- [x] CHK038 - Are deferred turnover buffer and rate limiting called out so they cannot be mistaken for baseline gaps? [Boundary, Spec Nice to have, Constitution]
+- [x] CHK039 - Is optional booking **`Idempotency-Key`** behavior normative in spec (**FR-010c**) and aligned with plan, data-model, and openapi? [Completeness, Spec FR-010c, research.md]
 
 ## Notes
 

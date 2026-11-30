@@ -2,7 +2,11 @@ openapi: 3.0.3
 info:
   title: Unified Service Scheduler API
   version: 1.0.0
-  description: Keyloop Scenario A baseline — anonymous + optional Bearer JWT
+  description: |
+    Normative HTTP contract for this repository.
+    Keyloop Scenario A baseline: anonymous + optional Bearer JWT.
+    Paths for FR-018–FR-025 (cancel, reschedule, discovery) are repository extensions, not Keyloop-mandatory.
+    SDD assumptions belong in docs/system-design.md; this file is not an assumption sink.
 servers:
   - url: http://localhost:8080/api/v1
 paths:

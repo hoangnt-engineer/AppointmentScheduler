@@ -5,6 +5,8 @@
 
 **Related:** [spec.md](./spec.md) (entities & FRs), [plan.md](./plan.md) (booking transaction, grill defaults), [research.md](./research.md).
 
+**Role**: implementation data-model guide and assumption sink for schema decisions. Not a Keyloop normative requirement. `spec.md` is normative for behavior; `plan.md` is normative for implementation. `FR-024`/`FR-025` (shop hours, turnover) are P2 repository extensions, not Keyloop-gating at `T056`.
+
 ## Design principles
 
 1. **Database owns integrity** — `NOT NULL`, `UNIQUE`, `FK`, and `CHECK` constraints express invariants the app must not be alone in enforcing (concurrent writers, bad seed, future bugs). Per assessment scope, **overlap prevention stays in the locked transaction** (FR-009a); PostgreSQL exclusion constraints are **not** used.
@@ -157,13 +159,21 @@ Stores `Idempotency-Key` outcomes for `POST /appointments` (grill Q7). Optional 
 | Column | Type | Constraints |
 |--------|------|-------------|
 | idempotency_key | VARCHAR(128) | PK |
-| request_fingerprint | VARCHAR(64) | NOT NULL — hash of canonical booking JSON |
+| request_fingerprint | VARCHAR(64) | NOT NULL — lowercase **SHA-256** hex of canonical booking JSON (see below) |
 | appointment_id | UUID | NOT NULL, FK → appointment |
 | response_body | JSONB | NOT NULL — replay body for duplicate requests |
 | created_at | TIMESTAMPTZ | NOT NULL, default `now()` |
 | expires_at | TIMESTAMPTZ | NOT NULL — `created_at` + 24h |
 
-**UNIQUE** `(idempotency_key)`. Purge expired rows by scheduled job or lazy delete on lookup (document in SDD).
+**Request fingerprint** (normative for FR-010c “matching request body”):
+
+1. Deserialize the booking JSON body to the same shape as OpenAPI `CreateAppointmentRequest`.
+2. Build a JSON object with **exactly** these keys in **lexicographic** order: `customerId`, `dealershipId`, `serviceTypeId`, `serviceBayId`, `startTime`, `technicianId`, `vehicleId`.
+3. Include a key only when the client sent it (absent optional fields are omitted; explicit JSON `null` is included as `null`).
+4. Normalize `startTime` to UTC **ISO-8601** instant string (same form used in API examples).
+5. Serialize to compact UTF-8 JSON (no insignificant whitespace) and compute **SHA-256**; store as **64-character lowercase hex** in `request_fingerprint`.
+
+**UNIQUE** `(idempotency_key)`. Purge expired rows by scheduled job or lazy delete on lookup (document in SDD). Rows exist **only** for successful **201** bookings (never for **409** / validation failures).
 
 ### appointment
 

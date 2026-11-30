@@ -13,59 +13,59 @@
 
 ## Requirement Completeness
 
-- [ ] CHK001 - Are booking `Idempotency-Key` behaviors (optional header, retention, replay status/body, body-mismatch outcome) documented in at least one **normative** artifact reviewers treat as binding for Keyloop baseline? [Completeness, Gap, Spec vs plan § Identifiers & idempotency]
-- [ ] CHK002 - Is `booking_idempotency` persistence (columns, TTL, FK to appointment, fingerprint purpose) fully specified for baseline scope? [Completeness, data-model.md § booking_idempotency, plan booking TX step 9]
-- [ ] CHK003 - Are OpenAPI requirements for `Idempotency-Key` on `POST /appointments` (header optional, described semantics) complete relative to plan/research decisions? [Completeness, contracts/openapi.yaml, research.md § Booking idempotency]
-- [ ] CHK004 - Does FR-010a explicitly require **identical** eligibility and overlap rules for availability reads and booking writes, or is equivalence only implied in plan prose? [Completeness, Spec FR-010a, plan.md availability paragraph]
-- [ ] CHK005 - Is the intended **`SchedulingPolicy`** (or equivalent named module) documented as the single requirements sink for FR-010a so book and availability cannot diverge? [Completeness, plan.md, tasks.md T020/T047, Gap]
-- [ ] CHK006 - Are concurrent idempotency scenarios (parallel POSTs with the same key) addressed in **written** requirements, not only in tasks or test names? [Completeness, tasks.md T031, plan Test matrix, Gap]
-- [ ] CHK007 - Is cancel **`Idempotency-Key`** (FR-018b) scope clear as **P4** without readers assuming it gates Keyloop Scenario A minimum? [Completeness, Spec FR-018b, be-scope-and-priorities.md]
+- [x] CHK001 - Are booking `Idempotency-Key` behaviors (optional header, retention, replay status/body, body-mismatch outcome) documented in at least one **normative** artifact reviewers treat as binding for Keyloop baseline? [Completeness, Gap, Spec vs plan § Identifiers & idempotency]
+- [x] CHK002 - Is `booking_idempotency` persistence (columns, TTL, FK to appointment, fingerprint purpose) fully specified for baseline scope? [Completeness, data-model.md § booking_idempotency, plan booking TX step 9]
+- [x] CHK003 - Are OpenAPI requirements for `Idempotency-Key` on `POST /appointments` (header optional, described semantics) complete relative to plan/research decisions? [Completeness, contracts/openapi.yaml, research.md § Booking idempotency]
+- [x] CHK004 - Does FR-010a explicitly require **identical** eligibility and overlap rules for availability reads and booking writes, or is equivalence only implied in plan prose? [Completeness, Spec FR-010a, plan.md availability paragraph]
+- [x] CHK005 - Is the intended **`SchedulingPolicy`** (or equivalent named module) documented as the single requirements sink for FR-010a so book and availability cannot diverge? [Completeness, plan.md, tasks.md T020/T047, Gap]
+- [x] CHK006 - Are concurrent idempotency scenarios (parallel POSTs with the same key) addressed in **written** requirements, not only in tasks or test names? [Completeness, tasks.md T031, plan Test matrix, Gap]
+- [x] CHK007 - Is cancel **`Idempotency-Key`** (FR-018b) scope clear as **P4** without readers assuming it gates Keyloop Scenario A minimum? [Completeness, Spec FR-018b, be-scope-and-priorities.md]
 
 ## Requirement Clarity
 
-- [ ] CHK008 - Is **24h** retention for booking idempotency defined as a fixed requirement vs configurable assumption with SDD default? [Clarity, research.md, data-model.md expires_at]
-- [ ] CHK009 - Is **request fingerprint** construction (canonical JSON, hash algorithm, field inclusion) specified precisely enough for “same body” vs `IDEMPOTENCY_KEY_REUSED`? [Clarity, data-model.md request_fingerprint, Gap]
-- [ ] CHK010 - Is **replay response** defined (HTTP status, body byte-equivalence, headers excluded or included) without ambiguity? [Clarity, plan booking TX step 9, research.md]
-- [ ] CHK011 - Is idempotency record **write timing** (after successful commit vs inside transaction) stated so requirements do not contradict FR-009 “no partial reservation”? [Clarity, plan.md step 8–9, Spec FR-009]
-- [ ] CHK012 - Is “same eligibility and overlap rules” for availability vs booking qualified with **no locks on read** and **locks on write** in one authoritative passage? [Clarity, plan.md, Spec FR-010a]
-- [ ] CHK013 - Are stable problem **`code`** values for idempotency failures (`IDEMPOTENCY_KEY_REUSED` and related) enumerated alongside other FR-011 codes? [Clarity, Spec FR-011, research.md, contracts/openapi.yaml]
+- [x] CHK008 - Is **24h** retention for booking idempotency defined as a fixed requirement vs configurable assumption with SDD default? [Clarity, research.md, data-model.md expires_at]
+- [x] CHK009 - Is **request fingerprint** construction (canonical JSON, hash algorithm, field inclusion) specified precisely enough for “same body” vs `IDEMPOTENCY_KEY_REUSED`? [Clarity, data-model.md request_fingerprint, Gap]
+- [x] CHK010 - Is **replay response** defined (HTTP status, body byte-equivalence, headers excluded or included) without ambiguity? [Clarity, plan booking TX step 9, research.md]
+- [x] CHK011 - Is idempotency record **write timing** (after successful commit vs inside transaction) stated so requirements do not contradict FR-009 “no partial reservation”? [Clarity, plan.md step 8–9, Spec FR-009]
+- [x] CHK012 - Is “same eligibility and overlap rules” for availability vs booking qualified with **no locks on read** and **locks on write** in one authoritative passage? [Clarity, plan.md, Spec FR-010a]
+- [x] CHK013 - Are stable problem **`code`** values for idempotency failures (`IDEMPOTENCY_KEY_REUSED` and related) enumerated alongside other FR-011 codes? [Clarity, Spec FR-011, research.md, contracts/openapi.yaml]
 
 ## Requirement Consistency
 
-- [ ] CHK014 - Do plan, data-model, and openapi agree that `Idempotency-Key` is **optional** for anonymous baseline clients? [Consistency, research.md alternatives, openapi.yaml]
-- [ ] CHK015 - Does data-model **UNIQUE** on `idempotency_key` align with written concurrent-retry requirements without implying a second appointment row? [Consistency, data-model.md, plan Test matrix]
-- [ ] CHK016 - Do tasks/plan names (`SchedulingPolicy`, `FindAvailabilityService`) map to FR-010a without introducing a second unofficial FR? [Consistency, tasks.md, Spec FR-010a]
-- [ ] CHK017 - Is booking idempotency (grill Q7) reconciled with spec edge-case list mention of “idempotency key reuse” so readers know where full rules live? [Consistency, Spec Edge Cases vs research.md]
+- [x] CHK014 - Do plan, data-model, and openapi agree that `Idempotency-Key` is **optional** for anonymous baseline clients? [Consistency, research.md alternatives, openapi.yaml]
+- [x] CHK015 - Does data-model **UNIQUE** on `idempotency_key` align with written concurrent-retry requirements without implying a second appointment row? [Consistency, data-model.md, plan Test matrix]
+- [x] CHK016 - Do tasks/plan names (`SchedulingPolicy`, `FindAvailabilityService`) map to FR-010a without introducing a second unofficial FR? [Consistency, tasks.md, Spec FR-010a]
+- [x] CHK017 - Is booking idempotency (grill Q7) reconciled with spec edge-case list mention of “idempotency key reuse” so readers know where full rules live? [Consistency, Spec Edge Cases vs research.md]
 
 ## Acceptance Criteria Quality
 
-- [ ] CHK018 - Can idempotency success criteria be judged from requirements alone (one appointment row, replayed 201) without prescribing `BookingIdempotencyIT` naming? [Measurability, plan Test matrix, Constitution III]
-- [ ] CHK019 - Does SC-006 (concurrency winner) remain testable when idempotency is in scope for retries (distinct from true double-book)? [Measurability, Spec SC-006, research.md rationale]
+- [x] CHK018 - Can idempotency success criteria be judged from requirements alone (one appointment row, replayed 201) without prescribing `BookingIdempotencyIT` naming? [Measurability, plan Test matrix, Constitution III]
+- [x] CHK019 - Does SC-006 (concurrency winner) remain testable when idempotency is in scope for retries (distinct from true double-book)? [Measurability, Spec SC-006, research.md rationale]
 
 ## Scenario Coverage
 
-- [ ] CHK020 - Are **primary** idempotency flows specified: first POST with key, retry with same key+body, absent header unchanged behavior? [Coverage, user-flows-and-edge-cases.md F2-20, Gap in Spec FRs]
-- [ ] CHK021 - Are **exception** flows specified: same key + different body, expired key after TTL, key collision under concurrent load? [Coverage, Exception Flow, Gap]
-- [ ] CHK022 - Are **alternate** flows where availability said bookable but book returns 409 still distinguished from idempotency replay (non-guarantee of stale check)? [Coverage, Spec FR-010a, US2]
+- [x] CHK020 - Are **primary** idempotency flows specified: first POST with key, retry with same key+body, absent header unchanged behavior? [Coverage, user-flows-and-edge-cases.md F2-20, Gap in Spec FRs]
+- [x] CHK021 - Are **exception** flows specified: same key + different body, expired key after TTL, key collision under concurrent load? [Coverage, Exception Flow, Gap]
+- [x] CHK022 - Are **alternate** flows where availability said bookable but book returns 409 still distinguished from idempotency replay (non-guarantee of stale check)? [Coverage, Spec FR-010a, US2]
 
 ## Edge Case Coverage
 
-- [ ] CHK023 - Are requirements clear when idempotency replay occurs after a prior **409** attempt with the same key (should not replay conflict as 201)? [Edge Case, Gap]
-- [ ] CHK024 - Is purge of expired idempotency rows documented as required behavior vs SDD-only operational detail? [Edge Case, data-model.md purge note]
+- [x] CHK023 - Are requirements clear when idempotency replay occurs after a prior **409** attempt with the same key (should not replay conflict as 201)? [Edge Case, Gap]
+- [x] CHK024 - Is purge of expired idempotency rows documented as required behavior vs SDD-only operational detail? [Edge Case, data-model.md purge note]
 
 ## Non-Functional Requirements
 
-- [ ] CHK025 - Is idempotency storage growth (24h window, no mandatory cap) acknowledged in requirements/NFR docs without mandating API limits? [NFR, plan grill, api-booking CHK033 pattern]
+- [x] CHK025 - Is idempotency storage growth (24h window, no mandatory cap) acknowledged in requirements/NFR docs without mandating API limits? [NFR, plan grill, api-booking CHK033 pattern]
 
 ## Dependencies & Assumptions
 
-- [ ] CHK026 - Is grill Q7 idempotency decision recorded as **repository/plan** authority where spec FRs are silent, matching spec “Keyloop authority” rules? [Assumption, Spec authority section, plan.md]
-- [ ] CHK027 - Are **MVP** vs **Keyloop-ready** milestone definitions in tasks/plan consistent with which idempotency and FR-010a artifacts reviewers must satisfy before coding? [Assumption, tasks.md milestones, checklists/README.md]
+- [x] CHK026 - Is grill Q7 idempotency decision recorded as **repository/plan** authority where spec FRs are silent, matching spec “Keyloop authority” rules? [Assumption, Spec authority section, plan.md]
+- [x] CHK027 - Are **MVP** vs **Keyloop-ready** milestone definitions in tasks/plan consistent with which idempotency and FR-010a artifacts reviewers must satisfy before coding? [Assumption, tasks.md milestones, checklists/README.md]
 
 ## Ambiguities & Conflicts
 
-- [ ] CHK028 - Does spec “Decisions Still Pending: None” remain accurate if booking idempotency norms exist only in research/plan? [Ambiguity, Spec vs research.md, api-booking CHK037]
-- [ ] CHK029 - Is FR-018b **SHOULD** for cancel idempotency consistent with **MUST**-level booking concurrency language (no mistaken downgrade of booking idempotency)? [Conflict, Spec FR-018b vs FR-009]
+- [x] CHK028 - Does spec “Decisions Still Pending: None” remain accurate if booking idempotency norms exist only in research/plan? [Ambiguity, Spec vs research.md, api-booking CHK037]
+- [x] CHK029 - Is FR-018b **SHOULD** for cancel idempotency consistent with **MUST**-level booking concurrency language (no mistaken downgrade of booking idempotency)? [Conflict, Spec FR-018b vs FR-009]
 
 ## Notes
 

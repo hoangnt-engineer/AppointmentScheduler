@@ -114,7 +114,7 @@ JWT `customer_id` → optional body `customerId` → vehicle owner. Mismatch →
 ## 5. API and errors
 
 - REST `/api/v1`, OpenAPI 3, Problem Details (`application/problem+json`) with stable `code`.
-- Idempotency-Key on book (and optional cancel): 24h retention, fingerprint, replay.
+- Idempotency-Key on book (and optional cancel): 24h retention; **SHA-256** request fingerprint per data-model; **201** replay only after success (not after **409**).
 - Availability: range (max 31 days) + single check; stale check → book may still **409**.
 
 ---

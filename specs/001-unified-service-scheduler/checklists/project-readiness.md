@@ -13,71 +13,71 @@
 
 ## Artifact & Authority Completeness
 
-- [ ] CHK001 - Is **Keyloop assessment text** vs **repository extensions** (FR-018–025, US6–US7, discovery) distinguished in every normative doc so mandatory vs optional scope is unambiguous? [Completeness, Spec § Assessment authority, be-scope-and-priorities.md]
-- [ ] CHK002 - Does each major artifact declare its **role** (normative FR vs SDD assumption vs implementation guide only)? [Completeness, Spec, plan.md, user-flows-and-edge-cases.md, implementation-sequence.md]
-- [ ] CHK003 - Are **Phase 0 gate tasks** (e.g. T086, T115) defined in written requirements as reviewer checkpoints, not only in tasks.md? [Completeness, tasks.md, be-scope-and-priorities.md, Gap]
-- [ ] CHK004 - Is the **System Design Document** path (P-4) referenced wherever reasonable assumptions are deferred? [Completeness, Constitution IV, Spec Deliverables]
-- [ ] CHK005 - Does **openapi.yaml** cover every **P1-gated** HTTP operation named in spec/plan without orphan paths? [Completeness, contracts/openapi.yaml, plan API surface, Spec FR-010/FR-012]
+- [x] CHK001 - Is **Keyloop assessment text** vs **repository extensions** (FR-018–025, US6–US7, discovery) distinguished in every normative doc so mandatory vs optional scope is unambiguous? [Completeness, Spec § Assessment authority, be-scope-and-priorities.md]
+- [x] CHK002 - Does each major artifact declare its **role** (normative FR vs SDD assumption vs implementation guide only)? [Completeness, Spec, plan.md, user-flows-and-edge-cases.md, implementation-sequence.md]
+- [x] CHK003 - Are **Phase 0 gate tasks** (e.g. T086, T115) defined in written requirements as reviewer checkpoints, not only in tasks.md? [Completeness, tasks.md, be-scope-and-priorities.md, Gap]
+- [x] CHK004 - Is the **System Design Document** path (P-4) referenced wherever reasonable assumptions are deferred? [Completeness, Constitution IV, Spec Deliverables]
+- [x] CHK005 - Does **openapi.yaml** cover every **P1-gated** HTTP operation named in spec/plan without orphan paths? [Completeness, contracts/openapi.yaml, plan API surface, Spec FR-010/FR-012]
 
 ## Requirement Clarity (Cross-Cutting)
 
-- [ ] CHK006 - Are **MVP**, **Keyloop-ready**, and **P4 product** milestones defined with the same slice/task ids across be-scope, tasks, and README intent? [Clarity, be-scope-and-priorities.md, tasks.md, Gap]
-- [ ] CHK007 - Is **auto-assign tie-break** (lowest technician/bay id) documented where identifiers are **UUID** without reader guessing sort semantics? [Clarity, Spec FR-001a, plan grill, data-model.md]
-- [ ] CHK008 - Are **FR-024** (shop hours) and **FR-025** (turnover) priority and gating (P2 / “shop impress”) stated consistently in spec US2, plan, and data-model? [Clarity, Spec FR-024–025, plan § Time & availability grid]
-- [ ] CHK009 - Is **booking idempotency** normative location explicit (spec FR gap vs plan/research authority) for reviewers? [Clarity, idempotency-scheduling-policy.md CHK001 pattern, research.md]
-- [ ] CHK010 - Are **SHOULD**-level FRs (021–023, 018b, 020) separated from **MUST** Keyloop baseline in acceptance language? [Clarity, Spec Functional requirements]
+- [x] CHK006 - Are **MVP**, **Keyloop-ready**, and **P4 product** milestones defined with the same slice/task ids across be-scope, tasks, and README intent? [Clarity, be-scope-and-priorities.md, tasks.md, Gap]
+- [x] CHK007 - Is **auto-assign tie-break** (lowest technician/bay id) documented where identifiers are **UUID** without reader guessing sort semantics? [Clarity, Spec FR-001a, plan grill, data-model.md]
+- [x] CHK008 - Are **FR-024** (shop hours) and **FR-025** (turnover) priority and gating (P2 / “shop impress”) stated consistently in spec US2, plan, and data-model? [Clarity, Spec FR-024–025, plan § Time & availability grid]
+- [x] CHK009 - Is **booking idempotency** normative location explicit (spec FR gap vs plan/research authority) for reviewers? [Clarity, idempotency-scheduling-policy.md CHK001 pattern, research.md]
+- [x] CHK010 - Are **SHOULD**-level FRs (021–023, 018b, 020) separated from **MUST** Keyloop baseline in acceptance language? [Clarity, Spec Functional requirements]
 
 ## Requirement Consistency
 
-- [ ] CHK011 - Do **FR-010a** shared rules appear consistently in spec, plan layering, tasks (`SchedulingPolicy`), and user-flows without contradictory “duplicate logic” guidance? [Consistency, Spec FR-010a, tasks.md T020/T047]
-- [ ] CHK012 - Does **plan.md** “UTC only; timezone not used in baseline” align with spec **FR-024** using `dealership.timezone`? [Conflict, plan grill vs Spec FR-024, data-model.md]
-- [ ] CHK013 - Do **overlap** rules for **CANCELLED** appointments match across spec FR-018, data-model partial indexes, and edge-case lists? [Consistency, Spec FR-018, data-model.md]
-- [ ] CHK014 - Are **concurrency** requirements (FR-009/009a/009b) aligned across spec, plan booking TX, persistence checklist narrative, and research? [Consistency, Constitution II]
-- [ ] CHK015 - Do **task counts and id ranges** (T001–T118, unused T097) in be-scope, tasks.md, and checklists/README match without stale references? [Consistency, be-scope-and-priorities.md, checklists/README.md]
-- [ ] CHK016 - Does **business-slices.md** (S00–S101) map to tasks without orphan slices or untraced FRs? [Consistency, business-slices.md, user-flows-and-task-traceability.md]
+- [x] CHK011 - Do **FR-010a** shared rules appear consistently in spec, plan layering, tasks (`SchedulingPolicy`), and user-flows without contradictory “duplicate logic” guidance? [Consistency, Spec FR-010a, tasks.md T020/T047]
+- [x] CHK012 - Does **plan.md** “UTC only; timezone not used in baseline” align with spec **FR-024** using `dealership.timezone`? [Conflict, plan grill vs Spec FR-024, data-model.md]
+- [x] CHK013 - Do **overlap** rules for **CANCELLED** appointments match across spec FR-018, data-model partial indexes, and edge-case lists? [Consistency, Spec FR-018, data-model.md]
+- [x] CHK014 - Are **concurrency** requirements (FR-009/009a/009b) aligned across spec, plan booking TX, persistence checklist narrative, and research? [Consistency, Constitution II]
+- [x] CHK015 - Do **task counts and id ranges** (T001–T118, unused T097) in be-scope, tasks.md, and checklists/README match without stale references? [Consistency, be-scope-and-priorities.md, checklists/README.md]
+- [x] CHK016 - Does **business-slices.md** (S00–S101) map to tasks without orphan slices or untraced FRs? [Consistency, business-slices.md, user-flows-and-task-traceability.md]
 
 ## Acceptance Criteria Quality
 
-- [ ] CHK017 - Can **SC-001–SC-006** be traced to at least one FR and one design artifact each? [Measurability, Spec Success Criteria, plan Test matrix]
-- [ ] CHK018 - Are **SC-007–SC-008** explicitly marked **P4 / non-gating** wherever success criteria appear? [Measurability, Spec SC-007–008, US6/US7]
-- [ ] CHK019 - Is **SC-004** (clean checkout) scoped to Keyloop minimum artifacts vs optional Compose/Keycloak paths? [Measurability, Spec SC-004, plan grill]
-- [ ] CHK020 - Does **constitution Principle I–IV** each map to spec FRs or SCs without orphan principles? [Traceability, constitution.md, Spec]
+- [x] CHK017 - Can **SC-001–SC-006** be traced to at least one FR and one design artifact each? [Measurability, Spec Success Criteria, plan Test matrix]
+- [x] CHK018 - Are **SC-007–SC-008** explicitly marked **P4 / non-gating** wherever success criteria appear? [Measurability, Spec SC-007–008, US6/US7]
+- [x] CHK019 - Is **SC-004** (clean checkout) scoped to Keyloop minimum artifacts vs optional Compose/Keycloak paths? [Measurability, Spec SC-004, plan grill]
+- [x] CHK020 - Does **constitution Principle I–IV** each map to spec FRs or SCs without orphan principles? [Traceability, constitution.md, Spec]
 
 ## Scenario Coverage (Program Level)
 
-- [ ] CHK021 - Are **US1–US3** acceptance scenarios complete for Scenario A submission without requiring US6–US7? [Coverage, Spec User Stories, be-scope Keyloop gate column]
-- [ ] CHK022 - Are **US6–US7** flows documented as in-repo product scope but **outside** Keyloop submission gate? [Coverage, Spec US6/US7, deliverables.md CHK022]
-- [ ] CHK023 - Does **quickstart.md** scenario list cover all P1 gates cited in plan exit criteria? [Coverage, quickstart.md, plan Implementation phases]
-- [ ] CHK024 - Are **discovery** integrator flows (FR-021–023) specified enough that openapi extensions are not mistaken for Scenario A minimum? [Coverage, Spec FR-021–023, plan API surface]
+- [x] CHK021 - Are **US1–US3** acceptance scenarios complete for Scenario A submission without requiring US6–US7? [Coverage, Spec User Stories, be-scope Keyloop gate column]
+- [x] CHK022 - Are **US6–US7** flows documented as in-repo product scope but **outside** Keyloop submission gate? [Coverage, Spec US6/US7, deliverables.md CHK022]
+- [x] CHK023 - Does **quickstart.md** scenario list cover all P1 gates cited in plan exit criteria? [Coverage, quickstart.md, plan Implementation phases]
+- [x] CHK024 - Are **discovery** integrator flows (FR-021–023) specified enough that openapi extensions are not mistaken for Scenario A minimum? [Coverage, Spec FR-021–023, plan API surface]
 
 ## Edge Case & Exception Coverage
 
-- [ ] CHK025 - Is the spec **edge-case inventory** (stale availability, idempotency, lock timeout, cancel overlap) consistent with user-flows F-codes and not duplicated contradictorily? [Edge Case, Spec Edge Cases, user-flows-and-edge-cases.md]
-- [ ] CHK026 - Are **reschedule-on-CANCELLED** and **cross-customer cancel** outcomes pinned in requirements (not only openapi examples)? [Edge Case, plan § Policies P4, Spec FR-018/019]
-- [ ] CHK027 - Is **turnover = 0** compatibility mode (FR-025) documented vs default 15 minutes so assessment half-open rules remain testable? [Edge Case, Spec FR-025]
+- [x] CHK025 - Is the spec **edge-case inventory** (stale availability, idempotency, lock timeout, cancel overlap) consistent with user-flows F-codes and not duplicated contradictorily? [Edge Case, Spec Edge Cases, user-flows-and-edge-cases.md]
+- [x] CHK026 - Are **reschedule-on-CANCELLED** and **cross-customer cancel** outcomes pinned in requirements (not only openapi examples)? [Edge Case, plan § Policies P4, Spec FR-018/019]
+- [x] CHK027 - Is **turnover = 0** compatibility mode (FR-025) documented vs default 15 minutes so assessment half-open rules remain testable? [Edge Case, Spec FR-025]
 
 ## Non-Functional & Deliverables
 
-- [ ] CHK028 - Are **NFR “consider”** obligations (scalability, observability) scoped for what must appear in SDD vs optional metrics (P-1)? [NFR, Spec Build for the future, plan P-1]
-- [ ] CHK029 - Do **deliverables** requirements (README, tests, video, SDD) align with constitution and US3 without extra mandates? [NFR, Constitution IV, deliverables checklist]
-- [ ] CHK030 - Is **video** content expectation documented as non-automated acceptance without contradicting SC-004? [NFR, Spec Deliverables, deliverables.md]
+- [x] CHK028 - Are **NFR “consider”** obligations (scalability, observability) scoped for what must appear in SDD vs optional metrics (P-1)? [NFR, Spec Build for the future, plan P-1]
+- [x] CHK029 - Do **deliverables** requirements (README, tests, video, SDD) align with constitution and US3 without extra mandates? [NFR, Constitution IV, deliverables checklist]
+- [x] CHK030 - Is **video** content expectation documented as non-automated acceptance without contradicting SC-004? [NFR, Spec Deliverables, deliverables.md]
 
 ## Dependencies & Assumptions
 
-- [ ] CHK031 - Are **reference implementation targets** (Spring, Postgres, Keycloak) consistently labeled non-Keyloop-mandatory across spec, plan, and constitution? [Assumption, Spec Reference implementation targets]
-- [ ] CHK032 - Is **seed minimum** (dependencies) identical in spec, data-model demo section, and quickstart? [Assumption, Spec Dependencies]
-- [ ] CHK033 - Are **deferred** items (US4–US5, gateway rate limits, admin CRUD) listed in one authoritative boundary table? [Assumption, plan Feature scope, spec Nice to Have]
+- [x] CHK031 - Are **reference implementation targets** (Spring, Postgres, Keycloak) consistently labeled non-Keyloop-mandatory across spec, plan, and constitution? [Assumption, Spec Reference implementation targets]
+- [x] CHK032 - Is **seed minimum** (dependencies) identical in spec, data-model demo section, and quickstart? [Assumption, Spec Dependencies]
+- [x] CHK033 - Are **deferred** items (US4–US5, gateway rate limits, admin CRUD) listed in one authoritative boundary table? [Assumption, plan Feature scope, spec Nice to Have]
 
 ## Checklist Suite Integration
 
-- [ ] CHK034 - Does **checklists/README.md** state when reviewers must pass **all** custom lists plus **requirements.md** before `/speckit-implement`? [Traceability, checklists/README.md]
-- [ ] CHK035 - Are gaps covered by **domain checklists** (api-booking, persistence, security-auth, deliverables, idempotency-scheduling-policy) without assuming this file replaces them? [Coverage, checklists/README.md]
-- [ ] CHK036 - Is **requirements.md** (spec-quality) lifecycle described as separate from custom checklist `[x]` semantics? [Consistency, requirements.md Notes, skill ownership rules]
+- [x] CHK034 - Does **checklists/README.md** state when reviewers must pass **all** custom lists plus **requirements.md** before `/speckit-implement`? [Traceability, checklists/README.md]
+- [x] CHK035 - Are gaps covered by **domain checklists** (api-booking, persistence, security-auth, deliverables, idempotency-scheduling-policy) without assuming this file replaces them? [Coverage, checklists/README.md]
+- [x] CHK036 - Is **requirements.md** (spec-quality) lifecycle described as separate from custom checklist `[x]` semantics? [Consistency, requirements.md Notes, skill ownership rules]
 
 ## Ambiguities & Conflicts
 
-- [ ] CHK037 - Does spec **“Decisions Still Pending: None”** hold after FR-024/025 and P4 promotions — or are open items listed elsewhere? [Ambiguity, Spec, api-booking CHK037]
-- [ ] CHK038 - Is there a single **requirements change process** when spec vs plan diverge (e.g. shop hours added to spec after plan UTC-only note)? [Conflict, Governance, constitution.md § Document decisions]
+- [x] CHK037 - Does spec **“Decisions Still Pending: None”** hold after FR-024/025 and P4 promotions — or are open items listed elsewhere? [Ambiguity, Spec, api-booking CHK037]
+- [x] CHK038 - Is there a single **requirements change process** when spec vs plan diverge (e.g. shop hours added to spec after plan UTC-only note)? [Conflict, Governance, constitution.md § Document decisions]
 
 ## Notes
 

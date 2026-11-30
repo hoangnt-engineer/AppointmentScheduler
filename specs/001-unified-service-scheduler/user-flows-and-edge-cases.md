@@ -210,14 +210,15 @@ F2 POST directly (client knows startTime + ids from seed/README)
 | F2-20 | First POST with `Idempotency-Key` | **201** | Row + idempotency record |
 | F2-21 | Retry same key + **same** body within 24h | **201** same `id` | No second appointment |
 | F2-22 | Same key, **different** body (e.g. `startTime`) | **400** `IDEMPOTENCY_KEY_REUSED` | quickstart 7 |
-| F2-23 | Parallel POSTs **same** key | One appointment row | T031 |
+| F2-23 | Parallel POSTs **same** key + same body | One appointment row; others **201** replay | FR-010c, T031 |
 | F2-24 | Rows older than 24h purged | — | T080 scheduled job |
+| F2-25 | POST **409** then retry same key + same body | New booking attempt (no replay of **409** as **201**) | FR-010c persistence timing |
 
 **Edge cases — auto-assign tie-break**
 
 | # | Condition | Outcome |
 |---|-----------|---------|
-| F2-25 | Multiple eligible free pairs | Lowest `technicianId`, then lowest `serviceBayId` |
+| F2-26 | Multiple eligible free pairs | Lowest `technicianId`, then lowest `serviceBayId` |
 
 ---
 

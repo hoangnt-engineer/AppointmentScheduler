@@ -56,7 +56,7 @@
 | **S22** | Customer from vehicle / JWT / body | F2-8–11, US1#10–12 | T028 | T033 | S20 | yes |
 | **S23** | No double-book same slot | F2-16, SC-006 | T029 | T035,T036 | S20 | yes |
 | **S24** | Idempotent POST replay | F2-20–21, H1 | T030,T031 | T037 | S20 | yes |
-| **S25** | Auto-assign lowest UUID pair | F2-25, US1#5 | T032 | T034 | S20 | yes |
+| **S25** | Auto-assign lowest UUID pair | F2-26, US1#5 | T032 | T034 | S20 | yes |
 | **S26** | Explicit pair only when requested | F2-B, US1#6 | T027 | T034 | S20 | yes |
 | **S27** | Booking conflicts metered | G2 | — | T040 | S23 | yes |
 | **S28** | US1 slice closed | F2 | — | VERIFY **T041** | S20–S27 | yes |

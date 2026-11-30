@@ -12,7 +12,7 @@
 
 **Milestones**: **MVP book** = through **T041** (US1). **Keyloop-ready** = through **T056** after **T115** (US1–US3; **excludes** FR-024/025 at gate). **Shop realism (FR-024/025)** = Phase 13 after gate. **Product P4+** = Phases 7–12 optional.
 
-**SDLC review**: [tasks-sdlc-business-review.md](./tasks-sdlc-business-review.md) · **Slices**: [business-slices.md](./business-slices.md) · **Pick next session**: [implementation-sequence.md](./implementation-sequence.md).
+**SDLC review**: [tasks-sdlc-business-review.md](./tasks-sdlc-business-review.md) · **Slices**: [business-slices.md](./business-slices.md) · **Pick next session**: [sequence-board.html](./sequence-board.html) · [implementation-sequence.md](./implementation-sequence.md).
 
 **`tasks-board.html`**: regen via **T085** after edits.
 
@@ -30,7 +30,7 @@
 
 ## Phase 0: SDLC gates (before code)
 
-- [ ] T086 [GATE] Checklists [api-booking.md](./checklists/api-booking.md), [persistence.md](./checklists/persistence.md), [idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md) — **before T023**
+- [x] T086 [GATE] Checklists [api-booking.md](./checklists/api-booking.md), [persistence.md](./checklists/persistence.md), [idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md) — **before T023**
 - [ ] T115 [GATE] [security-auth.md](./checklists/security-auth.md), [deliverables.md](./checklists/deliverables.md), [project-readiness.md](./checklists/project-readiness.md) — **before T056**
 
 ---
@@ -350,3 +350,12 @@ T086 → P1 → P2 (IMPL→TEST) → P3 TEST (incl. T077,T078,T113) → P3 IMPL 
 - **117 tasks**: **T001–T118** with **T097** reserved; **T098** done in design repo. Skill map: [skill-test-coverage.md](./skill-test-coverage.md).
 - Checklist index: [checklists/README.md](./checklists/README.md) (domain + **project-readiness** holism).
 - Board: **T085** after task edits (`_gen_board.ps1`).
+
+---
+
+## Phase 14: Convergence
+
+_Appended by `/speckit-converge` (2026-11-30; context: post-SEQ-001 / **T086**)._
+
+- [ ] T119 [INFRA] Set `scheduling.turnover-minutes: 0` in `src/main/resources/application.yml` for Keyloop baseline; reserve **15** for Phase 13 / `quickstart` 11 profile only per **FR-025** (partial)
+- [ ] T120 [DOC] Update [implementation-sequence.md](./implementation-sequence.md) SEQ-001 to list [idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md) with **T086** (missing)

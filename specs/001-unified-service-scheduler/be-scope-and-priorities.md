@@ -76,6 +76,7 @@
 | [business-slices.md](./business-slices.md) | **Smallest scope units** |
 | [user-flows-and-edge-cases.md](./user-flows-and-edge-cases.md) | Runtime flows F0–F9 |
 | [implementation-sequence.md](./implementation-sequence.md) | **Numbered order + session tickets** |
+| [sequence-board.html](./sequence-board.html) | **Next SEQ + agent prompt** (regen `_gen_sequence_board.ps1`) |
 | [implementation-sessions.md](./implementation-sessions.md) | TEST/IMPL session rules |
 | [openapi.yaml](./contracts/openapi.yaml) | Contract |
 
