@@ -10,7 +10,7 @@ Commit only when the user asks. Before committing, run `git status` and `git dif
 ## Message Format (Conventional Commits)
 
 ```text
-type(scope): imperative summary
+type(T###): imperative summary
 
 Optional body: explain why the change was made, wrapped at 72 characters.
 
@@ -19,13 +19,20 @@ Optional footer: BREAKING CHANGE: ... or Refs: #123
 
 - Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`.
 - Summary: 72 characters or fewer, imperative mood, no trailing period.
+- **The scope is the task code**: one commit per ticket.
+  - `feat(T001): add Gradle wrapper`
+  - `build(T002): configure Spring Boot build`
+  - No task (tooling, config, skills): `chore(no-task): add e2e testing skill`
+- Do not bundle several task ids in one commit; split the work.
 
 ```text
 // BAD
 updated stuff
+feat(booking): reject overlapping appointment slots (T033-T035)
 
 // GOOD
-feat(booking): reject overlapping appointment slots
+feat(T001): add Gradle wrapper
+chore(no-task): add e2e testing skill
 ```
 
 ## Commit and push (repo helper)
@@ -35,7 +42,7 @@ In Cursor Agent chat, run **`/commit-push`** (project command) to stage, commit,
 From repository root, after `git status` / `git diff` review:
 
 ```text
-.\commit-push.cmd -Message "type(scope): imperative summary" path/to/changed-file ...
+.\commit-push.cmd -Message "type(T###): imperative summary" path/to/changed-file ...
 ```
 
 Equivalent:

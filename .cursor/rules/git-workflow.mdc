@@ -5,10 +5,10 @@ alwaysApply: true
 
 # Git Workflow
 
-- Default branch is `main`. Do not commit directly to `main` for feature work; use a short-lived branch.
-- Branch names: `feature/<short-topic>`, `fix/<short-topic>`, `chore/<short-topic>` (kebab-case).
+- Default branch is `main`. **This is a solo repository**: commit directly on `main`; short-lived branches are optional, not required.
+- If the repository gains more contributors, switch to short-lived branches: `feature/<short-topic>`, `fix/<short-topic>`, `chore/<short-topic>` (kebab-case).
 - Commit message format and staging rules live in `commit-conventions.mdc`.
 - Never commit secrets, `.env` files, credentials, or machine-local config. If one is staged, unstage it and add the pattern to `.gitignore`.
-- Never rewrite history on shared branches (`git push --force` only on your own unmerged branch, with `--force-with-lease`).
+- Never rewrite history on shared branches. In this solo repository, rewording unpushed or already-pushed `main` commits is allowed only when the user asks; use `git push --force-with-lease` and report the old and new hashes.
 - Never use `--no-verify` to bypass hooks; fix the failing check instead.
 - Do not commit generated output, dependencies (`node_modules/`, `.venv/`), or build artifacts.
