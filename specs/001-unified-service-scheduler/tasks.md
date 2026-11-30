@@ -40,7 +40,7 @@
 ### Implementation & infrastructure
 
 - [x] T001 [INFRA] Gradle wrapper + `settings.gradle.kts`
-- [ ] T002 [INFRA] `build.gradle.kts` (Java 21, Spring Boot 3.5.x, JPA, Flyway, PG, Actuator, Micrometer, springdoc, Testcontainers, JUnit 5, REST Assured, OAuth2 RS)
+- [x] T002 [INFRA] `build.gradle.kts` (Java 21, Spring Boot 3.5.x, JPA, Flyway, PG, Actuator, Micrometer, springdoc, Testcontainers, JUnit 5, REST Assured, OAuth2 RS)
 - [ ] T003 [INFRA] `src/main/java/com/appointmentscheduler/AppointmentSchedulerApplication.java`
 - [ ] T004 [INFRA] `src/main/resources/application.yml` + `src/main/resources/application-test.yml` (`spring.jpa.open-in-view=false`, Flyway, lock timeout)
 - [ ] T005 [INFRA] [P] `docker-compose.yml` (Postgres 16; optional Keycloak profile)
