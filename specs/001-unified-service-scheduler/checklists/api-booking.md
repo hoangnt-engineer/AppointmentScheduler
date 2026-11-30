@@ -78,6 +78,7 @@
 - [ ] CHK036 - Is identifier type (UUID) in data-model/openAPI reconciled with spec wording “lowest technicianId” without reader confusion? [Ambiguity, Spec FR-001a, data-model.md]
 - [ ] CHK037 - Does “Decisions Still Pending: None” match any open items living only in uncommitted design docs? [Conflict, Spec Decisions Still Pending]
 - [ ] CHK038 - Are deferred turnover buffer and rate limiting called out so they cannot be mistaken for baseline gaps? [Boundary, Spec Nice to have, Constitution]
+- [ ] CHK039 - Is optional booking **`Idempotency-Key`** behavior normative in spec (**FR-010c**) and aligned with plan, data-model, and openapi? [Completeness, Spec FR-010c, research.md]
 
 ## Notes
 

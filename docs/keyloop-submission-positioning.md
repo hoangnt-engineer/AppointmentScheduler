@@ -24,15 +24,14 @@
 
 ## Mapping to Keyloop Scenario A
 
-| Requirement | Artifact |
-|-------------|----------|
-| Resource constrained booking | US1, `BookAppointmentService`, FR-001–009 |
-| Real-time availability | US2, two GETs, FR-010 |
-| Confirmed appointment record | `appointment` table, FR-006 |
-| REST + persistence | OpenAPI + Flyway |
-| Tests | Unit + `ConcurrentBookingIT` |
-| SDD | `docs/system-design.md` |
-| README + AI narrative | T050–T051 |
+| Keyloop core # | What reviewers check | Artifact | Demo / test |
+|----------------|----------------------|----------|-------------|
+| **1** Resource constrained booking | Vehicle, type, dealer, time; **both** tech + bay | US1, `BookAppointmentService`, FR-001–009, FR-010c | quickstart 1–2; `BookingHappyPathIT` |
+| **2** Real-time availability | Full duration; **same rules** as book | US2, `FindAvailabilityService` + **`SchedulingPolicy`**, FR-010/010a | quickstart 3; stale book **409** |
+| **3** Confirmed record | Customer, vehicle, technician, bay | `appointment`, FR-006, **SC-001** | IT + optional DB peek in video |
+| Part 2 delivery | REST, DB, tests, SDD | OpenAPI, Flyway, **T056**, `docs/system-design.md` | README, AI narrative T051 |
+
+**Do not** require shop hours (FR-024/025) or P4 cancel to pass the three core bullets — see SDD §8.
 
 P4 cancel/reschedule and discovery APIs show **product thinking** without blocking the Scenario A gate.
 

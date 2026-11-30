@@ -23,6 +23,7 @@ Application stays thin; **429** at API gateway (see `docs/gateway-rate-limit.md`
 | Guess UUID book | Production auth; rate limits; no public vehicle enumeration |
 | Idempotency key spam | 128-char max; purge job (T080) |
 | Wide availability scrape | 31-day cap; short ranges in UX |
+| Cached availability | **Avoid** caching bookable slots without invalidation — see SDD §7.1; POST must re-validate under lock (FR-010a) |
 
 ## Data retention
 

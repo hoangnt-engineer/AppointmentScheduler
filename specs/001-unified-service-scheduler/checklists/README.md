@@ -16,7 +16,7 @@
 
 | File | Items | Domain |
 |------|-------|--------|
-| [api-booking.md](./api-booking.md) | CHK001–CHK038 | REST API, booking, availability, concurrency, cross-artifact consistency |
+| [api-booking.md](./api-booking.md) | CHK001–CHK039 | REST API, booking, availability, concurrency, cross-artifact consistency |
 | [persistence.md](./persistence.md) | CHK001–CHK020 | data-model.md, Flyway, UUID, overlap indexes, seed |
 | [security-auth.md](./security-auth.md) | CHK001–CHK018 | Optional JWT, customer resolution, actuator exposure |
 | [deliverables.md](./deliverables.md) | CHK001–CHK023 | US3, SDD, README, tests, video, AI narrative, constitution |
@@ -29,7 +29,7 @@
 
 | Artifact | Purpose |
 |----------|---------|
-| [tasks.md](../tasks.md) | **T001–T111** (TEST/IMPL split — [task-tracks.md](../task-tracks.md)) |
+| [tasks.md](../tasks.md) | **T001–T118** (TEST/IMPL split — [task-tracks.md](../task-tracks.md)) |
 | [tasks-board.html](../tasks-board.html) | Browser UI: status per task, filters, export/import JSON |
 
 **Marker semantics**: `[x]` = reviewer satisfied that *requirements are well-written*; not “built in code”.

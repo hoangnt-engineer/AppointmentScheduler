@@ -57,8 +57,8 @@ Availability endpoints use the **same eligibility and overlap rules** but **no l
 
 ```text
 src/main/java/com/appointmentscheduler/scheduling/
-  domain/          # interval overlap, eligibility rules (pure Java)
-  application/     # BookAppointment, FindAvailability use cases
+  domain/          # ServiceInterval, TechnicianBayPair, IntervalOverlap, EligibilityRules (pure Java)
+  application/     # SchedulingPolicy (shared); FindAvailabilityService (query); BookAppointmentService (command)
   adapter/
     in/web/        # REST controllers, DTOs, ProblemDetail mapping
     out/persistence/ # JPA repositories, entities
@@ -199,20 +199,21 @@ docs/gateway-rate-limit.md
 
 ## Feature scope (all user stories)
 
-| Story | Priority | In baseline implementation | Spec / contract |
-|-------|----------|---------------------------|-----------------|
-| **US1** Request & confirm booking | P1 | **Yes** — book + concurrency + customer resolution | spec US1, FR-001–009, openapi `POST /appointments` |
-| **US2** Real-time availability | P1 | **Yes** — range + check, re-validate at book | spec US2, FR-010, openapi availability GETs |
-| **US3** Backend deliverable & verification | P1 | **Yes** — README, tests, OpenAPI/cURL, Compose | spec US3, FR-012–017, quickstart.md |
-| **US6** Cancel appointment | P4 | **Optional** — after Keyloop-ready | spec US6, FR-018, openapi cancel |
-| **US7** Reschedule appointment | P4 | **Optional** — after US6 or parallel | spec US7, FR-019, openapi reschedule |
-| **US4** Extended OAuth hardening | P4 | **No** — document in SDD; optional Keycloak polish | spec Nice to Have |
-| **US5** Resource management CRUD | P5 | **No** — seed + Flyway only in baseline | spec Nice to Have |
-| Shop opening hours | P2 | **Yes** — FR-024, impress slice | data-model `dealership_opening_hours` |
-| Turnover buffer | P2 | **Yes** — FR-025, default 15m | `scheduling.turnover-minutes` |
-| Gateway rate limiting | P3 | **Doc** — [gateway-rate-limit.md](../../docs/gateway-rate-limit.md) | T098 |
+| Story | Priority | Keyloop gate? | Repo implementation (tasks) | Spec / contract |
+|-------|----------|---------------|-----------------------------|-----------------|
+| **US1** Request & confirm booking | P1 | **Yes** | **T041** — book, concurrency, idempotency (**FR-010c**) | spec US1, FR-001–009, **FR-010c**, openapi `POST /appointments` |
+| **US2** Real-time availability | P1 | **Yes** | **T049** — range + check (FR-010; **not** FR-024/025 at gate) | spec US2, openapi availability GETs |
+| **US3** Backend deliverable & verification | P1 | **Yes** | **T056** after **T115** | spec US3, FR-012–017, quickstart.md |
+| Shop opening hours | P2 | **No** | Phase 13 **T099–T103** | FR-024, data-model `dealership_opening_hours` |
+| Turnover buffer | P2 | **No** | Phase 13 **T102**; CI turnover **0** at gate | FR-025, `scheduling.turnover-minutes` |
+| **US6** Cancel appointment | P4 | **No** | Phases 7–8, optional | spec US6, FR-018, openapi cancel |
+| **US7** Reschedule appointment | P4 | **No** | Phases 7–8, optional | spec US7, FR-019, openapi reschedule |
+| Discovery GETs | P3 | **No** | Phase 10 **T087–T111** after gate | FR-021–023 SHOULD |
+| **US4** Extended OAuth hardening | P4 | **No** | Phase 12 **T095/T109** | spec Nice to Have |
+| **US5** Resource management CRUD | P5 | **No** | Phase 12 **T096/T110** | spec Nice to Have |
+| Gateway rate limiting | P3 | **No** | **T098** doc only | [gateway-rate-limit.md](../../docs/gateway-rate-limit.md) |
 
-**Keyloop submission gate:** US1–US3 only. **US6/US7 (P4)** are in repo scope but not required for Scenario A minimum — see spec **Out of Scope** note.
+**Keyloop submission gate:** US1–US3 through **T056** (excludes FR-024/025, US6/7, discovery). **US6/US7 (P4)** and discovery are in repo scope but not required for Scenario A minimum — see spec **Out of Scope** note.
 
 **Still out of scope:** waitlists, payments, DMS, mandated topology, UI — see spec **Out of Scope**.
 
@@ -226,6 +227,7 @@ docs/gateway-rate-limit.md
 | Overlap & interval | FR-007–008 | spec clarifications, domain tests | Unit |
 | Concurrency | FR-009–009b, SC-002, SC-006 | plan booking TX, data-model | `ConcurrentBookingIT` |
 | Availability | FR-010, FR-010a–b, SC-003 | openapi, plan grid, quickstart | Integration |
+| Booking idempotency | FR-010c | research.md, data-model `booking_idempotency` | `BookingIdempotencyIT`, `BookingIdempotencyConcurrentIT` |
 | Errors | FR-011, SC-005 | research, openapi Problem | Integration |
 | Optional JWT | FR-011a, FR-006a | plan grill, P-2 | mockJwt IT; Compose manual |
 | Persistence | FR-013 | data-model, Flyway | Migration + IT |

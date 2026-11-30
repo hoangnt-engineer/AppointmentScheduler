@@ -2,7 +2,7 @@
 
 **Minimal business units**: [business-slices.md](./business-slices.md) (**S00–S101**) — one slice ≈ one agent outcome; **TEST then IMPL** per slice.
 
-**Canonical tasks**: [tasks.md](./tasks.md) — **114** tasks (**T001–T115**, **T097** unused, **T098** done). **Gates**: **T086**, **T115** (Phase 0).
+**Canonical tasks**: [tasks.md](./tasks.md) — **117** tasks (**T001–T118**, **T097** unused, **T098** done). **Gates**: **T086**, **T115** (Phase 0).
 
 ---
 

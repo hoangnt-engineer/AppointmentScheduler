@@ -33,7 +33,7 @@
 - [ ] CHK012 - Does **plan.md** “UTC only; timezone not used in baseline” align with spec **FR-024** using `dealership.timezone`? [Conflict, plan grill vs Spec FR-024, data-model.md]
 - [ ] CHK013 - Do **overlap** rules for **CANCELLED** appointments match across spec FR-018, data-model partial indexes, and edge-case lists? [Consistency, Spec FR-018, data-model.md]
 - [ ] CHK014 - Are **concurrency** requirements (FR-009/009a/009b) aligned across spec, plan booking TX, persistence checklist narrative, and research? [Consistency, Constitution II]
-- [ ] CHK015 - Do **task counts and id ranges** (T001–T115, unused T097) in be-scope, tasks.md, and checklists/README match without stale references? [Consistency, be-scope-and-priorities.md, checklists/README.md]
+- [ ] CHK015 - Do **task counts and id ranges** (T001–T118, unused T097) in be-scope, tasks.md, and checklists/README match without stale references? [Consistency, be-scope-and-priorities.md, checklists/README.md]
 - [ ] CHK016 - Does **business-slices.md** (S00–S101) map to tasks without orphan slices or untraced FRs? [Consistency, business-slices.md, user-flows-and-task-traceability.md]
 
 ## Acceptance Criteria Quality

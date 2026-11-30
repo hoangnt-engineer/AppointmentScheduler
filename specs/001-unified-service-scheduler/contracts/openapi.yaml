@@ -147,7 +147,10 @@ paths:
         - name: Idempotency-Key
           in: header
           required: false
-          description: Optional; duplicate key + same body within 24h replays the stored 201 response
+          description: >
+            Optional (FR-010c). Within 24h retention, same key and matching request body replays the
+            stored 201 response without a second appointment row. Same key with a different body
+            returns 400 with code IDEMPOTENCY_KEY_REUSED (RFC 7807 Problem Detail).
           schema:
             type: string
             maxLength: 128
@@ -210,7 +213,9 @@ paths:
         - name: Idempotency-Key
           in: header
           required: false
-          description: Optional; same replay semantics as booking (FR-018b)
+          description: >
+            Optional (FR-018b). Same replay semantics as booking — 24h retention, matching body
+            replays stored success response; body mismatch returns IDEMPOTENCY_KEY_REUSED.
           schema:
             type: string
             maxLength: 128

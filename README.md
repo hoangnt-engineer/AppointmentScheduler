@@ -8,7 +8,7 @@ Backend service for **resource-constrained** dealership appointments: every book
 
 | Milestone | Scope | Artifact |
 |-----------|--------|----------|
-| **Design (current)** | Spec, plan, OpenAPI, tasks **T001–T104**, SDD outline | This repo |
+| **Design (current)** | Spec, plan, OpenAPI, tasks **T001–T118**, SDD + [Keyloop traceability](docs/keyloop-submission-positioning.md) | This repo |
 | **Keyloop gate** | US1–US3 — book, availability, tests, README | [tasks.md](specs/001-unified-service-scheduler/tasks.md) through **T056** |
 | **Senior signal** | Shop hours + turnover (FR-024/025) | Phase 13 **T099–T103** |
 | **Product P4** | Cancel, reschedule | Tasks **T062–T075** |

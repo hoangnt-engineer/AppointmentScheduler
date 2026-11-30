@@ -1,6 +1,6 @@
-# SDLC & business scope review — all tasks (T001–T115)
+# SDLC & business scope review — all tasks (T001–T118)
 
-**Date**: 2026-11-30 (revised) · **Tasks**: 114 active (**T097** reserved, **T098** design done) · **Constitution**: [.specify/memory/constitution.md](../../.specify/memory/constitution.md)
+**Date**: 2026-11-30 (revised) · **Tasks**: 117 active (**T097** reserved, **T098** design done) · **Constitution**: [.specify/memory/constitution.md](../../.specify/memory/constitution.md)
 
 **Related**: [tasks.md](./tasks.md) · [business-slices.md](./business-slices.md) · [skill-test-coverage.md](./skill-test-coverage.md)
 

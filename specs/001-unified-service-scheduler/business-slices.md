@@ -35,9 +35,10 @@
 | Slice | Business outcome | Flow | TEST | IMPL / INFRA | Deps | Keyloop |
 |-------|------------------|------|------|--------------|------|---------|
 | **S10** | Half-open overlap math correct | A1 | T023 | T018 | S02 | yes |
+| **S10b** | Dual-resource value types (`ServiceInterval`, `TechnicianBayPair`) | Keyloop #1–2 | — | T117 | S10 | yes |
 | **S11** | Skill eligibility (all skills required) | B1, SK-01–02 | T112, T024 | T019 | S03 | yes |
 | **S11b** | Bay supports service type | B2 | T024 | T019 | S03 | yes |
-| **S12** | Single `SchedulingPolicy` for read checks | FR-010a | T024 | T020 | S10,S11 | yes |
+| **S12** | Single `SchedulingPolicy` for read checks | FR-010a | T024 | T020 | S10,S10b,S11 | yes |
 | **S13** | Stable RFC 7807 errors | G1 | — | T021 | S00 | yes |
 | **S14** | Anonymous + optional JWT shell | E1–E2 | — | T022 | S00 | yes |
 | **S15** | Flyway smoke on clean DB | F6 | T025 | — | S02 | yes |

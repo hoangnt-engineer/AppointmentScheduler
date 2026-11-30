@@ -18,6 +18,16 @@ Dealership service booking fails when **technician** and **bay** are double-book
 
 **Senior-engineer extensions in this repo** (shop realism, still backend-only): **opening hours**, **turnover buffer**, production **security notes**, **observability**, **CI contract tests** — see §8 and [production-hardening.md](./production-hardening.md).
 
+### 1.1 Keyloop Scenario A — core requirement traceability
+
+| # | Keyloop brief (v1.0) | Requirement | Primary API | Domain / application | Proof (tasks) |
+|---|----------------------|-------------|-------------|----------------------|---------------|
+| 1 | Resource constrained booking | Vehicle + service type + dealership + start; qualified **technician** and **bay** for full job | `POST /appointments` | `BookAppointmentService`, `ResourcePairResolver`, `SchedulingPolicy` | T026, T041; FR-001–005 |
+| 2 | Real-time availability check | Both resources free for **entire** duration; same rules as confirm | `GET …/availability`, `GET …/check` | `FindAvailabilityService` → **`SchedulingPolicy` only** | T049; FR-010; stale → **409** on book |
+| 3 | Confirmed appointment record | Persist customer, vehicle, technician, service bay | (response + DB) | `appointment` row | T026 **SC-001**; data-model § appointment |
+
+**Keyloop gate** = rows above through **T056** (excludes FR-024/025 at gate — see §8).
+
 ---
 
 ## 2. Context
@@ -38,12 +48,19 @@ Dealership service booking fails when **technician** and **bay** are double-book
 
 | Layer | Responsibility |
 |--------|----------------|
-| **domain** | `IntervalOverlap`, `EligibilityRules`, `ShopHours`, `TurnoverPolicy` — pure Java, no Spring |
-| **application** | `SchedulingPolicy`, `BookAppointmentService`, `FindAvailabilityService`, `CustomerResolver` — orchestration |
+| **domain** | `ServiceInterval`, `TechnicianBayPair`, `IntervalOverlap`, `EligibilityRules`, `ShopHours` — pure Java, no Spring |
+| **application** | **Query:** `FindAvailabilityService` · **Command:** `BookAppointmentService` (+ `CustomerResolver`, `IdempotencyService`) · **Shared:** `SchedulingPolicy` |
 | **adapter.in.web** | REST, RFC 7807, DTOs, security |
 | **adapter.out.persistence** | JPA entities, repositories, Flyway |
 
 **Anti-drift rule**: Availability and booking **must** call the same `SchedulingPolicy` (FR-010a).
+
+### 3.1a CQRS-lite (same database, one deployable)
+
+- **Read path** — `FindAvailabilityService` (availability GETs): no locks; calls `SchedulingPolicy` for eligibility + overlap reads.
+- **Write path** — `BookAppointmentService` (POST): full plan transaction; **re-runs** policy then locks + overlap query + insert.
+
+This split maps directly to Keyloop **#2** (check) vs **#1/#3** (book + record) without separate microservices.
 
 ### 3.2 Key design choice: pessimistic locks + overlap query
 
@@ -59,11 +76,20 @@ See [plan.md](../specs/001-unified-service-scheduler/plan.md) — validate → r
 
 ## 4. Domain rules
 
+### 4.0 Value types (dual-resource model)
+
+| Type | Role |
+|------|------|
+| **`ServiceInterval`** | Immutable `[start, end)` for a service type duration (FR-002); used in overlap and availability |
+| **`TechnicianBayPair`** | Coupled assignment (technicianId + serviceBayId); auto-assign or explicit per FR-001 |
+
+SchedulingPolicy and overlap logic operate on **`ServiceInterval`** + **`TechnicianBayPair`** so “both resources for full duration” is one concept in code and tests.
+
 ### 4.1 Intervals
 
 Half-open **`[start, end)`**. Interior overlap forbidden on technician and bay for `CONFIRMED` appointments.
 
-**Turnover buffer** (FR-025): For availability and overlap checks, effective busy window on each resource is **`[start, end + turnover)`** where `turnover` defaults to **15 minutes** (`scheduling.turnover-minutes`). Back-to-back jobs with zero gap are only allowed when turnover is **0** (Keyloop original demo mode).
+**Turnover buffer** (FR-025, **P2 — after Keyloop gate**): Effective busy window on each resource is **`[start, end + turnover)`** via `scheduling.turnover-minutes`. **Keyloop gate / CI** (`application-test.yml`): default **0** — adjacent `[start, end)` touch allowed. **Shop-impress** (Phase 13): default **15** minutes. Not enforced before **T056**.
 
 ### 4.2 Eligibility
 
@@ -110,9 +136,19 @@ Partial indexes on `appointment` **WHERE status = 'CONFIRMED'`** for overlap pro
 | Two books same slot | One **201**, one **409** `BOOKING_CONFLICT` |
 | Lock timeout | **503** or **409** per config — documented in tests (T079) |
 | DB down | Readiness fails; no partial appointment |
+| Failed book after validation | **No** `appointment` row (constitution I) — asserted in **T029** / **T118** |
 | Idempotent retry | Same key + body → same **201** body |
 
 Micrometer counter **`booking.conflicts`**; structured JSON logs; Actuator health/readiness only public.
+
+### 7.1 Why not cache availability?
+
+Keyloop **#2** requires a **real-time** check before confirm. Caching slot lists or “bookable” flags across requests would:
+
+- Serve **stale** positives when another client books the same technician or bay.
+- Split rule versions if cache invalidation lags policy changes.
+
+**Design**: Availability endpoints are **advisory** and cheap to recompute from DB for assessment scale; **booking always re-validates under lock** (FR-010a). At high scale, optional **read replicas** or **materialized free windows** are future options only if POST still runs the same overlap logic (see §10).
 
 ---
 
@@ -145,6 +181,17 @@ Micrometer counter **`booking.conflicts`**; structured JSON logs; Actuator healt
 | **Observability** | Metrics, health, correlation id in logs |
 | **Maintainability** | `SchedulingPolicy` single rule module; contract-first OpenAPI |
 | **Security** | Optional JWT; gateway rate-limit pattern doc; production checklist |
+
+### 10.1 Deferred hardening (documented, not Keyloop gate)
+
+| Option | When | Notes |
+|--------|------|--------|
+| **PostgreSQL `EXCLUDE` on `tstzrange`** | Phase-2 DB | Defense in depth; spec FR-009a does not require it |
+| **Bipartite matching** for auto-assign | Many techs/bays | Current ascending-UUID tie-break suffices for seed |
+| **Read model / slot cache** | High QPS availability | Must not replace FR-010a lock path on POST |
+| **Virtual threads** | Lock-heavy load | Java 21; optional Tomcat/Spring config |
+| **Transactional outbox** | DMS / notifications | `AppointmentConfirmed` event after commit |
+| **Separate scheduling service** | Multi-team scale | Same bounded context extracted later |
 
 ---
 

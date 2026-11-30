@@ -112,6 +112,7 @@ See [plan.md](./plan.md) § **Implementation defaults (grill 2026-11-29)** for t
 
 ## Booking idempotency (grill Q7)
 
+- **Spec**: **FR-010c** (normative summary); cancel replay: **FR-018b** (SHOULD).
 - **Decision**: Optional **`Idempotency-Key`** header on `POST /appointments`; persist key with request fingerprint and `appointment_id`; **24h** TTL; replay **201** + same body when key and payload match; **400** `IDEMPOTENCY_KEY_REUSED` when key matches but body differs.
 - **Rationale**: [Omni Octo scheduling](https://docs.omniocto.com/platform-api/scheduling/) uses idempotency on booking POST; complements FR-009 concurrency (network retry vs double row).
 - **Alternatives**: Required header on every client (rejected — anonymous cURL path); idempotency only in gateway (rejected — in-app for assessment).

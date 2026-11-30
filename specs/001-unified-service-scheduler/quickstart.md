@@ -6,6 +6,8 @@ Implementation defaults (milestones, grid, seed IDs, CI vs Compose): [plan.md](.
 
 Use **short availability ranges** (e.g. ≤7 days) in manual checks; all times **UTC** ISO-8601.
 
+**Manual gate (**`T060`**):** scenarios **1–10** only. **Scenario 11** (shop hours/turnover) runs after Phase 13 — see below.
+
 ## Setup (target)
 
 ```bash
@@ -67,6 +69,8 @@ docker compose up -d
 3. Attempt reschedule to T1 while another booking holds T1 → **409**, appointment still at T2.
 
 ## Scenario 11 — Shop hours & turnover (P2, senior slice)
+
+**After Keyloop gate (`T056`).** Not part of manual **T060** (scenarios 1–10). Run after Phase 13 (**T099–T103**) or via **`OpeningHoursIT` / `TurnoverBufferIT`** on **T103**.
 
 Prereq: `scheduling.turnover-minutes=15`, demo dealership `Europe/London` hours Mon–Fri 08:00–17:00.
 

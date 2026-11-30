@@ -45,7 +45,7 @@ The Unified Service Scheduler replaces manual dealership service booking. A user
 - Q: For the baseline, how are “qualified technician” and “suitable service bay” defined for a service type? → A: Technician must hold **every skill** required by the service type; service bay must **explicitly support** that service type (via seed/reference data). Shift, opening-hours, and active/inactive flags are **not** part of the baseline eligibility rule unless added later.
 - Q: How should the REST API expose real-time availability for the baseline? → A: **Both** a dedicated availability operation **and** a booking operation; booking MUST **re-validate** availability immediately before persisting (same rules as availability), so a stale pre-check cannot confirm a taken slot.
 - Q: How is the **customer** on the appointment determined? → A: **(1)** If the caller is **authenticated** (non-anonymous access token), use the **customer identity from the token**; it MUST match the vehicle’s linked customer or the request is rejected. **(2)** Else if the client sends optional **`customerId`** (customer info), use it only when it **matches** the vehicle’s linked customer; otherwise reject. **(3)** Else (anonymous / no customer fields), set appointment customer to the **vehicle’s linked customer**. `customerId` is never required when the vehicle uniquely implies the owner.
-- Q: Should back-to-back appointments on the same technician or bay be allowed, and what do real shops do? → A: **Conflict detection** uses half-open **`[start, end)`** intervals (start inclusive, end exclusive), so adjacent appointments (first ends exactly when second starts) **do not overlap** and both MAY be confirmed. This matches how scheduling systems prevent double-booking the same instant ([Service VIN](https://www.servicevin.com/docs/booking-availability) re-checks at book time; duration blocks the bay). **Real workshops** often add a separate **turnover buffer** (commonly **15–30 minutes**) between *offered* slots for handover ([shop practice summaries](https://os.mysyara.com/blog/bay-scheduling-auto-repair)) — that buffer is **not** required for the Keyloop baseline; document or configure in SDD / future enhancement if slot generation should mirror shop floor practice.
+- Q: Should back-to-back appointments on the same technician or bay be allowed, and what do real shops do? → A: **Conflict detection** uses half-open **`[start, end)`** intervals (start inclusive, end exclusive), so adjacent appointments (first ends exactly when second starts) **do not overlap** and both MAY be confirmed when **`scheduling.turnover-minutes = 0`** (Keyloop gate profile). **Real workshops** often add a **turnover buffer** (commonly **15–30 minutes**) between offered slots — implemented as **FR-025 (P2)** after Keyloop-ready, default **15** in shop-impress config (see plan Phase 13).
 
 ### Session 2026-11-28 (Grill — confirmed)
 
@@ -91,7 +91,7 @@ A user submits a booking for a vehicle, service type, dealership, and desired st
 
 **Maps to:** Scenario A requirement 2.
 
-Before confirmation, the client uses **(1)** a **range** availability operation returning bookable start times for a date range and **(2)** a **single-slot** check for one start time. Only starts where the **full** service duration fits with an eligible pair are returned, **inside dealership opening hours** (FR-024), and respecting **turnover buffer** after existing jobs on the same resources (FR-025). The **booking operation** performs the same checks under lock at confirm time before persisting.
+Before confirmation, the client uses **(1)** a **range** availability operation returning bookable start times for a date range and **(2)** a **single-slot** check for one start time. Only starts where the **full** service duration fits with an eligible technician–bay pair are returned (FR-010, FR-010b), using the same qualification and overlap rules as booking. **Keyloop submission gate (US1–US3):** shop **opening hours (FR-024)** and **turnover buffer (FR-025)** are **not** required before deliverables at **T056**; they ship in the **P2 shop-realism** slice (plan Phase 13). The **booking operation** re-validates under lock at confirm time (FR-010a).
 
 **Independent Test**: Seed busy and free resources. Query availability or attempt booking. Verify no confirmation without both resources free for the full duration.
 
@@ -196,19 +196,20 @@ Summary only — **full catalog** (flows F0–F9, index A–I, quickstart map): 
 - **FR-010**: System MUST expose **two** REST availability operations: **(a)** date-range **slot list** and **(b)** **single start-time** bookability check, both using the same qualification and overlap rules as booking.
 - **FR-010b**: Range slot lists MUST include only start times where the **entire** service duration fits and at least one eligible technician–bay pair is free for `[start, end)`.
 - **FR-010a**: The **booking operation** MUST **re-validate** technician–bay eligibility and non-overlap for the full interval immediately before persist; a successful availability response does not guarantee booking without this check.
-- **FR-024**: System MUST NOT offer or confirm a slot unless the **entire** appointment interval falls within **dealership opening hours** for that local calendar day (use `dealership.timezone` IANA id; weekly rules in reference data — see [data-model.md](./data-model.md)).
-- **FR-025**: System MUST treat each **CONFIRMED** appointment as blocking technician and bay for **`[start, end + turnover)`** where `turnover` is configurable (`scheduling.turnover-minutes`, default **15**) for overlap and availability; when `turnover = 0`, adjacent `[start, end)` touch points remain allowed (assessment compatibility mode).
+- **FR-010c**: `POST /appointments` MAY accept optional **`Idempotency-Key`**; when present, within **24h** retention, duplicate key and **matching request body** MUST **replay** the stored **201** response without a second appointment row; same key with **different body** MUST return **400** with stable code **`IDEMPOTENCY_KEY_REUSED`**. Canonical detail: [plan.md](./plan.md) booking transaction step 9, [research.md](./research.md) grill Q7, [data-model.md](./data-model.md) § `booking_idempotency`.
 - **FR-011**: System MUST return **RFC 7807** Problem Details with **stable error codes** for validation failures, unavailability, and conflicts (e.g. `BOOKING_CONFLICT` → HTTP **409**).
 - **FR-011a**: API routes MUST support **anonymous** calls and **optional** `Authorization: Bearer` JWT on the same endpoints; missing token uses anonymous customer resolution; **invalid** token MUST yield **401**.
 - **FR-018**: System MUST allow cancellation of a **CONFIRMED** appointment via API; cancelled appointments MUST NOT participate in overlap checks; status MUST become **CANCELLED** (see [data-model.md](./data-model.md)).
 - **FR-018a**: Cancel MUST enforce the same **customer ownership** rules as booking (FR-006a) when a JWT or optional `customerId` is used.
 - **FR-018b**: Cancel SHOULD support optional **`Idempotency-Key`** with the same replay semantics as booking (24h, same response body).
-- **FR-021**: System SHOULD expose **GET** `/dealerships/{id}` returning dealership profile for integrators (read-only; seed-backed).
-- **FR-022**: System SHOULD expose **GET** `/dealerships/{id}/service-types` listing bookable service types for that dealership.
-- **FR-023**: System SHOULD expose **GET** `/appointments` listing appointments visible to the caller (filter by resolved customer; optional `status` query).
 - **FR-019**: System MUST allow rescheduling a **CONFIRMED** appointment to a new start time (and optional resource pair per FR-001c), re-validating eligibility and overlap under **pessimistic lock** in one transaction before persisting the new interval.
 - **FR-019a**: Reschedule MUST preserve appointment **id**; failed reschedule MUST leave the prior confirmation unchanged.
 - **FR-020**: System SHOULD expose **GET** appointment by id for integrators (read own appointment); same ownership rules as cancel.
+- **FR-021**: System SHOULD expose **GET** `/dealerships/{id}` returning dealership profile for integrators (read-only; seed-backed).
+- **FR-022**: System SHOULD expose **GET** `/dealerships/{id}/service-types` listing bookable service types for that dealership.
+- **FR-023**: System SHOULD expose **GET** `/appointments` listing appointments visible to the caller (filter by resolved customer; optional `status` query).
+- **FR-024** *(P2 — after Keyloop-ready gate)*: System MUST NOT offer or confirm a slot unless the **entire** appointment interval falls within **dealership opening hours** for that local calendar day (use `dealership.timezone` IANA id; weekly rules in reference data — see [data-model.md](./data-model.md)). **Not required** for Scenario A minimum at **T056**.
+- **FR-025** *(P2 — after Keyloop-ready gate)*: System MUST treat each **CONFIRMED** appointment as blocking technician and bay for **`[start, end + turnover)`** where `turnover` is configurable (`scheduling.turnover-minutes`). **Keyloop / CI profile:** default **0** (adjacent `[start, end)` touch allowed — aligns grill “no turnover in baseline slot generation”). **Shop-impress profile:** default **15** minutes. **Not required** for Scenario A minimum at **T056**.
 
 ### Part 2 — API and persistence
 
@@ -323,6 +324,7 @@ Per-IP or per-client rate limits on book and availability at an **API gateway** 
 - **JWT customer claim (P-2)**: Map realm user to customer via claim **`customer_id`** (fallback: **`sub`** only if it matches seeded customer external id — document in SDD).
 - **Availability range limit (P-3)**: Max **31 days** per range request; exceed → **400** with stable problem code.
 - **SDD location (P-4)**: **`docs/system-design.md`** is the System Design Document for Keyloop Part 1.
+- **Domain value types (implementation)**: **`ServiceInterval`** (`[start, end)`) and **`TechnicianBayPair`** model dual-resource booking; normative behavior remains FR-001–005, FR-007–010 — see [plan.md](./plan.md), [tasks.md](./tasks.md) **T117**, SDD §4.0.
 
 ## Decisions Still Pending
 

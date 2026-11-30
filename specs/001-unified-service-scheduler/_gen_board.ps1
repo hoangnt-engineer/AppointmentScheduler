@@ -1,9 +1,10 @@
-$tasksMd = Get-Content (Join-Path $PSScriptRoot 'tasks.md') -Raw
+﻿$tasksMd = Get-Content (Join-Path $PSScriptRoot 'tasks.md') -Raw
 $phases = @(
   @{ id='p0'; title='Phase 0: SDLC Gates'; taskFrom='T086'; taskTo='T115' },
   @{ id='p1'; title='Phase 1: Setup'; taskFrom='T001'; taskTo='T008' },
   @{ id='p2'; title='Phase 2: Foundation'; taskFrom='T009'; taskTo='T025' },
   @{ id='p3'; title='Phase 3: US1 Book'; taskFrom='T026'; taskTo='T041' },
+  # T116 AuthJwtIT is US1 test — mapped in $phaseMap below
   @{ id='p4'; title='Phase 4: US2 Availability'; taskFrom='T042'; taskTo='T049' },
   @{ id='p5'; title='Phase 5: US3 Deliverables'; taskFrom='T050'; taskTo='T057' },
   @{ id='p6'; title='Phase 6: Polish'; taskFrom='T058'; taskTo='T061' },
@@ -35,9 +36,12 @@ $phaseMap['T115'] = 'p0'
 $phaseMap['T076'] = 'p5'
 $phaseMap['T077'] = 'p3'
 $phaseMap['T078'] = 'p3'
+$phaseMap['T116'] = 'p3'
+$phaseMap['T117'] = 'p2'
+$phaseMap['T118'] = 'p1'
 $tasks = [System.Collections.Generic.List[object]]::new()
 foreach ($line in ($tasksMd -split "`n")) {
-  if ($line -match '^- \[[ x]\] (T\d{3})\s+(.*)$') {
+  if ($line -match '^- \[[ x]\] (T\d{3,4})\s+(.*)$') {
     $id = $Matches[1]
     $rest = $Matches[2].Trim()
     $parallel = $rest -match '\[P\]'

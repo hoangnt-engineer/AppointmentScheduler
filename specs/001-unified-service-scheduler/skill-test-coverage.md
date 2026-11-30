@@ -34,7 +34,11 @@
 | T027 | Partial | one-id-only; skill → **T113** |
 | T028 | No | customer |
 | T029 | No | concurrency (use eligible pair) |
-| T030–T031 | No | idempotency |
+| T117 | No | domain `ServiceInterval`, `TechnicianBayPair` |
+| T118 | No | no partial row on failed book |
+| T029 | No | **SC-002**, SC-006; uses **T118** |
+| T030–T031 | No | idempotency (FR-010c) |
+| T116 | No | JWT 401 (FR-011a, US1 #13) |
 | T032 | **Yes** | pairs must be skill-eligible |
 | T042–T045 | **Yes** | **T114** + skill-gated filters in T042/T043 |
 | T062–T063 | No | cancel |

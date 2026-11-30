@@ -193,7 +193,7 @@
     <label>Filter phase <select id="filterPhase"><option value="">All</option></select></label>
     <label>Filter story <select id="filterStory">
       <option value="">All</option>
-                                                            <option value="US1">US1</option>
+                                                                                    <option value="US1">US1</option>
       <option value="US2">US2</option>
       <option value="US3">US3</option>
       <option value="US6">US6</option>
@@ -227,14 +227,14 @@
                       "phase":  "p0",
                       "p":  false,
                       "story":  null,
-                      "text":  "Checklists [api-booking.md](./checklists/api-booking.md) + [persistence.md](./checklists/persistence.md) â€” **before T023**"
+                      "text":  "Checklists [api-booking.md](./checklists/api-booking.md), [persistence.md](./checklists/persistence.md), [idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md) â€” **before T023**"
                   },
                   {
                       "id":  "T115",
                       "phase":  "p0",
                       "p":  false,
                       "story":  null,
-                      "text":  "Spot-check [security-auth.md](./checklists/security-auth.md) + [deliverables.md](./checklists/deliverables.md) â€” **before T056**"
+                      "text":  "[security-auth.md](./checklists/security-auth.md), [deliverables.md](./checklists/deliverables.md), [project-readiness.md](./checklists/project-readiness.md) â€” **before T056**"
                   },
                   {
                       "id":  "T001",
@@ -255,14 +255,14 @@
                       "phase":  "p1",
                       "p":  false,
                       "story":  null,
-                      "text":  "`AppointmentSchedulerApplication.java`"
+                      "text":  "`src/main/java/com/appointmentscheduler/AppointmentSchedulerApplication.java`"
                   },
                   {
                       "id":  "T004",
                       "phase":  "p1",
                       "p":  false,
                       "story":  null,
-                      "text":  "`application.yml` + `application-test.yml`"
+                      "text":  "`src/main/resources/application.yml` + `src/main/resources/application-test.yml` (`spring.jpa.open-in-view=false`, Flyway, lock timeout)"
                   },
                   {
                       "id":  "T005",
@@ -283,154 +283,168 @@
                       "phase":  "p1",
                       "p":  true,
                       "story":  null,
-                      "text":  "`OpenApiConfig.java` for `/api/v1`"
+                      "text":  "`src/main/java/com/appointmentscheduler/config/OpenApiConfig.java` for `/api/v1`"
                   },
                   {
                       "id":  "T008",
                       "phase":  "p1",
                       "p":  true,
                       "story":  null,
-                      "text":  "`AbstractIntegrationTest.java` + Testcontainers PostgreSQL"
+                      "text":  "`src/test/java/com/appointmentscheduler/support/AbstractIntegrationTest.java` + Testcontainers PostgreSQL"
+                  },
+                  {
+                      "id":  "T118",
+                      "phase":  "p1",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`src/test/java/com/appointmentscheduler/support/AppointmentAssertions.java` â€” count `appointment` rows before/after failed book (**constitution I**, no partial row); used by **T029**, **T027**, **T045**"
                   },
                   {
                       "id":  "T009",
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "Flyway `V1__schema.sql` per [data-model.md](./data-model.md) â€” include `appointment.status` `CONFIRMED`|`CANCELLED` (satisfies **T067** when verified)"
+                      "text":  "`src/main/resources/db/migration/V1__schema.sql` per [data-model.md](./data-model.md) â€” all tables; `booking_idempotency.idempotency_key` PK; `appointment.status` CHECK `CONFIRMED`|`CANCELLED`; partial indexes on `CONFIRMED` overlaps"
                   },
                   {
                       "id":  "T010",
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "`V2__demo_seed.sql` fixed demo UUIDs"
+                      "text":  "`src/main/resources/db/migration/V2__demo_seed.sql` fixed demo UUIDs (data-model Â§ Demo seed)"
                   },
                   {
                       "id":  "T011",
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "`DemoIds.java` test constants"
+                      "text":  "`src/test/java/com/appointmentscheduler/support/DemoIds.java` matching V2 seed"
                   },
                   {
                       "id":  "T012",
                       "phase":  "p2",
                       "p":  true,
                       "story":  null,
-                      "text":  "`DealershipEntity` â€¦"
+                      "text":  "`DealershipEntity` in `src/main/java/com/appointmentscheduler/scheduling/adapter/out/persistence/entity/DealershipEntity.java` â€” `dealership.id` UUID PK"
                   },
                   {
                       "id":  "T013",
                       "phase":  "p2",
                       "p":  true,
                       "story":  null,
-                      "text":  "`CustomerEntity`, `VehicleEntity`"
+                      "text":  "`CustomerEntity`, `VehicleEntity` â€” `vehicle.vin` UNIQUE per `vehicle.dealership_id` (data-model Â§ vehicle)"
                   },
                   {
                       "id":  "T014",
                       "phase":  "p2",
                       "p":  true,
                       "story":  null,
-                      "text":  "Skill / service_type junction entities"
+                      "text":  "`SkillEntity`, `ServiceTypeEntity`, junction entities per data-model Â§ skill / service_type / junctions"
                   },
                   {
                       "id":  "T015",
                       "phase":  "p2",
                       "p":  true,
                       "story":  null,
-                      "text":  "`TechnicianEntity`, `ServiceBayEntity`"
+                      "text":  "`TechnicianEntity`, `ServiceBayEntity` (FR-009 lock targets)"
                   },
                   {
                       "id":  "T016",
                       "phase":  "p2",
                       "p":  true,
                       "story":  null,
-                      "text":  "`AppointmentEntity`, `BookingIdempotencyEntity`"
+                      "text":  "`AppointmentEntity`, `BookingIdempotencyEntity` â€” `appointment.start_at`/`end_at` CHECK `end_at \u003e start_at`; idempotency `expires_at` NOT NULL"
                   },
                   {
                       "id":  "T017",
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "Spring Data repositories (eligibility, overlap, locks)"
+                      "text":  "Spring Data repositories under `src/main/java/com/appointmentscheduler/scheduling/adapter/out/persistence/` (eligibility, overlap, locks)"
                   },
                   {
                       "id":  "T018",
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "`IntervalOverlap.java` ([start, end))"
+                      "text":  "`src/main/java/com/appointmentscheduler/scheduling/domain/IntervalOverlap.java` ([start, end))"
+                  },
+                  {
+                      "id":  "T117",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`ServiceInterval.java` + `TechnicianBayPair.java` in `.../scheduling/domain/` â€” Keyloop dual-resource value types (FR-002, FR-001); covered in **T024** `SchedulingPolicyTest` after **T020**"
                   },
                   {
                       "id":  "T019",
                       "phase":  "p2",
                       "p":  true,
                       "story":  null,
-                      "text":  "`EligibilityRules.java`"
+                      "text":  "`src/main/java/com/appointmentscheduler/scheduling/domain/EligibilityRules.java`"
                   },
                   {
                       "id":  "T020",
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "`SchedulingPolicy.java` (FR-010a)"
+                      "text":  "`SchedulingPolicy.java` in `.../application/SchedulingPolicy.java` â€” **after T117**; FR-010a; book + availability query paths"
                   },
                   {
                       "id":  "T021",
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "`SchedulingExceptionHandler` + `ProblemDetailFactory`"
+                      "text":  "`SchedulingExceptionHandler` (`@ControllerAdvice`) + `ProblemDetailFactory` in `src/main/java/com/appointmentscheduler/scheduling/adapter/in/web/problem/`"
                   },
                   {
                       "id":  "T022",
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "`SecurityConfig` (optional JWT, 401, mockJwt)"
+                      "text":  "`src/main/java/com/appointmentscheduler/scheduling/config/SecurityConfig.java` (optional JWT, 401, mockJwt)"
                   },
                   {
                       "id":  "T023",
                       "phase":  "p2",
                       "p":  true,
                       "story":  null,
-                      "text":  "`IntervalOverlapTest`"
+                      "text":  "`src/test/java/com/appointmentscheduler/scheduling/domain/IntervalOverlapTest.java`"
                   },
                   {
                       "id":  "T024",
                       "phase":  "p2",
                       "p":  true,
                       "story":  null,
-                      "text":  "`SchedulingPolicyTest` â€” include **SK-02**: qualified tech + skill-gated `serviceTypeId`; tech missing one skill â†’ no pair"
+                      "text":  "`src/test/java/com/appointmentscheduler/scheduling/application/SchedulingPolicyTest.java` â€” **SK-02**: qualified tech + skill-gated `serviceTypeId`; tech missing one skill â†’ no pair"
                   },
                   {
                       "id":  "T112",
                       "phase":  "p2",
                       "p":  true,
                       "story":  null,
-                      "text":  "`EligibilityRulesTest` â€” **SK-01**: `hasAllSkills` / technicianâ€“service_type skill matrix (no Spring)"
+                      "text":  "`src/test/java/com/appointmentscheduler/scheduling/domain/EligibilityRulesTest.java` â€” **SK-01**: `hasAllSkills` / technicianâ€“service_type skill matrix (no Spring)"
                   },
                   {
                       "id":  "T025",
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "`FlywayMigrationIT` â€” **SK-08**: seed has â‰¥2 techs, skill-gated service type, `service_type_skill` + `technician_skill` rows"
+                      "text":  "`src/test/java/com/appointmentscheduler/scheduling/FlywayMigrationIT.java` â€” **SK-08**: seed has â‰¥2 techs, skill-gated service type, `service_type_skill` + `technician_skill` rows"
                   },
                   {
                       "id":  "T026",
                       "phase":  "p3",
                       "p":  true,
                       "story":  "US1",
-                      "text":  "`BookingHappyPathIT` â€” include **SK-04**: book skill-gated `serviceTypeId` with qualified tech (diesel demo)"
+                      "text":  "`BookingHappyPathIT` in `src/test/java/com/appointmentscheduler/scheduling/booking/BookingHappyPathIT.java` â€” **SC-001**; **SK-04**: skill-gated `serviceTypeId` with qualified tech"
                   },
                   {
                       "id":  "T027",
                       "phase":  "p3",
                       "p":  true,
                       "story":  "US1",
-                      "text":  "`BookingValidationIT` â€” together-or-neither; refs (**SK-07** partial; full dealer/bay in T078)"
+                      "text":  "`BookingValidationIT` â€” together-or-neither; **T118** row count on rejections; (**SK-07** partial; full dealer/bay in T078)"
                   },
                   {
                       "id":  "T113",
@@ -444,14 +458,21 @@
                       "phase":  "p3",
                       "p":  true,
                       "story":  "US1",
-                      "text":  "`BookingCustomerResolutionIT`"
+                      "text":  "`BookingCustomerResolutionIT` in `.../booking/BookingCustomerResolutionIT.java`"
+                  },
+                  {
+                      "id":  "T116",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`AuthJwtIT` in `.../booking/AuthJwtIT.java` â€” US1 #13, **FR-011a** invalid/expired Bearer â†’ **401** (mockJwt)"
                   },
                   {
                       "id":  "T029",
                       "phase":  "p3",
                       "p":  true,
                       "story":  "US1",
-                      "text":  "`ConcurrentBookingIT` (SC-006)"
+                      "text":  "`ConcurrentBookingIT` â€” **SC-002**, **SC-006**; use **T118** `AppointmentAssertions.assertNoExtraAppointmentRows` on loser paths"
                   },
                   {
                       "id":  "T030",
@@ -493,63 +514,63 @@
                       "phase":  "p3",
                       "p":  false,
                       "story":  "US1",
-                      "text":  "`CustomerResolver` (FR-006a)"
+                      "text":  "`CustomerResolver` in `src/main/java/com/appointmentscheduler/scheduling/application/CustomerResolver.java` (FR-006a)"
                   },
                   {
                       "id":  "T034",
                       "phase":  "p3",
                       "p":  false,
                       "story":  "US1",
-                      "text":  "`ResourcePairResolver`"
+                      "text":  "`ResourcePairResolver` in `.../application/ResourcePairResolver.java` (uses **T020**; UUID ascending tie-break)"
                   },
                   {
                       "id":  "T035",
                       "phase":  "p3",
                       "p":  false,
                       "story":  "US1",
-                      "text":  "`BookAppointmentService` (plan TX steps)"
+                      "text":  "`BookAppointmentService` in `.../application/BookAppointmentService.java` â€” **FR-002** `ServiceTypeEntity.duration_minutes`; plan TX steps 1â€“9"
                   },
                   {
                       "id":  "T036",
                       "phase":  "p3",
                       "p":  false,
                       "story":  "US1",
-                      "text":  "Pessimistic lock + overlap SQL in repositories"
+                      "text":  "Pessimistic lock + overlap SQL in `.../adapter/out/persistence/` repositories (data-model Â§ Pessimistic locking)"
                   },
                   {
                       "id":  "T037",
                       "phase":  "p3",
                       "p":  false,
                       "story":  "US1",
-                      "text":  "`IdempotencyService`"
+                      "text":  "`IdempotencyService` in `.../application/IdempotencyService.java` â€” **FR-010c**; after commit; `booking_idempotency.request_fingerprint`, `response_body` (JSONB replay)"
                   },
                   {
                       "id":  "T038",
                       "phase":  "p3",
                       "p":  true,
                       "story":  "US1",
-                      "text":  "REST DTOs per openapi"
+                      "text":  "REST DTOs in `.../adapter/in/web/dto/` per `contracts/openapi.yaml`"
                   },
                   {
                       "id":  "T039",
                       "phase":  "p3",
                       "p":  false,
                       "story":  "US1",
-                      "text":  "`AppointmentController` POST + `Idempotency-Key`"
+                      "text":  "`AppointmentController` POST in `.../adapter/in/web/AppointmentController.java` + `Idempotency-Key`"
                   },
                   {
                       "id":  "T040",
                       "phase":  "p3",
                       "p":  false,
                       "story":  "US1",
-                      "text":  "Micrometer `booking.conflicts`"
+                      "text":  "Micrometer `booking.conflicts` in `BookAppointmentService` (P-1)"
                   },
                   {
                       "id":  "T041",
                       "phase":  "p3",
                       "p":  false,
                       "story":  "US1",
-                      "text":  "`./gradlew test --tests \u0027*booking*\u0027` green â€” quickstart 2, 4, 5, 7"
+                      "text":  "`./gradlew test --tests \u0027*booking*\u0027` green â€” **SC-001**, **SC-002** (via **T029**); quickstart 2, 4, 5, 7; includes **T116**"
                   },
                   {
                       "id":  "T042",
@@ -584,35 +605,35 @@
                       "phase":  "p4",
                       "p":  true,
                       "story":  "US2",
-                      "text":  "`AvailabilityStaleCheckIT`"
+                      "text":  "`AvailabilityStaleCheckIT` â€” stale book **409**; **T118** no new row on failed POST"
                   },
                   {
                       "id":  "T046",
                       "phase":  "p4",
                       "p":  false,
                       "story":  "US2",
-                      "text":  "`SlotGrid.java`"
+                      "text":  "`SlotGrid.java` in `src/main/java/com/appointmentscheduler/scheduling/domain/SlotGrid.java` (UTC midnight anchor, ceil `from`)"
                   },
                   {
                       "id":  "T047",
                       "phase":  "p4",
                       "p":  false,
                       "story":  "US2",
-                      "text":  "`FindAvailabilityService` (uses `SchedulingPolicy` only)"
+                      "text":  "`FindAvailabilityService` in `.../application/FindAvailabilityService.java` (**T020** only â€” FR-010a)"
                   },
                   {
                       "id":  "T048",
                       "phase":  "p4",
                       "p":  false,
                       "story":  "US2",
-                      "text":  "`AvailabilityController`"
+                      "text":  "`AvailabilityController` in `.../adapter/in/web/AvailabilityController.java` per openapi"
                   },
                   {
                       "id":  "T049",
                       "phase":  "p4",
                       "p":  false,
                       "story":  "US2",
-                      "text":  "`./gradlew test --tests \u0027*availability*\u0027` â€” quickstart 1, 3, 6"
+                      "text":  "`./gradlew test --tests \u0027*availability*\u0027` â€” **SC-003**; quickstart 1, 3, 6 (no FR-024/025 until Phase 13)"
                   },
                   {
                       "id":  "T050",
@@ -696,7 +717,7 @@
                       "phase":  "p6",
                       "p":  false,
                       "story":  null,
-                      "text":  "Manual quickstart **1â€“11**"
+                      "text":  "Manual quickstart **1â€“10** (Keyloop gate; scenario **11** = FR-024/025 â€” run with **T103** after Phase 13)"
                   },
                   {
                       "id":  "T061",
@@ -976,7 +997,7 @@
                       "phase":  "p13",
                       "p":  true,
                       "story":  null,
-                      "text":  "Flyway `V3__opening_hours.sql` + entity + seed (FR-024)"
+                      "text":  "Flyway `src/main/resources/db/migration/V3__opening_hours.sql` + JPA entity per [data-model.md](./data-model.md) Â§ `dealership_opening_hours` (`day_of_week`, `opens_at`, `closes_at`) + seed (FR-024)"
                   },
                   {
                       "id":  "T100",

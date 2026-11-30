@@ -42,7 +42,7 @@ erDiagram
 | Names / codes | `VARCHAR(n)` for bounded identifiers; `TEXT` for display names |
 | Timestamps | `TIMESTAMPTZ NOT NULL` with `DEFAULT now()` where audit applies |
 | FK delete | `ON DELETE RESTRICT` (no cascade deletes on booking graph) |
-| Status | `appointment.status` `VARCHAR(32)` — baseline `CHECK (status IN ('CONFIRMED'))` |
+| Status | `appointment.status` `VARCHAR(32)` — `CHECK (status IN ('CONFIRMED', 'CANCELLED'))`; overlap queries use `CONFIRMED` only (FR-007–009, FR-018) |
 | Money | N/A in Scenario A |
 
 ## Tables
