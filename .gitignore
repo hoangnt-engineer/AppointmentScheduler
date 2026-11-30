@@ -38,6 +38,7 @@ temp/
 *.tmp
 
 # ---- Build output & dependencies (adjust when the stack is chosen) ----
+.gradle/
 node_modules/
 dist/
 build/
