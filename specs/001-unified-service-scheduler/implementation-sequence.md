@@ -4,6 +4,8 @@
 
 **Canon**: Task text in [tasks.md](./tasks.md) · Tracks in [task-tracks.md](./task-tracks.md) · Rules in [implementation-sessions.md](./implementation-sessions.md) · Business units in [business-slices.md](./business-slices.md).
 
+**Agent picker (HTML)**: [sequence-board.html](./sequence-board.html) — next SEQ + copy/paste prompt · regen `.\_gen_sequence_board.ps1` after `tasks.md` edits.
+
 **Pick rule**: Take the **lowest sequence number** below whose **prerequisites** are all `[x]` in `tasks.md`. One row = **one session** (one track). Do not mix TEST and IMPL in one session unless tasks share the same track and `[P]` bundle.
 
 ---
@@ -35,7 +37,7 @@
 
 | Seq | Session | Track | Task IDs | Prerequisites (all done) | Slice(s) | Verify / gate |
 |-----|---------|-------|----------|---------------------------|----------|---------------|
-| **001** | P0-GATE-A | GATE | T086 | — | S00 gate | Checklists signed in PR notes |
+| **001** | P0-GATE-A | GATE | T086 | — | S00 gate | ✓ checklists signed 2026-11-30 |
 | **002** | P1-INFRA-A | INFRA | T001–T004 | 001 | S00 | `./gradlew bootRun` starts (may fail until T009) |
 | **003** | P1-INFRA-B | INFRA | T005–T008 | 002 | S01 | `./gradlew testClasses` |
 | **004** | P2-INFRA-SCHEMA | INFRA | T009–T011 | 003 | S02 | Flyway migrates; `DemoIds` compiles |
@@ -157,7 +159,7 @@ Next seq: ___
 | Field | Value |
 |-------|--------|
 | **Track** | GATE |
-| **Read** | [checklists/api-booking.md](./checklists/api-booking.md), [checklists/persistence.md](./checklists/persistence.md), [spec.md](./spec.md) US1–US3 |
+| **Read** | [checklists/api-booking.md](./checklists/api-booking.md), [checklists/persistence.md](./checklists/persistence.md), [checklists/idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md), [spec.md](./spec.md) US1–US3 |
 | **Do** | Walk checklists; note gaps as issues or spec updates — **no Java** |
 | **Done when** | PR/agent summary states checklist pass or explicit waivers |
 | **Blocks** | Any **TEST** from T023 onward |
@@ -252,7 +254,7 @@ Next seq: ___
 | Field | Value |
 |-------|--------|
 | **Track** | TEST |
-| **Flows** | F2-25 tie-break; adjacent intervals; dealership/bay validation (SK-07) |
+| **Flows** | F2-26 tie-break; F2-25 idempotency after **409**; adjacent intervals; dealership/bay validation (SK-07) |
 | **Note** | Skill cases stay in **T113**, not T078 |
 
 ### SEQ-013 — P3-US1-IMPL-A (T033–T036)

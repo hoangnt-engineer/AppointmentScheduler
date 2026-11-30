@@ -1,0 +1,1180 @@
+﻿{
+    "rows":  [
+                 {
+                     "order":  1,
+                     "seq":  "001",
+                     "session":  "P0-GATE-A",
+                     "track":  "GATE",
+                     "taskIds":  [
+                                     "T086"
+                                 ],
+                     "openTaskIds":  [
+
+                                     ],
+                     "prereqs":  "",
+                     "slices":  "S00",
+                     "verify":  "Checklists pass (no code)",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "done",
+                     "blockedBy":  [
+
+                                   ],
+                     "progress":  100
+                 },
+                 {
+                     "order":  2,
+                     "seq":  "002",
+                     "session":  "P1-INFRA-A",
+                     "track":  "INFRA",
+                     "taskIds":  [
+                                     "T001",
+                                     "T002",
+                                     "T003",
+                                     "T004"
+                                 ],
+                     "openTaskIds":  [
+
+                                     ],
+                     "prereqs":  "001",
+                     "slices":  "S00",
+                     "verify":  ".\\gradlew build -x test",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "done",
+                     "blockedBy":  [
+
+                                   ],
+                     "progress":  100
+                 },
+                 {
+                     "order":  3,
+                     "seq":  "002b",
+                     "session":  "P1-CONV",
+                     "track":  "INFRA",
+                     "taskIds":  [
+                                     "T119"
+                                 ],
+                     "openTaskIds":  [
+
+                                     ],
+                     "prereqs":  "002",
+                     "slices":  "â€”",
+                     "verify":  "application.yml turnover-minutes: 0",
+                     "keyloop":  true,
+                     "note":  "Convergence â€” before heavy Phase 2",
+                     "status":  "done",
+                     "blockedBy":  [
+
+                                   ],
+                     "progress":  100
+                 },
+                 {
+                     "order":  4,
+                     "seq":  "002c",
+                     "session":  "P1-CONV",
+                     "track":  "DOC",
+                     "taskIds":  [
+                                     "T120"
+                                 ],
+                     "openTaskIds":  [
+
+                                     ],
+                     "prereqs":  "002",
+                     "slices":  "â€”",
+                     "verify":  "implementation-sequence.md SEQ-001",
+                     "keyloop":  false,
+                     "note":  "Convergence doc sync",
+                     "status":  "done",
+                     "blockedBy":  [
+
+                                   ],
+                     "progress":  100
+                 },
+                 {
+                     "order":  5,
+                     "seq":  "003",
+                     "session":  "P1-INFRA-B",
+                     "track":  "INFRA",
+                     "taskIds":  [
+                                     "T005",
+                                     "T006",
+                                     "T007",
+                                     "T008",
+                                     "T118"
+                                 ],
+                     "openTaskIds":  [
+                                         "T005",
+                                         "T006",
+                                         "T007",
+                                         "T008",
+                                         "T118"
+                                     ],
+                     "prereqs":  "002",
+                     "slices":  "S01",
+                     "verify":  ".\\gradlew testClasses",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "ready",
+                     "blockedBy":  [
+
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  6,
+                     "seq":  "004",
+                     "session":  "P2-INFRA-SCHEMA",
+                     "track":  "INFRA",
+                     "taskIds":  [
+                                     "T009",
+                                     "T010",
+                                     "T011"
+                                 ],
+                     "openTaskIds":  [
+                                         "T009",
+                                         "T010",
+                                         "T011"
+                                     ],
+                     "prereqs":  "003",
+                     "slices":  "S02",
+                     "verify":  "Flyway + DemoIds",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "003"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  7,
+                     "seq":  "005",
+                     "session":  "P2-INFRA-JPA",
+                     "track":  "INFRA",
+                     "taskIds":  [
+                                     "T012",
+                                     "T013",
+                                     "T014",
+                                     "T015",
+                                     "T016",
+                                     "T017"
+                                 ],
+                     "openTaskIds":  [
+                                         "T012",
+                                         "T013",
+                                         "T014",
+                                         "T015",
+                                         "T016",
+                                         "T017"
+                                     ],
+                     "prereqs":  "004",
+                     "slices":  "S03",
+                     "verify":  "App context loads",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "004"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  8,
+                     "seq":  "006",
+                     "session":  "P2-IMPL-WEB-SEC",
+                     "track":  "IMPL",
+                     "taskIds":  [
+                                     "T021",
+                                     "T022"
+                                 ],
+                     "openTaskIds":  [
+                                         "T021",
+                                         "T022"
+                                     ],
+                     "prereqs":  "004",
+                     "slices":  "S13-S14",
+                     "verify":  "JWT 401 / ProblemDetail",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "004"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  9,
+                     "seq":  "007",
+                     "session":  "P2-IMPL-DOMAIN",
+                     "track":  "IMPL",
+                     "taskIds":  [
+                                     "T117",
+                                     "T018",
+                                     "T019",
+                                     "T020"
+                                 ],
+                     "openTaskIds":  [
+                                         "T117",
+                                         "T018",
+                                         "T019",
+                                         "T020"
+                                     ],
+                     "prereqs":  "005",
+                     "slices":  "S10-S12",
+                     "verify":  "Domain compiles",
+                     "keyloop":  true,
+                     "note":  "T117 before T020",
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "005"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  10,
+                     "seq":  "008",
+                     "session":  "P2-TEST-UNIT-A",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T023",
+                                     "T024",
+                                     "T112"
+                                 ],
+                     "openTaskIds":  [
+                                         "T023",
+                                         "T024",
+                                         "T112"
+                                     ],
+                     "prereqs":  "007",
+                     "slices":  "S10-S11",
+                     "verify":  ".\\gradlew test --tests \u0027*Overlap*\u0027,\u0027*Policy*\u0027,\u0027*Eligibility*\u0027",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "007"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  11,
+                     "seq":  "009",
+                     "session":  "P2-TEST-IT",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T025"
+                                 ],
+                     "openTaskIds":  [
+                                         "T025"
+                                     ],
+                     "prereqs":  "004,005",
+                     "slices":  "S15",
+                     "verify":  ".\\gradlew test --tests \u0027*Flyway*\u0027",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "004",
+                                       "005"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  12,
+                     "seq":  "010",
+                     "session":  "P3-US1-TEST-A",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T026",
+                                     "T027",
+                                     "T113",
+                                     "T116"
+                                 ],
+                     "openTaskIds":  [
+                                         "T026",
+                                         "T027",
+                                         "T113",
+                                         "T116"
+                                     ],
+                     "prereqs":  "008,009",
+                     "slices":  "S20-S21",
+                     "verify":  ".\\gradlew testClasses",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "008",
+                                       "009"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  13,
+                     "seq":  "011",
+                     "session":  "P3-US1-TEST-B",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T029",
+                                     "T030",
+                                     "T031"
+                                 ],
+                     "openTaskIds":  [
+                                         "T029",
+                                         "T030",
+                                         "T031"
+                                     ],
+                     "prereqs":  "010",
+                     "slices":  "S23-S24",
+                     "verify":  ".\\gradlew testClasses",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "010"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  14,
+                     "seq":  "012",
+                     "session":  "P3-US1-TEST-C",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T032",
+                                     "T077",
+                                     "T078"
+                                 ],
+                     "openTaskIds":  [
+                                         "T032",
+                                         "T077",
+                                         "T078"
+                                     ],
+                     "prereqs":  "010",
+                     "slices":  "S25,S91,S21c",
+                     "verify":  ".\\gradlew testClasses",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "010"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  15,
+                     "seq":  "013",
+                     "session":  "P3-US1-IMPL-A",
+                     "track":  "IMPL",
+                     "taskIds":  [
+                                     "T033",
+                                     "T034",
+                                     "T035",
+                                     "T036"
+                                 ],
+                     "openTaskIds":  [
+                                         "T033",
+                                         "T034",
+                                         "T035",
+                                         "T036"
+                                     ],
+                     "prereqs":  "010-012",
+                     "slices":  "S20,S23",
+                     "verify":  "Enable booking ITs",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "010",
+                                       "011",
+                                       "012"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  16,
+                     "seq":  "014",
+                     "session":  "P3-US1-IMPL-B",
+                     "track":  "IMPL",
+                     "taskIds":  [
+                                     "T037",
+                                     "T038",
+                                     "T039",
+                                     "T040"
+                                 ],
+                     "openTaskIds":  [
+                                         "T037",
+                                         "T038",
+                                         "T039",
+                                         "T040"
+                                     ],
+                     "prereqs":  "011,013",
+                     "slices":  "S24,S27",
+                     "verify":  "POST /appointments",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "011",
+                                       "013"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  17,
+                     "seq":  "015",
+                     "session":  "P3-US1-VERIFY",
+                     "track":  "VERIFY",
+                     "taskIds":  [
+                                     "T041"
+                                 ],
+                     "openTaskIds":  [
+                                         "T041"
+                                     ],
+                     "prereqs":  "013,014",
+                     "slices":  "S28",
+                     "verify":  ".\\gradlew test --tests \u0027*booking*\u0027",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "013",
+                                       "014"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  18,
+                     "seq":  "016",
+                     "session":  "P4-US2-TEST",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T042",
+                                     "T043",
+                                     "T044",
+                                     "T045",
+                                     "T114"
+                                 ],
+                     "openTaskIds":  [
+                                         "T042",
+                                         "T043",
+                                         "T044",
+                                         "T045",
+                                         "T114"
+                                     ],
+                     "prereqs":  "015",
+                     "slices":  "S30-S33",
+                     "verify":  ".\\gradlew testClasses",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "015"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  19,
+                     "seq":  "017",
+                     "session":  "P4-US2-IMPL",
+                     "track":  "IMPL",
+                     "taskIds":  [
+                                     "T046",
+                                     "T047",
+                                     "T048"
+                                 ],
+                     "openTaskIds":  [
+                                         "T046",
+                                         "T047",
+                                         "T048"
+                                     ],
+                     "prereqs":  "016",
+                     "slices":  "S30-S31",
+                     "verify":  "Availability API",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "016"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  20,
+                     "seq":  "018",
+                     "session":  "P4-US2-VERIFY",
+                     "track":  "VERIFY",
+                     "taskIds":  [
+                                     "T049"
+                                 ],
+                     "openTaskIds":  [
+                                         "T049"
+                                     ],
+                     "prereqs":  "017",
+                     "slices":  "S34",
+                     "verify":  ".\\gradlew test --tests \u0027*availability*\u0027",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "017"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  21,
+                     "seq":  "019",
+                     "session":  "P5-DOC-A",
+                     "track":  "DOC",
+                     "taskIds":  [
+                                     "T050",
+                                     "T051",
+                                     "T054"
+                                 ],
+                     "openTaskIds":  [
+                                         "T050",
+                                         "T051",
+                                         "T054"
+                                     ],
+                     "prereqs":  "018",
+                     "slices":  "S40",
+                     "verify":  "README build",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "018"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  22,
+                     "seq":  "020",
+                     "session":  "P5-DOC-B",
+                     "track":  "DOC",
+                     "taskIds":  [
+                                     "T052"
+                                 ],
+                     "openTaskIds":  [
+                                         "T052"
+                                     ],
+                     "prereqs":  "019",
+                     "slices":  "S41",
+                     "verify":  "SDD + T098 link",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "019"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  23,
+                     "seq":  "021",
+                     "session":  "P5-IMPL-OPS",
+                     "track":  "IMPL",
+                     "taskIds":  [
+                                     "T053",
+                                     "T055"
+                                 ],
+                     "openTaskIds":  [
+                                         "T053",
+                                         "T055"
+                                     ],
+                     "prereqs":  "018",
+                     "slices":  "S42",
+                     "verify":  "Actuator public only",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "018"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  24,
+                     "seq":  "022",
+                     "session":  "P5-TEST-SC005",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T076"
+                                 ],
+                     "openTaskIds":  [
+                                         "T076"
+                                     ],
+                     "prereqs":  "014,021",
+                     "slices":  "S90",
+                     "verify":  ".\\gradlew test --tests \u0027*ProblemDetails*\u0027",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "014",
+                                       "021"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  25,
+                     "seq":  "023",
+                     "session":  "P0-GATE-B",
+                     "track":  "GATE",
+                     "taskIds":  [
+                                     "T115"
+                                 ],
+                     "openTaskIds":  [
+                                         "T115"
+                                     ],
+                     "prereqs":  "019-022",
+                     "slices":  "S43",
+                     "verify":  "security-auth + deliverables checklists",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "019",
+                                       "020",
+                                       "021",
+                                       "022"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  26,
+                     "seq":  "024",
+                     "session":  "P5-VERIFY-SHIP",
+                     "track":  "VERIFY",
+                     "taskIds":  [
+                                     "T056"
+                                 ],
+                     "openTaskIds":  [
+                                         "T056"
+                                     ],
+                     "prereqs":  "023",
+                     "slices":  "S43",
+                     "verify":  ".\\gradlew test",
+                     "keyloop":  true,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "023"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  27,
+                     "seq":  "025",
+                     "session":  "P6-POLISH",
+                     "track":  "MIXED",
+                     "taskIds":  [
+                                     "T058",
+                                     "T059",
+                                     "T060",
+                                     "T061"
+                                 ],
+                     "openTaskIds":  [
+                                         "T058",
+                                         "T059",
+                                         "T060",
+                                         "T061"
+                                     ],
+                     "prereqs":  "024",
+                     "slices":  "S95",
+                     "verify":  "T060 quickstart 1-10",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "024"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  28,
+                     "seq":  "026",
+                     "session":  "P7-US6-TEST",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T062",
+                                     "T063"
+                                 ],
+                     "openTaskIds":  [
+                                         "T062",
+                                         "T063"
+                                     ],
+                     "prereqs":  "024",
+                     "slices":  "S60-S61",
+                     "verify":  ".\\gradlew testClasses",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "024"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  29,
+                     "seq":  "027",
+                     "session":  "P7-US6-IMPL",
+                     "track":  "IMPL",
+                     "taskIds":  [
+                                     "T064",
+                                     "T065",
+                                     "T066",
+                                     "T067"
+                                 ],
+                     "openTaskIds":  [
+                                         "T064",
+                                         "T065",
+                                         "T066",
+                                         "T067"
+                                     ],
+                     "prereqs":  "026",
+                     "slices":  "S62-S63",
+                     "verify":  "Cancel flow",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "026"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  30,
+                     "seq":  "028",
+                     "session":  "P7-US6-VERIFY",
+                     "track":  "VERIFY",
+                     "taskIds":  [
+                                     "T068"
+                                 ],
+                     "openTaskIds":  [
+                                         "T068"
+                                     ],
+                     "prereqs":  "027",
+                     "slices":  "â€”",
+                     "verify":  ".\\gradlew test --tests \u0027*Cancel*\u0027",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "027"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  31,
+                     "seq":  "029",
+                     "session":  "P8-US7-TEST",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T069",
+                                     "T070"
+                                 ],
+                     "openTaskIds":  [
+                                         "T069",
+                                         "T070"
+                                     ],
+                     "prereqs":  "028",
+                     "slices":  "S70-S71",
+                     "verify":  ".\\gradlew testClasses",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "028"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  32,
+                     "seq":  "030",
+                     "session":  "P8-US7-IMPL",
+                     "track":  "IMPL",
+                     "taskIds":  [
+                                     "T071",
+                                     "T072",
+                                     "T073",
+                                     "T074"
+                                 ],
+                     "openTaskIds":  [
+                                         "T071",
+                                         "T072",
+                                         "T073",
+                                         "T074"
+                                     ],
+                     "prereqs":  "029",
+                     "slices":  "S71-S72",
+                     "verify":  "Reschedule",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "029"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  33,
+                     "seq":  "031",
+                     "session":  "P8-US7-VERIFY",
+                     "track":  "VERIFY",
+                     "taskIds":  [
+                                     "T075"
+                                 ],
+                     "openTaskIds":  [
+                                         "T075"
+                                     ],
+                     "prereqs":  "030",
+                     "slices":  "â€”",
+                     "verify":  ".\\gradlew test --tests \u0027*Reschedule*\u0027",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "030"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  34,
+                     "seq":  "032",
+                     "session":  "P9-TEST",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T079",
+                                     "T081"
+                                 ],
+                     "openTaskIds":  [
+                                         "T079",
+                                         "T081"
+                                     ],
+                     "prereqs":  "015",
+                     "slices":  "S93,S95",
+                     "verify":  "Lock / observability ITs",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "015"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  35,
+                     "seq":  "033",
+                     "session":  "P9-IMPL-INFRA",
+                     "track":  "INFRA",
+                     "taskIds":  [
+                                     "T080",
+                                     "T082",
+                                     "T083",
+                                     "T084"
+                                 ],
+                     "openTaskIds":  [
+                                         "T080",
+                                         "T082",
+                                         "T083",
+                                         "T084"
+                                     ],
+                     "prereqs":  "024,032",
+                     "slices":  "S94,S96",
+                     "verify":  "Compose + CI",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "024",
+                                       "032"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  36,
+                     "seq":  "034",
+                     "session":  "P9-DOC",
+                     "track":  "DOC",
+                     "taskIds":  [
+                                     "T085"
+                                 ],
+                     "openTaskIds":  [
+                                         "T085"
+                                     ],
+                     "prereqs":  "",
+                     "slices":  "â€”",
+                     "verify":  "Regen boards",
+                     "keyloop":  false,
+                     "note":  "Run after task edits",
+                     "status":  "ready",
+                     "blockedBy":  [
+
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  37,
+                     "seq":  "035",
+                     "session":  "P10-DISC-1",
+                     "track":  "TESTâ†’IMPL",
+                     "taskIds":  [
+                                     "T111",
+                                     "T087"
+                                 ],
+                     "openTaskIds":  [
+                                         "T111",
+                                         "T087"
+                                     ],
+                     "prereqs":  "018",
+                     "slices":  "S50",
+                     "verify":  "GET dealership",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "018"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  38,
+                     "seq":  "036",
+                     "session":  "P10-DISC-2",
+                     "track":  "TESTâ†’IMPL",
+                     "taskIds":  [
+                                     "T088",
+                                     "T106"
+                                 ],
+                     "openTaskIds":  [
+                                         "T088",
+                                         "T106"
+                                     ],
+                     "prereqs":  "035",
+                     "slices":  "S51",
+                     "verify":  "GET service-types",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "035"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  39,
+                     "seq":  "037",
+                     "session":  "P10-DISC-3",
+                     "track":  "TESTâ†’IMPL",
+                     "taskIds":  [
+                                     "T089",
+                                     "T107"
+                                 ],
+                     "openTaskIds":  [
+                                         "T089",
+                                         "T107"
+                                     ],
+                     "prereqs":  "035",
+                     "slices":  "S52",
+                     "verify":  "GET appointments list",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "035"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  40,
+                     "seq":  "038",
+                     "session":  "P11-P4-TEST",
+                     "track":  "TEST",
+                     "taskIds":  [
+                                     "T090",
+                                     "T091",
+                                     "T092",
+                                     "T093",
+                                     "T094"
+                                 ],
+                     "openTaskIds":  [
+                                         "T090",
+                                         "T091",
+                                         "T092",
+                                         "T093",
+                                         "T094"
+                                     ],
+                     "prereqs":  "028",
+                     "slices":  "S97",
+                     "verify":  "P4 cancel tests",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "028"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  41,
+                     "seq":  "039",
+                     "session":  "P11-P4-IMPL",
+                     "track":  "IMPL",
+                     "taskIds":  [
+                                     "T108"
+                                 ],
+                     "openTaskIds":  [
+                                         "T108"
+                                     ],
+                     "prereqs":  "038",
+                     "slices":  "S97",
+                     "verify":  "Cancel idempotency",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "038"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  42,
+                     "seq":  "040",
+                     "session":  "P12-OAUTH",
+                     "track":  "TESTâ†’IMPL",
+                     "taskIds":  [
+                                     "T095",
+                                     "T109"
+                                 ],
+                     "openTaskIds":  [
+                                         "T095",
+                                         "T109"
+                                     ],
+                     "prereqs":  "024",
+                     "slices":  "S100",
+                     "verify":  "OAuth optional",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "024"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  43,
+                     "seq":  "041",
+                     "session":  "P12-ADMIN",
+                     "track":  "TESTâ†’IMPL",
+                     "taskIds":  [
+                                     "T096",
+                                     "T110"
+                                 ],
+                     "openTaskIds":  [
+                                         "T096",
+                                         "T110"
+                                     ],
+                     "prereqs":  "024",
+                     "slices":  "S101",
+                     "verify":  "Admin optional",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "024"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  44,
+                     "seq":  "042",
+                     "session":  "P13-SHOP",
+                     "track":  "MIXED",
+                     "taskIds":  [
+                                     "T099",
+                                     "T100",
+                                     "T101",
+                                     "T105",
+                                     "T102",
+                                     "T103",
+                                     "T104"
+                                 ],
+                     "openTaskIds":  [
+                                         "T099",
+                                         "T100",
+                                         "T101",
+                                         "T105",
+                                         "T102",
+                                         "T103",
+                                         "T104"
+                                     ],
+                     "prereqs":  "018",
+                     "slices":  "S80-S83",
+                     "verify":  "quickstart 11",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "018"
+                                   ],
+                     "progress":  0
+                 },
+                 {
+                     "order":  45,
+                     "seq":  "043",
+                     "session":  "P6-DOC-OPT",
+                     "track":  "DOC",
+                     "taskIds":  [
+                                     "T057"
+                                 ],
+                     "openTaskIds":  [
+                                         "T057"
+                                     ],
+                     "prereqs":  "024",
+                     "slices":  "â€”",
+                     "verify":  "video outline",
+                     "keyloop":  false,
+                     "note":  null,
+                     "status":  "blocked",
+                     "blockedBy":  [
+                                       "024"
+                                   ],
+                     "progress":  0
+                 }
+             ],
+    "tasksDone":  8,
+    "keyloopDone":  3,
+    "generated":  "2026-11-30T16:07:58Z",
+    "keyloopTotal":  25,
+    "next":  {
+                 "order":  5,
+                 "seq":  "003",
+                 "session":  "P1-INFRA-B",
+                 "track":  "INFRA",
+                 "taskIds":  [
+                                 "T005",
+                                 "T006",
+                                 "T007",
+                                 "T008",
+                                 "T118"
+                             ],
+                 "openTaskIds":  [
+                                     "T005",
+                                     "T006",
+                                     "T007",
+                                     "T008",
+                                     "T118"
+                                 ],
+                 "prereqs":  "002",
+                 "slices":  "S01",
+                 "verify":  ".\\gradlew testClasses",
+                 "keyloop":  true,
+                 "note":  null,
+                 "status":  "ready",
+                 "blockedBy":  [
+
+                               ],
+                 "progress":  0
+             }
+}

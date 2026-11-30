@@ -358,4 +358,4 @@ T086 → P1 → P2 (IMPL→TEST) → P3 TEST (incl. T077,T078,T113) → P3 IMPL 
 _Appended by `/speckit-converge` (2026-11-30; context: post-SEQ-001 / **T086**)._
 
 - [x] T119 [INFRA] Set `scheduling.turnover-minutes: 0` in `src/main/resources/application.yml` for Keyloop baseline; reserve **15** for Phase 13 / `quickstart` 11 profile only per **FR-025** (partial)
-- [ ] T120 [DOC] Update [implementation-sequence.md](./implementation-sequence.md) SEQ-001 to list [idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md) with **T086** (missing)
+- [x] T120 [DOC] Update [implementation-sequence.md](./implementation-sequence.md) SEQ-001 to list [idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md) with **T086** (missing)
