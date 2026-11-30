@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Task board — 001 Unified Service Scheduler</title>
+  <title>Task board â€” 001 Unified Service Scheduler</title>
   <style>
     :root {
       --bg: #0f1419;
@@ -176,8 +176,8 @@
   <header>
     <h1>Implementation task board</h1>
     <p class="meta">
-      Feature <strong>001-unified-service-scheduler</strong> —
-      source <a href="tasks.md">tasks.md</a> (65 tasks).
+      Feature <strong>001-unified-service-scheduler</strong> &mdash;
+      source <a href="tasks.md">tasks.md</a> (<strong>T001&ndash;T098</strong>; regen via <code>T085</code> / <code>_gen_board.ps1</code>).
       Status saved in this browser (<code>localStorage</code>).
     </p>
   </header>
@@ -193,10 +193,13 @@
     <label>Filter phase <select id="filterPhase"><option value="">All</option></select></label>
     <label>Filter story <select id="filterStory">
       <option value="">All</option>
-      <option value="US1">US1</option>
+                                                            <option value="US1">US1</option>
       <option value="US2">US2</option>
       <option value="US3">US3</option>
-      <option value="_none">No story</option>
+      <option value="US6">US6</option>
+      <option value="US7">US7</option>
+      <option value="US4">US4</option>
+      <option value="US5">US5</option>
     </select></label>
     <label>Status <select id="filterStatus">
       <option value="">All</option>
@@ -218,86 +221,909 @@
 
   <script id="task-data" type="application/json">
 {
-  "phases": [
-    { "id": "p1", "title": "Phase 1: Setup", "taskFrom": "T001", "taskTo": "T008" },
-    { "id": "p2", "title": "Phase 2: Foundational", "taskFrom": "T009", "taskTo": "T028" },
-    { "id": "p3", "title": "Phase 3: US1 — Booking (MVP)", "taskFrom": "T029", "taskTo": "T043" },
-    { "id": "p4", "title": "Phase 4: US2 — Availability", "taskFrom": "T044", "taskTo": "T052" },
-    { "id": "p5", "title": "Phase 5: US3 — Deliverables", "taskFrom": "T053", "taskTo": "T060" },
-    { "id": "p6", "title": "Phase 6: Polish", "taskFrom": "T061", "taskTo": "T065" }
-  ],
-  "tasks": [
-    { "id": "T001", "phase": "p1", "p": false, "story": null, "text": "Create Gradle wrapper and settings.gradle.kts at repository root" },
-    { "id": "T002", "phase": "p1", "p": false, "story": null, "text": "Create build.gradle.kts (Java 21, Spring Boot 3.5.x, JPA, Flyway, PG, Actuator, Micrometer, springdoc, Testcontainers, Security OAuth2 RS)" },
-    { "id": "T003", "phase": "p1", "p": false, "story": null, "text": "Create AppointmentSchedulerApplication.java" },
-    { "id": "T004", "phase": "p1", "p": false, "story": null, "text": "Create application.yml and application-test.yml (open-in-view=false, Flyway, lock timeout)" },
-    { "id": "T005", "phase": "p1", "p": true, "story": null, "text": "Create docker-compose.yml (PostgreSQL 16; optional Keycloak profile)" },
-    { "id": "T006", "phase": "p1", "p": true, "story": null, "text": "Update .gitignore for Gradle/build, IDE (no .env committed)" },
-    { "id": "T007", "phase": "p1", "p": true, "story": null, "text": "OpenApiConfig.java for /api/v1 springdoc" },
-    { "id": "T008", "phase": "p1", "p": true, "story": null, "text": "AbstractIntegrationTest.java with Testcontainers PostgreSQL" },
-    { "id": "T009", "phase": "p2", "p": false, "story": null, "text": "Flyway V1__schema.sql per data-model (tables, partial indexes)" },
-    { "id": "T010", "phase": "p2", "p": false, "story": null, "text": "booking_idempotency table in V1" },
-    { "id": "T011", "phase": "p2", "p": false, "story": null, "text": "appointment CHECK constraints in V1" },
-    { "id": "T012", "phase": "p2", "p": false, "story": null, "text": "service_type.duration_minutes CHECK in V1" },
-    { "id": "T013", "phase": "p2", "p": false, "story": null, "text": "V2__demo_seed.sql fixed demo UUIDs" },
-    { "id": "T014", "phase": "p2", "p": false, "story": null, "text": "DemoIds.java test constants" },
-    { "id": "T015", "phase": "p2", "p": true, "story": null, "text": "DealershipEntity JPA" },
-    { "id": "T016", "phase": "p2", "p": true, "story": null, "text": "CustomerEntity, VehicleEntity JPA" },
-    { "id": "T017", "phase": "p2", "p": true, "story": null, "text": "Skill, ServiceType, junction entities JPA" },
-    { "id": "T018", "phase": "p2", "p": true, "story": null, "text": "TechnicianEntity, ServiceBayEntity JPA" },
-    { "id": "T019", "phase": "p2", "p": true, "story": null, "text": "AppointmentEntity JPA" },
-    { "id": "T020", "phase": "p2", "p": true, "story": null, "text": "BookingIdempotencyEntity JPA" },
-    { "id": "T021", "phase": "p2", "p": false, "story": null, "text": "Spring Data repositories (eligibility, overlap)" },
-    { "id": "T022", "phase": "p2", "p": false, "story": null, "text": "IntervalOverlap.java domain" },
-    { "id": "T023", "phase": "p2", "p": true, "story": null, "text": "EligibilityRules.java domain" },
-    { "id": "T024", "phase": "p2", "p": false, "story": null, "text": "ProblemDetailFactory + stable codes" },
-    { "id": "T025", "phase": "p2", "p": false, "story": null, "text": "SecurityConfig (optional JWT, 401, mockJwt)" },
-    { "id": "T026", "phase": "p2", "p": true, "story": null, "text": "IntervalOverlapTest unit" },
-    { "id": "T027", "phase": "p2", "p": true, "story": null, "text": "EligibilityRulesTest unit" },
-    { "id": "T028", "phase": "p2", "p": false, "story": null, "text": "FlywayMigrationIT" },
-    { "id": "T029", "phase": "p3", "p": true, "story": "US1", "text": "BookingHappyPathIT" },
-    { "id": "T030", "phase": "p3", "p": true, "story": "US1", "text": "BookingValidationIT" },
-    { "id": "T031", "phase": "p3", "p": true, "story": "US1", "text": "BookingCustomerResolutionIT" },
-    { "id": "T032", "phase": "p3", "p": true, "story": "US1", "text": "ConcurrentBookingIT (SC-006)" },
-    { "id": "T033", "phase": "p3", "p": true, "story": "US1", "text": "BookingIdempotencyIT" },
-    { "id": "T034", "phase": "p3", "p": true, "story": "US1", "text": "AutoAssignTieBreakTest unit" },
-    { "id": "T035", "phase": "p3", "p": false, "story": "US1", "text": "CustomerResolver.java" },
-    { "id": "T036", "phase": "p3", "p": false, "story": "US1", "text": "ResourcePairResolver.java" },
-    { "id": "T037", "phase": "p3", "p": false, "story": "US1", "text": "BookAppointmentService.java (booking TX steps 1–9)" },
-    { "id": "T038", "phase": "p3", "p": false, "story": "US1", "text": "Pessimistic lock + overlap SQL in repositories" },
-    { "id": "T039", "phase": "p3", "p": false, "story": "US1", "text": "IdempotencyService.java" },
-    { "id": "T040", "phase": "p3", "p": true, "story": "US1", "text": "REST DTOs per openapi.yaml" },
-    { "id": "T041", "phase": "p3", "p": false, "story": "US1", "text": "AppointmentController POST + Idempotency-Key" },
-    { "id": "T042", "phase": "p3", "p": false, "story": "US1", "text": "Micrometer booking.conflicts counter" },
-    { "id": "T043", "phase": "p3", "p": false, "story": "US1", "text": "US1 booking tests green" },
-    { "id": "T044", "phase": "p4", "p": true, "story": "US2", "text": "AvailabilityRangeIT" },
-    { "id": "T045", "phase": "p4", "p": true, "story": "US2", "text": "AvailabilityCheckIT" },
-    { "id": "T046", "phase": "p4", "p": true, "story": "US2", "text": "AvailabilityRangeLimitIT (31-day)" },
-    { "id": "T047", "phase": "p4", "p": true, "story": "US2", "text": "AvailabilityStaleCheckIT" },
-    { "id": "T048", "phase": "p4", "p": false, "story": "US2", "text": "SlotGrid.java UTC stepping" },
-    { "id": "T049", "phase": "p4", "p": false, "story": "US2", "text": "FindAvailabilityService.java" },
-    { "id": "T050", "phase": "p4", "p": false, "story": "US2", "text": "AvailabilityController" },
-    { "id": "T051", "phase": "p4", "p": false, "story": "US2", "text": "SDD performance subsection (correctness-first)" },
-    { "id": "T052", "phase": "p4", "p": false, "story": "US2", "text": "US2 availability tests green" },
-    { "id": "T053", "phase": "p5", "p": true, "story": "US3", "text": "README.md build/run/test + Demo UUID table" },
-    { "id": "T054", "phase": "p5", "p": true, "story": "US3", "text": "README AI Collaboration Narrative" },
-    { "id": "T055", "phase": "p5", "p": false, "story": "US3", "text": "docs/system-design.md full SDD" },
-    { "id": "T056", "phase": "p5", "p": true, "story": "US3", "text": "OpenAPI springdoc sync with contracts/openapi.yaml" },
-    { "id": "T057", "phase": "p5", "p": true, "story": "US3", "text": "README cURL examples + quickstart refs" },
-    { "id": "T058", "phase": "p5", "p": false, "story": "US3", "text": "Actuator health/readiness only public" },
-    { "id": "T059", "phase": "p5", "p": false, "story": "US3", "text": "Full ./gradlew test SC-004 rehearsal" },
-    { "id": "T060", "phase": "p5", "p": false, "story": "US3", "text": "Optional docs/video-outline.md" },
-    { "id": "T061", "phase": "p6", "p": true, "story": null, "text": "logback-spring.xml structured JSON" },
-    { "id": "T062", "phase": "p6", "p": true, "story": null, "text": "OpenAPI contract alignment" },
-    { "id": "T063", "phase": "p6", "p": false, "story": null, "text": "Manual quickstart scenarios 1–7 validation" },
-    { "id": "T064", "phase": "p6", "p": true, "story": null, "text": "SDD appendix deferred features" },
-    { "id": "T065", "phase": "p6", "p": true, "story": null, "text": "Optional Keycloak realm + README JWT path" }
-  ]
+    "tasks":  [
+                  {
+                      "id":  "T086",
+                      "phase":  "p0",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "Checklists [api-booking.md](./checklists/api-booking.md) + [persistence.md](./checklists/persistence.md) â€” **before T023**"
+                  },
+                  {
+                      "id":  "T115",
+                      "phase":  "p0",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "Spot-check [security-auth.md](./checklists/security-auth.md) + [deliverables.md](./checklists/deliverables.md) â€” **before T056**"
+                  },
+                  {
+                      "id":  "T001",
+                      "phase":  "p1",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "Gradle wrapper + `settings.gradle.kts`"
+                  },
+                  {
+                      "id":  "T002",
+                      "phase":  "p1",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`build.gradle.kts` (Java 21, Spring Boot 3.5.x, JPA, Flyway, PG, Actuator, Micrometer, springdoc, Testcontainers, JUnit 5, REST Assured, OAuth2 RS)"
+                  },
+                  {
+                      "id":  "T003",
+                      "phase":  "p1",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`AppointmentSchedulerApplication.java`"
+                  },
+                  {
+                      "id":  "T004",
+                      "phase":  "p1",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`application.yml` + `application-test.yml`"
+                  },
+                  {
+                      "id":  "T005",
+                      "phase":  "p1",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`docker-compose.yml` (Postgres 16; optional Keycloak profile)"
+                  },
+                  {
+                      "id":  "T006",
+                      "phase":  "p1",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`.gitignore` (no `.env` committed)"
+                  },
+                  {
+                      "id":  "T007",
+                      "phase":  "p1",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`OpenApiConfig.java` for `/api/v1`"
+                  },
+                  {
+                      "id":  "T008",
+                      "phase":  "p1",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`AbstractIntegrationTest.java` + Testcontainers PostgreSQL"
+                  },
+                  {
+                      "id":  "T009",
+                      "phase":  "p2",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "Flyway `V1__schema.sql` per [data-model.md](./data-model.md) â€” include `appointment.status` `CONFIRMED`|`CANCELLED` (satisfies **T067** when verified)"
+                  },
+                  {
+                      "id":  "T010",
+                      "phase":  "p2",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`V2__demo_seed.sql` fixed demo UUIDs"
+                  },
+                  {
+                      "id":  "T011",
+                      "phase":  "p2",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`DemoIds.java` test constants"
+                  },
+                  {
+                      "id":  "T012",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`DealershipEntity` â€¦"
+                  },
+                  {
+                      "id":  "T013",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`CustomerEntity`, `VehicleEntity`"
+                  },
+                  {
+                      "id":  "T014",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "Skill / service_type junction entities"
+                  },
+                  {
+                      "id":  "T015",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`TechnicianEntity`, `ServiceBayEntity`"
+                  },
+                  {
+                      "id":  "T016",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`AppointmentEntity`, `BookingIdempotencyEntity`"
+                  },
+                  {
+                      "id":  "T017",
+                      "phase":  "p2",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "Spring Data repositories (eligibility, overlap, locks)"
+                  },
+                  {
+                      "id":  "T018",
+                      "phase":  "p2",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`IntervalOverlap.java` ([start, end))"
+                  },
+                  {
+                      "id":  "T019",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`EligibilityRules.java`"
+                  },
+                  {
+                      "id":  "T020",
+                      "phase":  "p2",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`SchedulingPolicy.java` (FR-010a)"
+                  },
+                  {
+                      "id":  "T021",
+                      "phase":  "p2",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`SchedulingExceptionHandler` + `ProblemDetailFactory`"
+                  },
+                  {
+                      "id":  "T022",
+                      "phase":  "p2",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`SecurityConfig` (optional JWT, 401, mockJwt)"
+                  },
+                  {
+                      "id":  "T023",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`IntervalOverlapTest`"
+                  },
+                  {
+                      "id":  "T024",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`SchedulingPolicyTest` â€” include **SK-02**: qualified tech + skill-gated `serviceTypeId`; tech missing one skill â†’ no pair"
+                  },
+                  {
+                      "id":  "T112",
+                      "phase":  "p2",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`EligibilityRulesTest` â€” **SK-01**: `hasAllSkills` / technicianâ€“service_type skill matrix (no Spring)"
+                  },
+                  {
+                      "id":  "T025",
+                      "phase":  "p2",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "`FlywayMigrationIT` â€” **SK-08**: seed has â‰¥2 techs, skill-gated service type, `service_type_skill` + `technician_skill` rows"
+                  },
+                  {
+                      "id":  "T026",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`BookingHappyPathIT` â€” include **SK-04**: book skill-gated `serviceTypeId` with qualified tech (diesel demo)"
+                  },
+                  {
+                      "id":  "T027",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`BookingValidationIT` â€” together-or-neither; refs (**SK-07** partial; full dealer/bay in T078)"
+                  },
+                  {
+                      "id":  "T113",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`BookingSkillRejectionIT` â€” **SK-03** US1 #8: skill-gated type, no qualified tech â†’ reject"
+                  },
+                  {
+                      "id":  "T028",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`BookingCustomerResolutionIT`"
+                  },
+                  {
+                      "id":  "T029",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`ConcurrentBookingIT` (SC-006)"
+                  },
+                  {
+                      "id":  "T030",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`BookingIdempotencyIT`"
+                  },
+                  {
+                      "id":  "T031",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`BookingIdempotencyConcurrentIT`"
+                  },
+                  {
+                      "id":  "T032",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`AutoAssignTieBreakTest`"
+                  },
+                  {
+                      "id":  "T077",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`BookingAdjacentSlotsIT` â€” adjacent intervals on same tech/bay (spec edge)"
+                  },
+                  {
+                      "id":  "T078",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "Extend `BookingValidationIT` â€” **SK-07** wrong dealership (US1 #4), bay unsupported (US1 #9)"
+                  },
+                  {
+                      "id":  "T033",
+                      "phase":  "p3",
+                      "p":  false,
+                      "story":  "US1",
+                      "text":  "`CustomerResolver` (FR-006a)"
+                  },
+                  {
+                      "id":  "T034",
+                      "phase":  "p3",
+                      "p":  false,
+                      "story":  "US1",
+                      "text":  "`ResourcePairResolver`"
+                  },
+                  {
+                      "id":  "T035",
+                      "phase":  "p3",
+                      "p":  false,
+                      "story":  "US1",
+                      "text":  "`BookAppointmentService` (plan TX steps)"
+                  },
+                  {
+                      "id":  "T036",
+                      "phase":  "p3",
+                      "p":  false,
+                      "story":  "US1",
+                      "text":  "Pessimistic lock + overlap SQL in repositories"
+                  },
+                  {
+                      "id":  "T037",
+                      "phase":  "p3",
+                      "p":  false,
+                      "story":  "US1",
+                      "text":  "`IdempotencyService`"
+                  },
+                  {
+                      "id":  "T038",
+                      "phase":  "p3",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "REST DTOs per openapi"
+                  },
+                  {
+                      "id":  "T039",
+                      "phase":  "p3",
+                      "p":  false,
+                      "story":  "US1",
+                      "text":  "`AppointmentController` POST + `Idempotency-Key`"
+                  },
+                  {
+                      "id":  "T040",
+                      "phase":  "p3",
+                      "p":  false,
+                      "story":  "US1",
+                      "text":  "Micrometer `booking.conflicts`"
+                  },
+                  {
+                      "id":  "T041",
+                      "phase":  "p3",
+                      "p":  false,
+                      "story":  "US1",
+                      "text":  "`./gradlew test --tests \u0027*booking*\u0027` green â€” quickstart 2, 4, 5, 7"
+                  },
+                  {
+                      "id":  "T042",
+                      "phase":  "p4",
+                      "p":  true,
+                      "story":  "US2",
+                      "text":  "`AvailabilityRangeIT` â€” **SK-06**: include skill-gated `serviceTypeId` in at least one case"
+                  },
+                  {
+                      "id":  "T043",
+                      "phase":  "p4",
+                      "p":  true,
+                      "story":  "US2",
+                      "text":  "`AvailabilityCheckIT` â€” **SK-06**: `bookable: false` when no tech has all skills"
+                  },
+                  {
+                      "id":  "T114",
+                      "phase":  "p4",
+                      "p":  true,
+                      "story":  "US2",
+                      "text":  "`AvailabilitySkillGatedIT` â€” **SK-05**: slots empty/false when only unqualified techs exist"
+                  },
+                  {
+                      "id":  "T044",
+                      "phase":  "p4",
+                      "p":  true,
+                      "story":  "US2",
+                      "text":  "`AvailabilityRangeLimitIT`"
+                  },
+                  {
+                      "id":  "T045",
+                      "phase":  "p4",
+                      "p":  true,
+                      "story":  "US2",
+                      "text":  "`AvailabilityStaleCheckIT`"
+                  },
+                  {
+                      "id":  "T046",
+                      "phase":  "p4",
+                      "p":  false,
+                      "story":  "US2",
+                      "text":  "`SlotGrid.java`"
+                  },
+                  {
+                      "id":  "T047",
+                      "phase":  "p4",
+                      "p":  false,
+                      "story":  "US2",
+                      "text":  "`FindAvailabilityService` (uses `SchedulingPolicy` only)"
+                  },
+                  {
+                      "id":  "T048",
+                      "phase":  "p4",
+                      "p":  false,
+                      "story":  "US2",
+                      "text":  "`AvailabilityController`"
+                  },
+                  {
+                      "id":  "T049",
+                      "phase":  "p4",
+                      "p":  false,
+                      "story":  "US2",
+                      "text":  "`./gradlew test --tests \u0027*availability*\u0027` â€” quickstart 1, 3, 6"
+                  },
+                  {
+                      "id":  "T050",
+                      "phase":  "p5",
+                      "p":  true,
+                      "story":  "US3",
+                      "text":  "Root `README.md` (build/run/test, Demo UUIDs)"
+                  },
+                  {
+                      "id":  "T051",
+                      "phase":  "p5",
+                      "p":  true,
+                      "story":  "US3",
+                      "text":  "AI Collaboration Narrative"
+                  },
+                  {
+                      "id":  "T052",
+                      "phase":  "p5",
+                      "p":  false,
+                      "story":  "US3",
+                      "text":  "Finalize `docs/system-design.md` â€” link [gateway-rate-limit.md](../../docs/gateway-rate-limit.md) (**T098**)"
+                  },
+                  {
+                      "id":  "T053",
+                      "phase":  "p5",
+                      "p":  false,
+                      "story":  "US3",
+                      "text":  "springdoc â†” committed openapi"
+                  },
+                  {
+                      "id":  "T054",
+                      "phase":  "p5",
+                      "p":  true,
+                      "story":  "US3",
+                      "text":  "README cURL + quickstart"
+                  },
+                  {
+                      "id":  "T055",
+                      "phase":  "p5",
+                      "p":  false,
+                      "story":  "US3",
+                      "text":  "Actuator health/readiness only public"
+                  },
+                  {
+                      "id":  "T076",
+                      "phase":  "p5",
+                      "p":  true,
+                      "story":  "US3",
+                      "text":  "`ProblemDetailsIT` (SC-005) â€” after **T021** / **T039** IMPL; **before T056**"
+                  },
+                  {
+                      "id":  "T056",
+                      "phase":  "p5",
+                      "p":  false,
+                      "story":  "US3",
+                      "text":  "Full `./gradlew test` (SC-004) â€” requires **T115**"
+                  },
+                  {
+                      "id":  "T057",
+                      "phase":  "p5",
+                      "p":  false,
+                      "story":  "US3",
+                      "text":  "Optional `docs/video-outline.md`"
+                  },
+                  {
+                      "id":  "T058",
+                      "phase":  "p6",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`logback-spring.xml` JSON"
+                  },
+                  {
+                      "id":  "T059",
+                      "phase":  "p6",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "OpenAPI contract alignment"
+                  },
+                  {
+                      "id":  "T060",
+                      "phase":  "p6",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "Manual quickstart **1â€“11**"
+                  },
+                  {
+                      "id":  "T061",
+                      "phase":  "p6",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "Optional Keycloak realm + README JWT path"
+                  },
+                  {
+                      "id":  "T062",
+                      "phase":  "p7",
+                      "p":  true,
+                      "story":  "US6",
+                      "text":  "`CancelAppointmentIT` (book â†’ GET â†’ cancel â†’ slot released)"
+                  },
+                  {
+                      "id":  "T063",
+                      "phase":  "p7",
+                      "p":  true,
+                      "story":  "US6",
+                      "text":  "`CancelAppointmentRulesIT`"
+                  },
+                  {
+                      "id":  "T064",
+                      "phase":  "p7",
+                      "p":  false,
+                      "story":  "US6",
+                      "text":  "`CancelAppointmentService`"
+                  },
+                  {
+                      "id":  "T065",
+                      "phase":  "p7",
+                      "p":  false,
+                      "story":  "US6",
+                      "text":  "`GET /appointments/{id}`"
+                  },
+                  {
+                      "id":  "T066",
+                      "phase":  "p7",
+                      "p":  false,
+                      "story":  "US6",
+                      "text":  "`POST â€¦/cancel`"
+                  },
+                  {
+                      "id":  "T067",
+                      "phase":  "p7",
+                      "p":  false,
+                      "story":  "US6",
+                      "text":  "Confirm `CANCELLED` in **T009** schema/entity â€” no migration if already in V1"
+                  },
+                  {
+                      "id":  "T068",
+                      "phase":  "p7",
+                      "p":  false,
+                      "story":  "US6",
+                      "text":  "`./gradlew test --tests \u0027*Cancel*\u0027` â€” quickstart 8"
+                  },
+                  {
+                      "id":  "T069",
+                      "phase":  "p8",
+                      "p":  true,
+                      "story":  "US7",
+                      "text":  "`RescheduleAppointmentIT`"
+                  },
+                  {
+                      "id":  "T070",
+                      "phase":  "p8",
+                      "p":  true,
+                      "story":  "US7",
+                      "text":  "`RescheduleConflictIT` (SC-008)"
+                  },
+                  {
+                      "id":  "T071",
+                      "phase":  "p8",
+                      "p":  false,
+                      "story":  "US7",
+                      "text":  "`RescheduleAppointmentService` (exclude self from overlap)"
+                  },
+                  {
+                      "id":  "T072",
+                      "phase":  "p8",
+                      "p":  false,
+                      "story":  "US7",
+                      "text":  "`POST â€¦/reschedule` + DTO"
+                  },
+                  {
+                      "id":  "T073",
+                      "phase":  "p8",
+                      "p":  true,
+                      "story":  "US7",
+                      "text":  "OpenAPI sync for cancel/reschedule/GET"
+                  },
+                  {
+                      "id":  "T074",
+                      "phase":  "p8",
+                      "p":  false,
+                      "story":  "US7",
+                      "text":  "README cURL cancel/reschedule (if not T054)"
+                  },
+                  {
+                      "id":  "T075",
+                      "phase":  "p8",
+                      "p":  false,
+                      "story":  "US7",
+                      "text":  "`./gradlew test --tests \u0027*Reschedule*\u0027` â€” quickstart 9"
+                  },
+                  {
+                      "id":  "T079",
+                      "phase":  "p9",
+                      "p":  true,
+                      "story":  "US1",
+                      "text":  "`LockTimeoutIT`"
+                  },
+                  {
+                      "id":  "T081",
+                      "phase":  "p9",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`ObservabilitySmokeIT`"
+                  },
+                  {
+                      "id":  "T080",
+                      "phase":  "p9",
+                      "p":  false,
+                      "story":  "US1",
+                      "text":  "`IdempotencyPurgeJob` â€” after **T030/T037**"
+                  },
+                  {
+                      "id":  "T082",
+                      "phase":  "p9",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "Compose `app` service + Dockerfile"
+                  },
+                  {
+                      "id":  "T083",
+                      "phase":  "p9",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`.github/workflows/ci.yml`"
+                  },
+                  {
+                      "id":  "T084",
+                      "phase":  "p9",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "CI OpenAPI contract check"
+                  },
+                  {
+                      "id":  "T085",
+                      "phase":  "p9",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "Regenerate `tasks-board.html`"
+                  },
+                  {
+                      "id":  "T111",
+                      "phase":  "p10",
+                      "p":  true,
+                      "story":  "US2",
+                      "text":  "`DealershipGetIT` (FR-021)"
+                  },
+                  {
+                      "id":  "T088",
+                      "phase":  "p10",
+                      "p":  true,
+                      "story":  "US2",
+                      "text":  "`DealershipServiceTypesIT` (FR-022)"
+                  },
+                  {
+                      "id":  "T089",
+                      "phase":  "p10",
+                      "p":  true,
+                      "story":  "US3",
+                      "text":  "`AppointmentListIT` (FR-023)"
+                  },
+                  {
+                      "id":  "T087",
+                      "phase":  "p10",
+                      "p":  false,
+                      "story":  "US2",
+                      "text":  "`GET /dealerships/{id}` + `DealershipController`"
+                  },
+                  {
+                      "id":  "T106",
+                      "phase":  "p10b",
+                      "p":  false,
+                      "story":  "US2",
+                      "text":  "`GET â€¦/service-types` (after **T088**)"
+                  },
+                  {
+                      "id":  "T107",
+                      "phase":  "p10b",
+                      "p":  false,
+                      "story":  "US3",
+                      "text":  "`GET /appointments` list (after **T089**)"
+                  },
+                  {
+                      "id":  "T090",
+                      "phase":  "p11",
+                      "p":  true,
+                      "story":  "US6",
+                      "text":  "`CancelPolicyIT`"
+                  },
+                  {
+                      "id":  "T091",
+                      "phase":  "p11",
+                      "p":  true,
+                      "story":  "US7",
+                      "text":  "`RescheduleCancelledIT`"
+                  },
+                  {
+                      "id":  "T092",
+                      "phase":  "p11",
+                      "p":  true,
+                      "story":  "US7",
+                      "text":  "`ConcurrentRescheduleIT`"
+                  },
+                  {
+                      "id":  "T093",
+                      "phase":  "p11",
+                      "p":  true,
+                      "story":  "US6",
+                      "text":  "`ConcurrentCancelBookIT`"
+                  },
+                  {
+                      "id":  "T094",
+                      "phase":  "p11",
+                      "p":  true,
+                      "story":  "US6",
+                      "text":  "`CancelIdempotencyIT` (FR-018b)"
+                  },
+                  {
+                      "id":  "T108",
+                      "phase":  "p11b",
+                      "p":  false,
+                      "story":  "US6",
+                      "text":  "Cancel `Idempotency-Key` in `CancelAppointmentService`"
+                  },
+                  {
+                      "id":  "T095",
+                      "phase":  "p12",
+                      "p":  true,
+                      "story":  "US4",
+                      "text":  "`OAuthScopeIT`"
+                  },
+                  {
+                      "id":  "T109",
+                      "phase":  "p12",
+                      "p":  false,
+                      "story":  "US4",
+                      "text":  "OAuth scopes + springdoc PKCE (extends **T061**)"
+                  },
+                  {
+                      "id":  "T096",
+                      "phase":  "p12",
+                      "p":  false,
+                      "story":  "US5",
+                      "text":  "`AdminResourceIT` (happy path + cross-dealership deny)"
+                  },
+                  {
+                      "id":  "T110",
+                      "phase":  "p12",
+                      "p":  false,
+                      "story":  "US5",
+                      "text":  "Admin CRUD stub APIs (document non-gating in SDD)"
+                  },
+                  {
+                      "id":  "T098",
+                      "phase":  "p12",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`docs/gateway-rate-limit.md` â€” committed; link from **T052**"
+                  },
+                  {
+                      "id":  "T099",
+                      "phase":  "p13",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "Flyway `V3__opening_hours.sql` + entity + seed (FR-024)"
+                  },
+                  {
+                      "id":  "T100",
+                      "phase":  "p13",
+                      "p":  true,
+                      "story":  null,
+                      "text":  "`ShopHours.java` domain"
+                  },
+                  {
+                      "id":  "T101",
+                      "phase":  "p13",
+                      "p":  false,
+                      "story":  "US2",
+                      "text":  "`ShopHoursTest` + `SchedulingPolicyHoursTest` â€” **after T100**; no HTTP"
+                  },
+                  {
+                      "id":  "T105",
+                      "phase":  "p13",
+                      "p":  false,
+                      "story":  "US2",
+                      "text":  "`SchedulingPolicy` + shop hours (FR-024) â€” **after T101**"
+                  },
+                  {
+                      "id":  "T102",
+                      "phase":  "p13",
+                      "p":  false,
+                      "story":  "US2",
+                      "text":  "Turnover in `SchedulingPolicy` (FR-025) â€” **after T105**"
+                  },
+                  {
+                      "id":  "T103",
+                      "phase":  "p13",
+                      "p":  true,
+                      "story":  "US2",
+                      "text":  "`OpeningHoursIT` + `TurnoverBufferIT` â€” quickstart **11**; **after T102**"
+                  },
+                  {
+                      "id":  "T104",
+                      "phase":  "p13",
+                      "p":  false,
+                      "story":  "US3",
+                      "text":  "README / positioning / production-hardening links"
+                  }
+              ],
+    "phases":  [
+                   {
+                       "taskFrom":  "T086",
+                       "title":  "Phase 0: SDLC Gates",
+                       "id":  "p0",
+                       "taskTo":  "T115"
+                   },
+                   {
+                       "taskFrom":  "T001",
+                       "title":  "Phase 1: Setup",
+                       "id":  "p1",
+                       "taskTo":  "T008"
+                   },
+                   {
+                       "taskFrom":  "T009",
+                       "title":  "Phase 2: Foundation",
+                       "id":  "p2",
+                       "taskTo":  "T025"
+                   },
+                   {
+                       "taskFrom":  "T026",
+                       "title":  "Phase 3: US1 Book",
+                       "id":  "p3",
+                       "taskTo":  "T041"
+                   },
+                   {
+                       "taskFrom":  "T042",
+                       "title":  "Phase 4: US2 Availability",
+                       "id":  "p4",
+                       "taskTo":  "T049"
+                   },
+                   {
+                       "taskFrom":  "T050",
+                       "title":  "Phase 5: US3 Deliverables",
+                       "id":  "p5",
+                       "taskTo":  "T057"
+                   },
+                   {
+                       "taskFrom":  "T058",
+                       "title":  "Phase 6: Polish",
+                       "id":  "p6",
+                       "taskTo":  "T061"
+                   },
+                   {
+                       "taskFrom":  "T062",
+                       "title":  "Phase 7: US6 Cancel",
+                       "id":  "p7",
+                       "taskTo":  "T068"
+                   },
+                   {
+                       "taskFrom":  "T069",
+                       "title":  "Phase 8: US7 Reschedule",
+                       "id":  "p8",
+                       "taskTo":  "T075"
+                   },
+                   {
+                       "taskFrom":  "T079",
+                       "title":  "Phase 9: Quality",
+                       "id":  "p9",
+                       "taskTo":  "T085"
+                   },
+                   {
+                       "taskFrom":  "T087",
+                       "title":  "Phase 10: Discovery",
+                       "id":  "p10",
+                       "taskTo":  "T089"
+                   },
+                   {
+                       "taskFrom":  "T106",
+                       "title":  "Phase 10: Discovery IMPL",
+                       "id":  "p10b",
+                       "taskTo":  "T107"
+                   },
+                   {
+                       "taskFrom":  "T090",
+                       "title":  "Phase 11: P4 hardening TEST",
+                       "id":  "p11",
+                       "taskTo":  "T094"
+                   },
+                   {
+                       "taskFrom":  "T108",
+                       "title":  "Phase 11: Cancel idempotency IMPL",
+                       "id":  "p11b",
+                       "taskTo":  "T108"
+                   },
+                   {
+                       "taskFrom":  "T095",
+                       "title":  "Phase 12: Backlog",
+                       "id":  "p12",
+                       "taskTo":  "T096"
+                   },
+                   {
+                       "taskFrom":  "T099",
+                       "title":  "Phase 13: Shop realism",
+                       "id":  "p13",
+                       "taskTo":  "T105"
+                   }
+               ]
 }
   </script>
 
   <script>
-    const STORAGE_KEY = 'appointment-scheduler-001-task-status-v1';
+    const STORAGE_KEY = 'appointment-scheduler-001-task-status-v2';
     const data = JSON.parse(document.getElementById('task-data').textContent);
 
     function loadStatus() {

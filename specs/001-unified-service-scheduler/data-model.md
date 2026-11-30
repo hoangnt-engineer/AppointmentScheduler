@@ -9,7 +9,7 @@
 
 1. **Database owns integrity** — `NOT NULL`, `UNIQUE`, `FK`, and `CHECK` constraints express invariants the app must not be alone in enforcing (concurrent writers, bad seed, future bugs). Per assessment scope, **overlap prevention stays in the locked transaction** (FR-009a); PostgreSQL exclusion constraints are **not** used.
 2. **Stable surrogate keys** — **`UUID`** primary keys on all tables; new rows default `gen_random_uuid()`. **Demo seed** uses **fixed UUID constants** (README + `DemoIds`) so cURL, tests, and JWT line up. FR-001a auto-assign tie-break: **`ORDER BY id ASC`** on technician then service_bay (PostgreSQL UUID sort order).
-3. **UTC everywhere** — `TIMESTAMPTZ` for instants; API ISO-8601 with offset; dealership `timezone` stored for future display only (unused in baseline).
+3. **UTC everywhere** — `TIMESTAMPTZ` for instants; API ISO-8601 with offset; **shop hours** evaluated by converting to `dealership.timezone` (FR-024).
 4. **Half-open appointments** — `[start_at, end_at)` with `CHECK (end_at > start_at)`; overlap predicate `start_at < :other_end AND end_at > :other_start`.
 5. **Read patterns** — availability scans by `dealership_id`; overlap checks filter `status = 'CONFIRMED'`. Index and partial-index accordingly.
 
@@ -53,7 +53,20 @@ erDiagram
 |--------|------|-------------|
 | id | UUID | PK |
 | name | TEXT | NOT NULL |
-| timezone | VARCHAR(64) | NOT NULL, default `'UTC'` — IANA id; **not used in baseline logic** |
+| timezone | VARCHAR(64) | NOT NULL, default `'UTC'` — IANA id; used for **FR-024** opening-hour checks |
+
+### dealership_opening_hours
+
+Weekly local open/close windows per dealership (FR-024).
+
+| Column | Type | Constraints |
+|--------|------|-------------|
+| dealership_id | UUID | PK, FK → dealership |
+| day_of_week | SMALLINT | PK, `CHECK (day_of_week BETWEEN 1 AND 7)` — ISO-8601 **Monday=1 … Sunday=7** |
+| opens_at | TIME | NOT NULL — local wall time |
+| closes_at | TIME | NOT NULL — local; `CHECK (closes_at > opens_at)` |
+
+**Rule**: Candidate `[start, end)` is valid only if, in `dealership.timezone`, both instants fall on days with a row and `start`/`end` local times lie within `[opens_at, closes_at)` with `end` allowed up to close (entire job inside hours).
 
 ### customer
 
@@ -165,7 +178,7 @@ Stores `Idempotency-Key` outcomes for `POST /appointments` (grill Q7). Optional 
 | service_bay_id | UUID | NOT NULL, FK → service_bay |
 | start_at | TIMESTAMPTZ | NOT NULL |
 | end_at | TIMESTAMPTZ | NOT NULL |
-| status | VARCHAR(32) | NOT NULL, default `'CONFIRMED'`, `CHECK (status IN ('CONFIRMED'))` |
+| status | VARCHAR(32) | NOT NULL, default `'CONFIRMED'`, `CHECK (status IN ('CONFIRMED', 'CANCELLED'))` |
 | created_at | TIMESTAMPTZ | NOT NULL, default `now()` |
 
 **Interval:** `CHECK (end_at > start_at)`.
@@ -213,6 +226,8 @@ SELECT EXISTS (
 
 Identical pattern for `service_bay_id`.
 
+**FR-025 turnover:** Replace `:e` with `end + turnover` when testing whether a **new** interval can start after an existing CONFIRMED row (same predicate shape, extended bound).
+
 **Note:** B-tree + predicate above is sufficient for assessment data volume. `tstzrange` GiST/exclusion (see high-performance-java-persistence) is **out of scope** per FR-009a.
 
 ## Pessimistic locking (booking)
@@ -232,6 +247,7 @@ Set session/transaction `lock_timeout` (e.g. 5s) per [plan.md](./plan.md).
 |-----------|---------|
 | `V1__schema.sql` | `CREATE EXTENSION IF NOT EXISTS pgcrypto`; tables, constraints, indexes |
 | `V2__demo_seed.sql` | Frozen narrative data; **fixed UUIDs** (see below) |
+| `V3__opening_hours.sql` | `dealership_opening_hours` for demo dealership (e.g. Mon–Fri 08:00–17:00 local) |
 
 Optional: `R__views.sql` only if needed — avoid for baseline.
 
@@ -270,8 +286,10 @@ For implementers ([jpa-persistence.mdc](../../../.cursor/rules/jpa-persistence.m
 
 | Future | Approach |
 |--------|----------|
-| Cancelled / completed status | Widen `CHECK`; partial indexes remain `WHERE status = 'CONFIRMED'` |
-| Turnover buffers | App-layer slot generation only |
+| `COMPLETED`, `CHECKED_IN`, … | Widen `CHECK` when shop-floor lifecycle is added; partial indexes remain `WHERE status = 'CONFIRMED'` |
+| Cancel (US6) | Set `status = 'CANCELLED'`; row retained; overlap queries ignore non-`CONFIRMED` |
+| Reschedule (US7) | Update `start_at`, `end_at`, optional `technician_id` / `service_bay_id` under same TX rules as insert |
+| Turnover buffers | FR-025 extends effective busy interval in `SchedulingPolicy` |
 | Exclusion constraints | Optional hardening; not required by spec |
 
 ## Seed minimum (spec)

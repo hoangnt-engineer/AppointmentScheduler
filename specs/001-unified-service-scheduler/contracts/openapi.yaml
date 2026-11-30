@@ -6,6 +6,48 @@ info:
 servers:
   - url: http://localhost:8080/api/v1
 paths:
+  /dealerships/{dealershipId}:
+    get:
+      summary: Get dealership profile
+      operationId: getDealership
+      parameters:
+        - name: dealershipId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Dealership
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealershipResponse'
+        '404':
+          $ref: '#/components/responses/Problem'
+      security:
+        - bearerAuth: []
+        - {}
+  /dealerships/{dealershipId}/service-types:
+    get:
+      summary: List service types for a dealership
+      operationId: listServiceTypes
+      parameters:
+        - name: dealershipId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Service types
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceTypeListResponse'
+        '404':
+          $ref: '#/components/responses/Problem'
+      security:
+        - bearerAuth: []
+        - {}
   /dealerships/{dealershipId}/availability:
     get:
       summary: List bookable slots for a date range
@@ -69,6 +111,35 @@ paths:
         - bearerAuth: []
         - {}
   /appointments:
+    get:
+      summary: List appointments visible to the caller
+      operationId: listAppointments
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CONFIRMED, CANCELLED]
+        - name: customerId
+          in: query
+          required: false
+          description: Optional; must match vehicle owner when combined with JWT rules (FR-006a)
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Appointments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentListResponse'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+      security:
+        - bearerAuth: []
+        - {}
     post:
       summary: Book an appointment
       operationId: createAppointment
@@ -98,6 +169,100 @@ paths:
         '401':
           $ref: '#/components/responses/Problem'
         '409':
+          $ref: '#/components/responses/Problem'
+      security:
+        - bearerAuth: []
+        - {}
+  /appointments/{appointmentId}:
+    get:
+      summary: Get an appointment by id
+      operationId: getAppointment
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Appointment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+      security:
+        - bearerAuth: []
+        - {}
+  /appointments/{appointmentId}/cancel:
+    post:
+      summary: Cancel a confirmed appointment
+      operationId: cancelAppointment
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional; same replay semantics as booking (FR-018b)
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+      security:
+        - bearerAuth: []
+        - {}
+  /appointments/{appointmentId}/reschedule:
+    post:
+      summary: Reschedule a confirmed appointment
+      operationId: rescheduleAppointment
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleAppointmentRequest'
+      responses:
+        '200':
+          description: Rescheduled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
           $ref: '#/components/responses/Problem'
       security:
         - bearerAuth: []
@@ -157,7 +322,42 @@ components:
         serviceBayId: { type: string, format: uuid }
         startTime: { type: string, format: date-time }
         endTime: { type: string, format: date-time }
-        status: { type: string, example: CONFIRMED }
+        status: { type: string, enum: [CONFIRMED, CANCELLED], example: CONFIRMED }
+    RescheduleAppointmentRequest:
+      type: object
+      required: [startTime]
+      properties:
+        startTime: { type: string, format: date-time }
+        technicianId: { type: string, format: uuid, nullable: true }
+        serviceBayId: { type: string, format: uuid, nullable: true }
+    DealershipResponse:
+      type: object
+      required: [id, name, timeZone]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        timeZone: { type: string, example: Europe/London }
+    ServiceTypeSummary:
+      type: object
+      required: [id, name, durationMinutes]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        durationMinutes: { type: integer, minimum: 1 }
+    ServiceTypeListResponse:
+      type: object
+      required: [serviceTypes]
+      properties:
+        serviceTypes:
+          type: array
+          items: { $ref: '#/components/schemas/ServiceTypeSummary' }
+    AppointmentListResponse:
+      type: object
+      required: [appointments]
+      properties:
+        appointments:
+          type: array
+          items: { $ref: '#/components/schemas/AppointmentResponse' }
     Problem:
       type: object
       properties:

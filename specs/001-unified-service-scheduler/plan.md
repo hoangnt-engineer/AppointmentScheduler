@@ -74,6 +74,14 @@ src/main/java/com/appointmentscheduler/scheduling/
 | `GET …/availability` (range) | Slot list per **Decisions Resolved** + grill grid below |
 | `GET …/availability/check` | Single `startTime` → `bookable` + pair ids |
 | `POST …/appointments` | Book with re-validate + transaction; optional **`Idempotency-Key`** (grill Q7) |
+| `GET …/appointments/{id}` | Read appointment (**P4**, FR-020; ownership) |
+| `POST …/appointments/{id}/cancel` | Cancel **CONFIRMED** → **CANCELLED** (**P4**, US6) |
+| `POST …/appointments/{id}/reschedule` | New interval + same locking as book (**P4**, US7) |
+| `GET …/dealerships/{id}` | Dealership profile (**P3**, FR-021) |
+| `GET …/dealerships/{id}/service-types` | Catalog for booking (**P3**, FR-022) |
+| `GET …/appointments` | Caller-scoped list (**P3**, FR-023) |
+
+**Policies (P4, pinned in spec)**: second cancel → idempotent **200**; cross-customer cancel → **403**; reschedule on **CANCELLED** → **409**; optional cancel **`Idempotency-Key`** (FR-018b).
 
 ## Data model (high level)
 
@@ -92,6 +100,8 @@ src/main/java/com/appointmentscheduler/scheduling/
 | Concurrent shared technician (explicit pairs) | Integration `ConcurrentBookingIT` (SC-006) |
 | Optional JWT / invalid 401 | Integration (`mockJwt` in CI; Keycloak in Compose for manual/video) |
 | Idempotency-Key replay | Integration — same key → one row; same 201 body |
+| Cancel releases slot | Integration **CancelAppointmentIT** (SC-007, P4) |
+| Reschedule + conflict | Integration **RescheduleAppointmentIT** (SC-008, P4) |
 
 ## Resolved decisions
 
@@ -125,7 +135,8 @@ Accepted after grill; **spec.md unchanged** (Keyloop wording only there).
 
 ### Time & availability grid
 
-- **API/storage:** UTC only; `dealership.timezone` seeded, **not used** in baseline.
+- **API/storage:** UTC only; `dealership.timezone` used for **opening hours** (FR-024).
+- **Turnover:** default **15** minutes (`scheduling.turnover-minutes`); set **0** for adjacent-slot demos.
 - **Range stepping:** grid from **UTC midnight** on the UTC calendar date of `from`, step = service **`durationMinutes`**; emit slots with **`startTime >= from`** and `< to` (ceil `from` onto grid).
 - **Range size:** 31-day max (P-3); **no slot-count cap** in API; docs/video use **short ranges** (≤7 days); SDD notes worst-case JSON size.
 
@@ -171,7 +182,10 @@ src/main/java/com/appointmentscheduler/scheduling/
   adapter/out/persistence/
 src/test/java/com/appointmentscheduler/...
 docker-compose.yml
-docs/system-design.md    # Keyloop Part 1 (P-4)
+docs/system-design.md           # Keyloop Part 1 (P-4) — pre-authored outline
+docs/keyloop-submission-positioning.md
+docs/production-hardening.md
+docs/gateway-rate-limit.md
 ```
 
 ## Constitution Check (post-design)
@@ -190,12 +204,17 @@ docs/system-design.md    # Keyloop Part 1 (P-4)
 | **US1** Request & confirm booking | P1 | **Yes** — book + concurrency + customer resolution | spec US1, FR-001–009, openapi `POST /appointments` |
 | **US2** Real-time availability | P1 | **Yes** — range + check, re-validate at book | spec US2, FR-010, openapi availability GETs |
 | **US3** Backend deliverable & verification | P1 | **Yes** — README, tests, OpenAPI/cURL, Compose | spec US3, FR-012–017, quickstart.md |
+| **US6** Cancel appointment | P4 | **Optional** — after Keyloop-ready | spec US6, FR-018, openapi cancel |
+| **US7** Reschedule appointment | P4 | **Optional** — after US6 or parallel | spec US7, FR-019, openapi reschedule |
 | **US4** Extended OAuth hardening | P4 | **No** — document in SDD; optional Keycloak polish | spec Nice to Have |
 | **US5** Resource management CRUD | P5 | **No** — seed + Flyway only in baseline | spec Nice to Have |
-| Turnover buffer slots | P5 | **No** — SDD “future” | spec Nice to Have |
-| Gateway rate limiting | P5 | **No** — out of app | spec Nice to Have |
+| Shop opening hours | P2 | **Yes** — FR-024, impress slice | data-model `dealership_opening_hours` |
+| Turnover buffer | P2 | **Yes** — FR-025, default 15m | `scheduling.turnover-minutes` |
+| Gateway rate limiting | P3 | **Doc** — [gateway-rate-limit.md](../../docs/gateway-rate-limit.md) | T098 |
 
-**Out of scope (baseline):** cancellation, reschedule, UI, payments, mandated topology — see spec **Out of Scope**.
+**Keyloop submission gate:** US1–US3 only. **US6/US7 (P4)** are in repo scope but not required for Scenario A minimum — see spec **Out of Scope** note.
+
+**Still out of scope:** waitlists, payments, DMS, mandated topology, UI — see spec **Out of Scope**.
 
 **Submission (constitution + spec):** [docs/system-design.md](../../docs/system-design.md) (P-4), README + AI narrative, core tests, 5–10 min video (content not repo-tested).
 
@@ -211,6 +230,14 @@ docs/system-design.md    # Keyloop Part 1 (P-4)
 | Optional JWT | FR-011a, FR-006a | plan grill, P-2 | mockJwt IT; Compose manual |
 | Persistence | FR-013 | data-model, Flyway | Migration + IT |
 | Deliverables | FR-014–017, SC-004 | README, SDD, quickstart | Manual reviewer |
+| Cancel | FR-018–018b, SC-007 (P4) | openapi cancel, data-model | `CancelAppointmentIT`, `CancelPolicyIT`, `ConcurrentCancelBookIT` |
+| Reschedule | FR-019–019a, SC-008 (P4) | openapi reschedule | `RescheduleAppointmentIT`, `ConcurrentRescheduleIT` |
+| Read appointment | FR-020 (P4) | openapi GET | Integration with ownership |
+| Problem codes | SC-005 | openapi Problem | `ProblemDetailsIT` (T076) |
+| Discovery | FR-021–023 (P3) | openapi | `DealershipServiceTypesIT`, `AppointmentListIT` |
+| Shop hours / turnover | FR-024–025 (P2) | data-model, SDD §4 | `OpeningHoursIT`, `TurnoverBufferIT` |
+| CI / Compose | T082–T084 | plan | GitHub Actions + OpenAPI contract step |
+| Production posture | — | production-hardening.md | README link in T050 |
 
 ## Implementation phases
 
@@ -221,9 +248,10 @@ docs/system-design.md    # Keyloop Part 1 (P-4)
 | **2** Core scheduling | Domain rules, book + availability, Problem Details | quickstart scenarios 1–3 pass manually or via IT |
 | **3** Integrity | Pessimistic locks, overlap, `ConcurrentBookingIT`, metrics | SC-006 satisfied; `booking.conflicts` counter |
 | **4** Submission | `docs/system-design.md`, README, OpenAPI publish, AI narrative, video script | SC-004; deliverables checklist green |
-| **5** Optional polish | Keycloak PKCE demo, extended observability | Not gating Keyloop baseline |
+| **5** P4 lifecycle | US6 cancel, US7 reschedule, GET appointment | tasks.md Phases 7–8; quickstart 8–9 |
+| **6** Optional polish | Keycloak PKCE demo, US4/US5 | Not gating Keyloop baseline |
 
-Phase **5** maps to US4/US5 only if time remains after Phase 4.
+Phase **5** (P4) after Phase 4 Keyloop-ready; Phase **6** maps to US4/US5 only if time remains.
 
 ## Requirements-quality checklists
 

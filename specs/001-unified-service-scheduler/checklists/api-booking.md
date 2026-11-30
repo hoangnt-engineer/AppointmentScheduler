@@ -84,5 +84,6 @@
 - Mark items `[x]` only after review confirms the requirement-quality criterion is satisfied
 - Leave items unchecked when they still require clarification, correction, or reviewer evaluation
 - `/speckit-implement` reads checklist checkbox state as a gate and must not modify markers
+- **US6/US7 (P4):** when implemented, extend this checklist with cancel/reschedule ownership, 409 transitions, and overlap-after-cancel (FR-018–019, SC-007–008); not required for Keyloop-ready gate
 - `checklists/requirements.md` has a separate built-in lifecycle maintained by `/speckit-specify` and `/speckit-clarify`
 - Prioritize CHK009, CHK015, CHK016, CHK036 when reviewing UUID migration vs frozen spec language

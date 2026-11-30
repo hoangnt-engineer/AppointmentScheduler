@@ -91,7 +91,7 @@ A user submits a booking for a vehicle, service type, dealership, and desired st
 
 **Maps to:** Scenario A requirement 2.
 
-Before confirmation, the client uses **(1)** a **range** availability operation returning bookable start times for a date range and **(2)** a **single-slot** check for one start time. Only starts where the **full** service duration fits with an eligible pair are returned. The **booking operation** performs the same checks under lock at confirm time before persisting.
+Before confirmation, the client uses **(1)** a **range** availability operation returning bookable start times for a date range and **(2)** a **single-slot** check for one start time. Only starts where the **full** service duration fits with an eligible pair are returned, **inside dealership opening hours** (FR-024), and respecting **turnover buffer** after existing jobs on the same resources (FR-025). The **booking operation** performs the same checks under lock at confirm time before persisting.
 
 **Independent Test**: Seed busy and free resources. Query availability or attempt booking. Verify no confirmation without both resources free for the full duration.
 
@@ -120,7 +120,45 @@ A reviewer clones the repository, follows the README, runs the API against a per
 
 ---
 
+### User Story 6 - Cancel a confirmed appointment (Priority: P4)
+
+**Maps to:** FR-018. **Lower priority** — after MVP and availability (US1–US2); not required for Keyloop Scenario A minimum, but in product scope.
+
+A customer (or authenticated caller with matching ownership) cancels a **CONFIRMED** appointment. The slot is released so availability and booking may use the technician and bay again.
+
+**Independent Test**: Book → cancel → same slot bookable again; cancelled row retains history with status **CANCELLED**.
+
+**Acceptance Scenarios**:
+
+1. **Given** a **CONFIRMED** appointment the caller may access, **When** cancel is requested, **Then** status becomes **CANCELLED** and the interval no longer blocks overlap checks.
+2. **Given** an unknown appointment id, **When** cancel is requested, **Then** the response is **404**.
+3. **Given** an appointment already **CANCELLED**, **When** cancel is requested again, **Then** the response is idempotent **200** with the same **CANCELLED** body (no state change).
+4. **Given** Customer A’s token, **When** cancel is attempted for Customer B’s appointment, **Then** the response is **403** with a stable problem code (appointment id is known but access denied).
+5. **Given** a successful cancel, **When** availability is queried for the former interval, **Then** the resources may appear bookable again.
+
+---
+
+### User Story 7 - Reschedule a confirmed appointment (Priority: P4)
+
+**Maps to:** FR-019. **Lower priority** — same tier as US6; implements “update” as a new time (and optional resource pair) with the same locking rules as booking.
+
+A caller reschedules a **CONFIRMED** appointment to a new **startTime** (optional **technicianId** / **serviceBayId** with together-or-neither rule). The system re-validates eligibility and overlap for the new interval **before** updating the row (or rejects). The appointment id is preserved.
+
+**Independent Test**: Book at T1 → reschedule to T2 → read shows new interval; book at T1 succeeds; overlapping reschedule → **409**.
+
+**Acceptance Scenarios**:
+
+1. **Given** a **CONFIRMED** appointment and a free eligible pair for the new interval, **When** reschedule is requested, **Then** `start_at` / `end_at` (and resources if changed) update and status stays **CONFIRMED**.
+2. **Given** the new interval conflicts with another **CONFIRMED** appointment, **When** reschedule is attempted, **Then** **409** and the original appointment is unchanged.
+3. **Given** invalid reschedule input (only one of technician/bay ids, bad references), **When** reschedule is attempted, **Then** **400** with validation problem.
+4. **Given** a **CANCELLED** appointment, **When** reschedule is attempted, **Then** **409** with a stable code (e.g. `APPOINTMENT_NOT_CONFIRMABLE`).
+5. **Given** concurrent reschedule and booking on the same slot, **When** both run, **Then** at most one wins (same concurrency guarantees as US1).
+
+---
+
 ### Edge Cases
+
+Summary only — **full catalog** (flows F0–F9, index A–I, quickstart map): [user-flows-and-edge-cases.md](./user-flows-and-edge-cases.md).
 
 - **Adjacent** appointments on the same technician or bay (end of first = start of second) — allowed under `[start, end)`.
 - **Overlapping** intervals (any shared interior time) — rejected.
@@ -133,6 +171,7 @@ A reviewer clones the repository, follows the README, runs the API against a per
 - Bay not linked as supporting the requested service type.
 - Token customer identity inconsistent with vehicle owner.
 - Optional `customerId` inconsistent with vehicle owner.
+- Stale availability check followed by **409** on book; idempotency key reuse; cancel/reschedule ownership; lock timeout; **CANCELLED** excluded from overlap.
 
 ## Requirements *(mandatory)*
 
@@ -157,8 +196,19 @@ A reviewer clones the repository, follows the README, runs the API against a per
 - **FR-010**: System MUST expose **two** REST availability operations: **(a)** date-range **slot list** and **(b)** **single start-time** bookability check, both using the same qualification and overlap rules as booking.
 - **FR-010b**: Range slot lists MUST include only start times where the **entire** service duration fits and at least one eligible technician–bay pair is free for `[start, end)`.
 - **FR-010a**: The **booking operation** MUST **re-validate** technician–bay eligibility and non-overlap for the full interval immediately before persist; a successful availability response does not guarantee booking without this check.
+- **FR-024**: System MUST NOT offer or confirm a slot unless the **entire** appointment interval falls within **dealership opening hours** for that local calendar day (use `dealership.timezone` IANA id; weekly rules in reference data — see [data-model.md](./data-model.md)).
+- **FR-025**: System MUST treat each **CONFIRMED** appointment as blocking technician and bay for **`[start, end + turnover)`** where `turnover` is configurable (`scheduling.turnover-minutes`, default **15**) for overlap and availability; when `turnover = 0`, adjacent `[start, end)` touch points remain allowed (assessment compatibility mode).
 - **FR-011**: System MUST return **RFC 7807** Problem Details with **stable error codes** for validation failures, unavailability, and conflicts (e.g. `BOOKING_CONFLICT` → HTTP **409**).
 - **FR-011a**: API routes MUST support **anonymous** calls and **optional** `Authorization: Bearer` JWT on the same endpoints; missing token uses anonymous customer resolution; **invalid** token MUST yield **401**.
+- **FR-018**: System MUST allow cancellation of a **CONFIRMED** appointment via API; cancelled appointments MUST NOT participate in overlap checks; status MUST become **CANCELLED** (see [data-model.md](./data-model.md)).
+- **FR-018a**: Cancel MUST enforce the same **customer ownership** rules as booking (FR-006a) when a JWT or optional `customerId` is used.
+- **FR-018b**: Cancel SHOULD support optional **`Idempotency-Key`** with the same replay semantics as booking (24h, same response body).
+- **FR-021**: System SHOULD expose **GET** `/dealerships/{id}` returning dealership profile for integrators (read-only; seed-backed).
+- **FR-022**: System SHOULD expose **GET** `/dealerships/{id}/service-types` listing bookable service types for that dealership.
+- **FR-023**: System SHOULD expose **GET** `/appointments` listing appointments visible to the caller (filter by resolved customer; optional `status` query).
+- **FR-019**: System MUST allow rescheduling a **CONFIRMED** appointment to a new start time (and optional resource pair per FR-001c), re-validating eligibility and overlap under **pessimistic lock** in one transaction before persisting the new interval.
+- **FR-019a**: Reschedule MUST preserve appointment **id**; failed reschedule MUST leave the prior confirmation unchanged.
+- **FR-020**: System SHOULD expose **GET** appointment by id for integrators (read own appointment); same ownership rules as cancel.
 
 ### Part 2 — API and persistence
 
@@ -193,6 +243,8 @@ A reviewer clones the repository, follows the README, runs the API against a per
 - **SC-004**: README instructions allow a reviewer to build, run, and execute tests without unpublished setup.
 - **SC-005**: Rejected bookings return RFC 7807 Problem Details with an understandable reason and stable code.
 - **SC-006**: Concurrent booking tests show exactly one success and **409** (or equivalent conflict code) for the loser when competing for the same resource.
+- **SC-007** *(P4, when US6 implemented)*: After cancel, the freed interval appears in availability (or a subsequent book at that time succeeds).
+- **SC-008** *(P4, when US7 implemented)*: Reschedule tests show interval change with no double-book on the new slot under concurrency.
 
 ## Assumptions *(document matching assumptions in SDD)*
 
@@ -239,9 +291,9 @@ Authorized managers maintain technicians, bays, service catalog, shifts, and clo
 2. **Given** a manager for Dealership A, **When** they deactivate a technician with no active appointments, **Then** that technician is excluded from new assignments.
 3. **Given** a manager for Dealership A, **When** they change Dealership B resources, **Then** access is denied.
 
-### Turnover buffer between offered slots (Priority: P5, deferred)
+### Turnover buffer (Priority: P2 — shop realism, FR-025)
 
-Align online slot generation with shop-floor practice by inserting a configurable gap between bookable starts (e.g. 15 minutes after each job’s end before the next offered start on the same bay/technician). Distinct from overlap prevention (`[start, end)`).
+Implemented via **`[start, end + turnover)`** blocking window (default **15** minutes). Config **`scheduling.turnover-minutes=0`** restores Keyloop-style adjacent bookings for demos/tests.
 
 ### API gateway rate limiting (Priority: P5, deferred)
 
@@ -249,7 +301,8 @@ Per-IP or per-client rate limits on book and availability at an **API gateway** 
 
 ## Out of Scope *(mandatory baseline)*
 
-- Cancellation, rescheduling, waitlists, payments, DMS, parts, reminders, admin UI.
+- **Keyloop Scenario A minimum** still excludes cancel/reschedule from *submission gating* — see US6/US7 (P4). Implementation is in repo scope but **after** US1–US3.
+- Waitlists, payments, DMS, parts, reminders, admin UI.
 - Mandated modular monolith or banned microservices/Kafka/Kubernetes.
 - Mandated technology versions (Java, PostgreSQL, Keycloak, etc.) — implementation choices for `plan.md`/SDD.
 - Frontend application (backend path selected; UI not required).

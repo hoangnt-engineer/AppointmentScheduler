@@ -16,6 +16,7 @@ See [plan.md](./plan.md) § **Implementation defaults (grill 2026-11-29)** for t
 - **Decision**: Store `start_at` / `end_at` as `timestamptz`; overlap predicate: `start < other_end AND end > other_start` for `[start, end)`.
 - **Rationale**: Spec clarifications; adjacent slots allowed.
 - **Alternatives**: Closed intervals (rejected); GiST exclusion (deferred).
+- **Cancel/reschedule (US6/US7, P4)**: Status `CANCELLED` excluded from overlap SQL; reschedule reuses booking TX pattern with self excluded from overlap query — see spec FR-018–019.
 
 ## Optional JWT on shared routes
 
@@ -52,6 +53,18 @@ See [plan.md](./plan.md) § **Implementation defaults (grill 2026-11-29)** for t
 - **Decision**: Frozen Flyway seed with fixed demo **UUID**s; README **Demo UUIDs** table; tests use shared constants.
 - **Rationale**: Video, cURL, and IT alignment.
 - **Alternatives**: Per-test SQL fixtures only (heavier).
+
+## Shop opening hours (FR-024, 2026-11-29 product)
+
+- **Decision**: Table `dealership_opening_hours`; evaluate booking/availability in `dealership.timezone` via `ShopHours` domain type.
+- **Rationale**: Reviewers expect workshop realism without DMS; testable with seed Mon–Fri window.
+- **Alternatives**: UTC-only shop (rejected for senior signal); hard-coded 9–5 in code (rejected).
+
+## Turnover buffer (FR-025, 2026-11-29 product)
+
+- **Decision**: Extend effective busy interval to `[start, end + turnover)` with default **15** minutes; overlap SQL uses extended end for conflict probes.
+- **Rationale**: Matches shop handover practice; `turnover-minutes=0` preserves original adjacent-slot Keyloop tests.
+- **Alternatives**: Buffer only in grid not book (rejected — would allow unrealistic books).
 
 ## JWT in automated tests (grill 2026-11-29)
 

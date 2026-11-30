@@ -54,8 +54,35 @@ docker compose up -d
 2. Retry same body and key — **201** with same `id` (no second appointment row).
 3. Same key, different `startTime` — **400** `IDEMPOTENCY_KEY_REUSED`.
 
+## Scenario 8 — Cancel (US6, P4)
+
+1. `POST /appointments` → note `id`.
+2. `POST /appointments/{id}/cancel` → **200**, `status: CANCELLED`.
+3. `GET .../availability/check` at former `startTime` → `bookable: true` (or new book succeeds).
+
+## Scenario 9 — Reschedule (US7, P4)
+
+1. Book appointment at T1.
+2. `POST /appointments/{id}/reschedule` with new `startTime` T2 (eligible free slot) → **200**, updated interval.
+3. Attempt reschedule to T1 while another booking holds T1 → **409**, appointment still at T2.
+
+## Scenario 11 — Shop hours & turnover (P2, senior slice)
+
+Prereq: `scheduling.turnover-minutes=15`, demo dealership `Europe/London` hours Mon–Fri 08:00–17:00.
+
+1. `POST` book at **07:30 UTC** on a Monday slot that is **07:30 local** (winter) — expect **400** outside hours (or pick explicit out-of-hours instant from README).
+2. Book **08:00–08:30** oil change; book second job **08:30** same tech — expect **409** (turnover blocks; need start ≥ first `end + 15m`).
+3. Set `scheduling.turnover-minutes=0` in `application-test.yml`; repeat adjacent book — expect **201** (Keyloop adjacent mode).
+
+## Scenario 10 — Discover dealership & catalog (P3, optional)
+
+1. `GET /api/v1/dealerships/{id}` — **200** with `name`, `timeZone`.
+2. `GET /api/v1/dealerships/{id}/service-types` — **200** with `durationMinutes` for booking/availability.
+3. Use returned `serviceTypeId` in Scenario 1 step 1.
+
 ## References
 
+- All flows & edge cases: [user-flows-and-edge-cases.md](./user-flows-and-edge-cases.md)
 - API contract: [contracts/openapi.yaml](./contracts/openapi.yaml)
 - Data model: [data-model.md](./data-model.md)
 - Spec: [spec.md](./spec.md)

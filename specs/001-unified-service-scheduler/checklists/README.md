@@ -10,7 +10,7 @@
 |-------|-------------------|
 | After specify/clarify | [requirements.md](./requirements.md) (maintained by `/speckit-specify`, `/speckit-clarify`) |
 | Before `/speckit-tasks` or Phase 1 code | All custom checklists below |
-| Before submission / PR to Keyloop | [deliverables.md](./deliverables.md) + spot-check [api-booking.md](./api-booking.md) |
+| Before submission / PR to Keyloop | **T115**: [deliverables.md](./deliverables.md) + [security-auth.md](./security-auth.md); before **T056** |
 
 ## Custom checklists (reviewer-owned)
 
@@ -19,20 +19,28 @@
 | [api-booking.md](./api-booking.md) | CHK001–CHK038 | REST API, booking, availability, concurrency, cross-artifact consistency |
 | [persistence.md](./persistence.md) | CHK001–CHK020 | data-model.md, Flyway, UUID, overlap indexes, seed |
 | [security-auth.md](./security-auth.md) | CHK001–CHK018 | Optional JWT, customer resolution, actuator exposure |
-| [deliverables.md](./deliverables.md) | CHK001–CHK022 | US3, SDD, README, tests, video, AI narrative, constitution |
+| [deliverables.md](./deliverables.md) | CHK001–CHK023 | US3, SDD, README, tests, video, AI narrative, constitution |
+| [idempotency-scheduling-policy.md](./idempotency-scheduling-policy.md) | CHK001–CHK029 | Optional booking idempotency, FR-010a / shared policy, cross-artifact gaps |
+| [project-readiness.md](./project-readiness.md) | CHK001–CHK038 | **Whole-project** holism: milestones, P1/P4 gates, artifact roles, cross-doc consistency |
+
+**Whole-project gate:** run [project-readiness.md](./project-readiness.md) after domain checklists when scope spans spec + plan + tasks + supporting docs.
 
 ## Implementation tracking
 
 | Artifact | Purpose |
 |----------|---------|
-| [tasks.md](../tasks.md) | Canonical T001–T065 list |
+| [tasks.md](../tasks.md) | **T001–T111** (TEST/IMPL split — [task-tracks.md](../task-tracks.md)) |
 | [tasks-board.html](../tasks-board.html) | Browser UI: status per task, filters, export/import JSON |
 
 **Marker semantics**: `[x]` = reviewer satisfied that *requirements are well-written*; not “built in code”.
 
+## Lower priority (P4) — US6 cancel / US7 reschedule
+
+In **spec, plan, openapi, data-model, and tasks** (T062–T075, hardening **T090–T094**). **Not gating** Keyloop Scenario A minimum; optional checklist pass after US1–US3 green. See [be-scope-and-priorities.md](../be-scope-and-priorities.md).
+
 ## Deferred feature (US4–US5)
 
-Nice-to-have stories in spec are **out of baseline** checklists except where deliverables or SDD must document intentional exclusion. See [deliverables.md](./deliverables.md) boundary items.
+Backlog tasks **T095–T098** (OAuth, admin CRUD, turnover buffer, gateway doc). Remain **out of baseline** checklists except deliverables/SDD boundary items. See [deliverables.md](./deliverables.md).
 
 ## Notes
 

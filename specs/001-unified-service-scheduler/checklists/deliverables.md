@@ -52,7 +52,8 @@
 ## Ambiguities & Deferred Scope
 
 - [ ] CHK021 - Is US5 resource admin explicitly non-gating for baseline submission? [Boundary, spec Nice to Have, plan scope table]
-- [ ] CHK022 - Does spec “Decisions Still Pending: None” align with checklist-owned open design questions (e.g. UUID vs spec id wording)? [Ambiguity, Spec vs api-booking CHK036]
+- [ ] CHK022 - Are US6 cancel and US7 reschedule documented as **P4 in scope** but **non-gating** for Keyloop Scenario A? [Boundary, spec US6/US7, plan scope table, be-scope-and-priorities.md]
+- [ ] CHK023 - Does spec “Decisions Still Pending: None” align with checklist-owned open design questions (e.g. UUID vs spec id wording)? [Ambiguity, Spec vs api-booking CHK036]
 
 ## Notes
 
