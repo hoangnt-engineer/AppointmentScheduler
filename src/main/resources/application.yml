@@ -32,4 +32,5 @@ management:
       show-details: when_authorized
 
 scheduling:
-  turnover-minutes: 15
+  # Keyloop baseline: adjacent bookings allowed. Phase 13 / quickstart 11 may set 15.
+  turnover-minutes: 0
