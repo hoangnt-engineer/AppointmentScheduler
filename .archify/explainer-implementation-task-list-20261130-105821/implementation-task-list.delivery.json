@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "00816799-1f23-47b4-afe8-1e472bd151a4",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "D:\\AppointmentScheduler\\.archify\\explainer-implementation-task-list-20261130-105821\\candidate.archify.md",
+  "output": "D:\\AppointmentScheduler\\.archify\\explainer-implementation-task-list-20261130-105821\\implementation-task-list.html",
+  "specification": {
+    "sha256": "b098ece59dd4d90b5e9718db9cb6ddc7467f143cac5d237ffdb6ad3ffaccc82d",
+    "bytes": 4501
+  },
+  "artifact": {
+    "sha256": "ed65c0a9bfdd9452871db42db0625279e9d0ac0e3d85f41100f48c4c1db35882",
+    "bytes": 619534
+  },
+  "explainer": {
+    "preparedSha256": "39c90d4218c1c6cce3c9c48107b0afc6764e0c08252aadbf905dc1e4580cff36",
+    "dependencies": [
+      {
+        "kind": "diagram-spec",
+        "id": "phase-flow",
+        "inline": true,
+        "sha256": "5a387629149b6905000b19b35984cedc4dd8b23b7eeef55cc07ea120044b4b96",
+        "bytes": 1534
+      }
+    ]
+  }
+}

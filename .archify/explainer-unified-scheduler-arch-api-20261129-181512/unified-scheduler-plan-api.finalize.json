@@ -1,0 +1,503 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "showcase",
+  "startedAt": "2026-11-29T11:16:14.083Z",
+  "specification": {
+    "path": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\candidate.archify.md",
+    "sha256": "9e7042555b5d1c437b79f5590439a46af87a2f98cf3c790b48fee0ca6bb2c1f4",
+    "bytes": 6817
+  },
+  "artifact": {
+    "path": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.html",
+    "sha256": "2228e2157cb8e4b84a2c8502578c9706759f9335b7fa3326a8bc5d4ef66fcb63",
+    "bytes": 1105444
+  },
+  "stages": {
+    "browser-check": {
+      "status": "not-run",
+      "execution": "not-requested"
+    },
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\PCPV\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "explainer",
+        "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\candidate.archify.md",
+        "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "9e7042555b5d1c437b79f5590439a46af87a2f98cf3c790b48fee0ca6bb2c1f4",
+          "bytes": 6817
+        },
+        "validation": {
+          "checksPassed": 4,
+          "checkCount": 4,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1077,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\PCPV\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "explainer",
+        "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\candidate.archify.md",
+        "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "e6731b59-b56d-428a-b957-b3122e20c65c",
+        "ok": true,
+        "command": "deliver",
+        "type": "explainer",
+        "input": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\candidate.archify.md",
+        "output": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.html",
+        "explainer": {
+          "preparedSha256": "4f75007e992c2469a45474b11b9318364319f601979f7ca74b5a6b6305b2d53d",
+          "dependencies": [
+            {
+              "kind": "diagram-spec",
+              "id": "platform-arch",
+              "inline": true,
+              "sha256": "ecbcc0a5ab997de421ee1661c717475095910c8168afcd3498ba8d76c7a42373",
+              "bytes": 1836
+            },
+            {
+              "kind": "diagram-spec",
+              "id": "booking-flow",
+              "inline": true,
+              "sha256": "25d4fe074cf29887289c10aa65c4c7595acf462b3093f76c71d4b4e3b20fb371",
+              "bytes": 1623
+            }
+          ]
+        },
+        "specification": {
+          "sha256": "9e7042555b5d1c437b79f5590439a46af87a2f98cf3c790b48fee0ca6bb2c1f4",
+          "bytes": 6817
+        },
+        "artifact": {
+          "sha256": "2228e2157cb8e4b84a2c8502578c9706759f9335b7fa3326a8bc5d4ef66fcb63",
+          "bytes": 1105444
+        },
+        "validation": {
+          "checksPassed": 4,
+          "checkCount": 4,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 460,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\PCPV\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.html",
+        "family": "explainer",
+        "artifact": {
+          "sha256": "2228e2157cb8e4b84a2c8502578c9706759f9335b7fa3326a8bc5d4ef66fcb63",
+          "bytes": 1105444
+        },
+        "checks": [
+          {
+            "name": "explainer_structure",
+            "ok": true,
+            "details": [
+              "90 unique DOM IDs"
+            ]
+          },
+          {
+            "name": "explainer_payload_identity",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "explainer_dependencies",
+            "ok": true,
+            "details": [
+              "2 frozen dependencies"
+            ]
+          },
+          {
+            "name": "explainer_native_diagrams",
+            "ok": true,
+            "details": [
+              "platform-arch: pass",
+              "booking-flow: pass"
+            ]
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "issues": [],
+          "nativeDiagrams": [
+            {
+              "id": "platform-arch",
+              "receipt": {
+                "ok": true,
+                "file": "C:\\Users\\PCPV\\AppData\\Local\\Temp\\archify-explainer-check-TplDQ9\\child.html",
+                "artifact": {
+                  "sha256": "d3bf9bf4dd13a69f9da41af2999e7ddc1f3a09c43d65f2b508bc303ae0017a89",
+                  "bytes": 942343
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "showcase",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 0
+                  },
+                  "metrics": {
+                    "properCrossings": 0,
+                    "resolvedCrossovers": 1,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 0,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 27,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 7.5,
+                    "maxBends": 2,
+                    "routesOverSuggestedBends": 0,
+                    "maxStretch": 1.043,
+                    "routesOverSuggestedStretch": 0,
+                    "minSegmentPx": 24,
+                    "minInteriorSegmentPx": 281,
+                    "shortSegmentCount": 0,
+                    "shortEndpointSegmentCount": 0,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [
+                      {
+                        "left": {
+                          "id": "flyway-to-db-1",
+                          "from": "flyway",
+                          "to": "db",
+                          "label": "Schema and seed",
+                          "collectionIndex": 6,
+                          "artifactIndex": 7
+                        },
+                        "right": {
+                          "id": "idp-to-security-1",
+                          "from": "idp",
+                          "to": "security",
+                          "label": "Issuer and signing keys",
+                          "collectionIndex": 7,
+                          "artifactIndex": 8
+                        },
+                        "point": [
+                          337,
+                          350
+                        ]
+                      }
+                    ],
+                    "detours": []
+                  },
+                  "leadingSpace": {
+                    "measured": true,
+                    "emptyTopPx": 80,
+                    "emptyTopRatio": 0.138,
+                    "occupiedTop": 80,
+                    "viewBoxTop": 0,
+                    "canvasHeight": 580,
+                    "typicalNodeHeight": 60,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "recognized-declared-wide",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 1014,
+                    "actualBudgetPx": 1014,
+                    "actualReaderWidth": 1044,
+                    "desiredReaderWidth": 1044,
+                    "viewportCap": 1376,
+                    "limit": "source-size",
+                    "requestedTargetPx": 7.5,
+                    "requestedTargetMet": true,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "edge",
+                      "id": "client-to-security-1",
+                      "from": "client",
+                      "to": "security"
+                    },
+                    "minimumSourceTextPx": 10,
+                    "minimumProjectedTextPx": 7.5,
+                    "semanticTextCount": 18
+                  },
+                  "issues": []
+                }
+              }
+            },
+            {
+              "id": "booking-flow",
+              "receipt": {
+                "ok": true,
+                "file": "C:\\Users\\PCPV\\AppData\\Local\\Temp\\archify-explainer-check-5iuJXm\\child.html",
+                "artifact": {
+                  "sha256": "5159a6b4978f04c66c8db64ffdf1105acfe4f89540de5ac341ab4c1806749043",
+                  "bytes": 934489
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "showcase",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 0
+                  },
+                  "metrics": {
+                    "properCrossings": 0,
+                    "resolvedCrossovers": 0,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 0,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 51,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 6.985915492957746,
+                    "maxBends": 0,
+                    "routesOverSuggestedBends": 0,
+                    "maxStretch": 1,
+                    "routesOverSuggestedStretch": 0,
+                    "minSegmentPx": 19,
+                    "minInteriorSegmentPx": null,
+                    "shortSegmentCount": 0,
+                    "shortEndpointSegmentCount": 0,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [],
+                    "detours": []
+                  },
+                  "leadingSpace": {
+                    "measured": false,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "legacy-930",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 930,
+                    "actualBudgetPx": 930,
+                    "limit": "legacy",
+                    "requestedTargetPx": null,
+                    "requestedTargetMet": null,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "edge",
+                      "id": "overlap-to-conflict-1",
+                      "from": "overlap",
+                      "to": "conflict"
+                    },
+                    "minimumSourceTextPx": 8,
+                    "minimumProjectedTextPx": 6.985915492957746,
+                    "semanticTextCount": 10
+                  },
+                  "issues": []
+                }
+              }
+            }
+          ]
+        },
+        "diagnostics": [],
+        "provenance": "current",
+        "deliveryReceiptId": "e6731b59-b56d-428a-b957-b3122e20c65c"
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.finalize.json",
+    "summaryReceipt": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-11-29T11:16:15.902Z",
+  "durationMs": 1819,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-29T08:50:18.126Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

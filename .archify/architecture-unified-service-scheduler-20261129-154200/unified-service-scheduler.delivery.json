@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "03478bd4-b9f1-451d-a6b9-bb28a43ff1da",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261129-154200\\candidate.json",
+  "output": "D:\\AppointmentScheduler\\.archify\\architecture-unified-service-scheduler-20261129-154200\\unified-service-scheduler.html",
+  "specification": {
+    "sha256": "3c53183cc960a0bacf38c7961fd70139bc192fbc8094083b58e13938fee4a5a3",
+    "bytes": 4693
+  },
+  "artifact": {
+    "sha256": "ecd85c22e1d13023a6aeea1bb1e656d0ada489ecd8ec93047a00fd7222016cf0",
+    "bytes": 949303
+  }
+}

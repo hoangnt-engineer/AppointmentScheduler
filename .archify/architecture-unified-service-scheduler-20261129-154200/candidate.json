@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Unified Service Scheduler",
+    "subtitle": "Keyloop Scenario A — PostgreSQL, optional JWT, pessimistic booking",
+    "output": "unified-service-scheduler.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/hoangnt-engineer/AppointmentScheduler",
+      "revision": "1cf2b1f1478a246ab0dea9e6437ac3c560f5eeb2",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "API client",
+      "sublabel": "cURL, tests, OpenAPI",
+      "sources": [{ "path": "specs/001-unified-service-scheduler/spec.md", "line": 167, "end_line": 170 }]
+    },
+    {
+      "id": "keycloak",
+      "type": "security",
+      "label": "Keycloak",
+      "sublabel": "Compose + video (JWT demo)",
+      "sources": [{ "path": "specs/001-unified-service-scheduler/plan.md", "line": 118, "end_line": 122 }]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Scheduler API",
+      "sublabel": "REST /api/v1 · RFC 7807",
+      "tag": "anonymous or Bearer",
+      "sources": [
+        { "path": "specs/001-unified-service-scheduler/contracts/openapi.yaml", "line": 1, "end_line": 97 },
+        { "path": "specs/001-unified-service-scheduler/spec.md", "line": 160, "end_line": 161 }
+      ]
+    },
+    {
+      "id": "usecases",
+      "type": "backend",
+      "label": "Scheduling use cases",
+      "sublabel": "availability + book + locks",
+      "sources": [
+        { "path": "specs/001-unified-service-scheduler/plan.md", "line": 40, "end_line": 53 },
+        { "path": "specs/001-unified-service-scheduler/spec.md", "line": 154, "end_line": 158 }
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL 16",
+      "sublabel": "TIMESTAMPTZ · Flyway · appointments",
+      "sources": [
+        { "path": "specs/001-unified-service-scheduler/data-model.md", "line": 1, "end_line": 11 },
+        { "path": "specs/001-unified-service-scheduler/data-model.md", "line": 131, "end_line": 144 }
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "external",
+      "label": "Resource admin",
+      "sublabel": "nice to have (US5)"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Reference deployment (Compose)",
+      "wraps": ["api", "usecases", "postgres", "keycloak"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client-api",
+      "from": "client",
+      "to": "api",
+      "label": "GET availability · POST book",
+      "variant": "emphasis"
+    },
+    {
+      "id": "client-keycloak",
+      "from": "client",
+      "to": "keycloak",
+      "label": "token (optional)",
+      "variant": "dashed"
+    },
+    {
+      "id": "client-bearer",
+      "from": "client",
+      "to": "api",
+      "label": "Bearer JWT (optional)",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-jwks",
+      "from": "api",
+      "to": "keycloak",
+      "label": "JWKS when Compose",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-usecases",
+      "from": "api",
+      "to": "usecases",
+      "label": "eligibility · overlap · assign"
+    },
+    {
+      "id": "usecases-db",
+      "from": "usecases",
+      "to": "postgres",
+      "label": "FOR UPDATE + insert",
+      "variant": "security"
+    },
+    {
+      "id": "api-read",
+      "from": "api",
+      "to": "postgres",
+      "label": "read seed / slots"
+    },
+    {
+      "id": "admin-api",
+      "from": "admin",
+      "to": "api",
+      "label": "CRUD resources",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Scenario A (baseline)",
+      "items": [
+        "Book: vehicle, service type, dealership, startTime",
+        "Dual resource: qualified technician + supporting bay for full [start, end)",
+        "Persist appointment linking customer, vehicle, tech, bay"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Concurrency",
+      "items": [
+        "Single TX: lock tech + bay (ascending id)",
+        "Overlap query on CONFIRMED appointments",
+        "Loser → 409 BOOKING_CONFLICT"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Auth",
+      "items": [
+        "Same routes: anonymous or optional JWT",
+        "Invalid Bearer → 401; CI uses mockJwt",
+        "customer_id claim maps to customer"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Deferred",
+      "items": [
+        "US5 resource management CRUD",
+        "Extended OAuth hardening (scopes / PKCE polish)",
+        "Gateway rate limiting"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\candidate.archify.md",
+    "sha256": "9e7042555b5d1c437b79f5590439a46af87a2f98cf3c790b48fee0ca6bb2c1f4",
+    "bytes": 6817
+  },
+  "artifact": {
+    "path": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.html",
+    "sha256": "2228e2157cb8e4b84a2c8502578c9706759f9335b7fa3326a8bc5d4ef66fcb63",
+    "bytes": 1105444
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "not-run"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.finalize.json",
+    "summaryReceipt": "D:\\AppointmentScheduler\\.archify\\explainer-unified-scheduler-arch-api-20261129-181512\\unified-scheduler-plan-api.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-29T08:50:18.126Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1819,
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  }
+}
