@@ -1,0 +1,31 @@
+# Copy to .specify/extensions.yml to enable quality-loop hooks.
+# Command ids use dots; agents invoke them as slash commands with hyphens.
+
+hooks:
+  before_implement:
+    - extension: quality-loop
+      command: speckit.quality.loop
+      description: Ensure quality-loop state is initialized before implement
+      optional: true
+      enabled: true
+      prompt: "Run /speckit-quality-loop status; if missing state, run start"
+
+  after_implement:
+    - extension: quality-loop
+      command: speckit.loop.review
+      description: Queue deep review after implementation batch (multi-agent handoff)
+      optional: true
+      enabled: false
+      prompt: >-
+        Set quality-loop phase to review and run /speckit-loop-review when
+        phase=review (or hand off to Reviewer automation).
+
+  after_converge:
+    - extension: quality-loop
+      command: speckit.loop.implement
+      description: Pick next tasks after convergence appended work or continued build
+      optional: true
+      enabled: false
+      prompt: >-
+        If converge appended tasks or open tasks remain, run /speckit-loop-implement
+        when phase=pick.

@@ -43,14 +43,14 @@
 - [x] T002 [INFRA] `build.gradle.kts` (Java 21, Spring Boot 3.5.x, JPA, Flyway, PG, Actuator, Micrometer, springdoc, Testcontainers, JUnit 5, REST Assured, OAuth2 RS)
 - [x] T003 [INFRA] `src/main/java/com/appointmentscheduler/AppointmentSchedulerApplication.java`
 - [x] T004 [INFRA] `src/main/resources/application.yml` + `src/main/resources/application-test.yml` (`spring.jpa.open-in-view=false`, Flyway, lock timeout)
-- [ ] T005 [INFRA] [P] `docker-compose.yml` (Postgres 16; optional Keycloak profile)
-- [ ] T006 [INFRA] [P] `.gitignore` (no `.env` committed)
-- [ ] T007 [INFRA] [P] `src/main/java/com/appointmentscheduler/config/OpenApiConfig.java` for `/api/v1`
+- [x] T005 [INFRA] [P] `docker-compose.yml` (Postgres 16; optional Keycloak profile)
+- [x] T006 [INFRA] [P] `.gitignore` (no `.env` committed)
+- [x] T007 [INFRA] [P] `src/main/java/com/appointmentscheduler/config/OpenApiConfig.java` for `/api/v1`
 
 ### Test infrastructure
 
-- [ ] T008 [INFRA] [P] `src/test/java/com/appointmentscheduler/support/AbstractIntegrationTest.java` + Testcontainers PostgreSQL
-- [ ] T118 [TEST] [INFRA] [P] `src/test/java/com/appointmentscheduler/support/AppointmentAssertions.java` — count `appointment` rows before/after failed book (**constitution I**, no partial row); used by **T029**, **T027**, **T045**
+- [x] T008 [INFRA] [P] `src/test/java/com/appointmentscheduler/support/AbstractIntegrationTest.java` + Testcontainers PostgreSQL
+- [x] T118 [TEST] [INFRA] [P] `src/test/java/com/appointmentscheduler/support/AppointmentAssertions.java` — count `appointment` rows before/after failed book (**constitution I**, no partial row); used by **T029**, **T027**, **T045**
 
 ---
 
@@ -58,28 +58,28 @@
 
 ### Implementation & infrastructure
 
-- [ ] T009 [INFRA] `src/main/resources/db/migration/V1__schema.sql` per [data-model.md](./data-model.md) — all tables; `booking_idempotency.idempotency_key` PK; `appointment.status` CHECK `CONFIRMED`|`CANCELLED`; partial indexes on `CONFIRMED` overlaps
-- [ ] T010 [INFRA] `src/main/resources/db/migration/V2__demo_seed.sql` fixed demo UUIDs (data-model § Demo seed)
-- [ ] T011 [INFRA] `src/test/java/com/appointmentscheduler/support/DemoIds.java` matching V2 seed
-- [ ] T012 [INFRA] [P] `DealershipEntity` in `src/main/java/com/appointmentscheduler/scheduling/adapter/out/persistence/entity/DealershipEntity.java` — `dealership.id` UUID PK
-- [ ] T013 [INFRA] [P] `CustomerEntity`, `VehicleEntity` — `vehicle.vin` UNIQUE per `vehicle.dealership_id` (data-model § vehicle)
-- [ ] T014 [INFRA] [P] `SkillEntity`, `ServiceTypeEntity`, junction entities per data-model § skill / service_type / junctions
-- [ ] T015 [INFRA] [P] `TechnicianEntity`, `ServiceBayEntity` (FR-009 lock targets)
-- [ ] T016 [INFRA] [P] `AppointmentEntity`, `BookingIdempotencyEntity` — `appointment.start_at`/`end_at` CHECK `end_at > start_at`; idempotency `expires_at` NOT NULL
-- [ ] T017 [INFRA] Spring Data repositories under `src/main/java/com/appointmentscheduler/scheduling/adapter/out/persistence/` (eligibility, overlap, locks)
-- [ ] T018 [IMPL] `src/main/java/com/appointmentscheduler/scheduling/domain/IntervalOverlap.java` ([start, end))
-- [ ] T117 [IMPL] [P] `ServiceInterval.java` + `TechnicianBayPair.java` in `.../scheduling/domain/` — Keyloop dual-resource value types (FR-002, FR-001); covered in **T024** `SchedulingPolicyTest` after **T020**
-- [ ] T019 [IMPL] [P] `src/main/java/com/appointmentscheduler/scheduling/domain/EligibilityRules.java`
-- [ ] T020 [IMPL] `SchedulingPolicy.java` in `.../application/SchedulingPolicy.java` — **after T117**; FR-010a; book + availability query paths
-- [ ] T021 [IMPL] `SchedulingExceptionHandler` (`@ControllerAdvice`) + `ProblemDetailFactory` in `src/main/java/com/appointmentscheduler/scheduling/adapter/in/web/problem/`
-- [ ] T022 [IMPL] `src/main/java/com/appointmentscheduler/scheduling/config/SecurityConfig.java` (optional JWT, 401, mockJwt)
+- [x] T009 [INFRA] `src/main/resources/db/migration/V1__schema.sql` per [data-model.md](./data-model.md) — all tables; `booking_idempotency.idempotency_key` PK; `appointment.status` CHECK `CONFIRMED`|`CANCELLED`; partial indexes on `CONFIRMED` overlaps
+- [x] T010 [INFRA] `src/main/resources/db/migration/V2__demo_seed.sql` fixed demo UUIDs (data-model § Demo seed)
+- [x] T011 [INFRA] `src/test/java/com/appointmentscheduler/support/DemoIds.java` matching V2 seed
+- [X] T012 [INFRA] [P] `DealershipEntity` in `src/main/java/com/appointmentscheduler/scheduling/adapter/out/persistence/entity/DealershipEntity.java` — `dealership.id` UUID PK
+- [x] T013 [INFRA] [P] `CustomerEntity`, `VehicleEntity` — `vehicle.vin` UNIQUE per `vehicle.dealership_id` (data-model § vehicle)
+- [x] T014 [INFRA] [P] `SkillEntity`, `ServiceTypeEntity`, junction entities per data-model § skill / service_type / junctions
+- [x] T015 [INFRA] [P] `TechnicianEntity`, `ServiceBayEntity` (FR-009 lock targets)
+- [x] T016 [INFRA] [P] `AppointmentEntity`, `BookingIdempotencyEntity` — `appointment.start_at`/`end_at` CHECK `end_at > start_at`; idempotency `expires_at` NOT NULL
+- [x] T017 [INFRA] Spring Data repositories under `src/main/java/com/appointmentscheduler/scheduling/adapter/out/persistence/` (eligibility, overlap, locks)
+- [x] T018 [IMPL] `src/main/java/com/appointmentscheduler/scheduling/domain/IntervalOverlap.java` ([start, end))
+- [x] T117 [IMPL] [P] `ServiceInterval.java` + `TechnicianBayPair.java` in `.../scheduling/domain/` — Keyloop dual-resource value types (FR-002, FR-001); covered in **T024** `SchedulingPolicyTest` after **T020**
+- [x] T019 [IMPL] [P] `src/main/java/com/appointmentscheduler/scheduling/domain/EligibilityRules.java`
+- [x] T020 [IMPL] `SchedulingPolicy.java` in `.../application/SchedulingPolicy.java` — **after T117**; FR-010a; book + availability query paths
+- [X] T021 [IMPL] `SchedulingExceptionHandler` (`@ControllerAdvice`) + `ProblemDetailFactory` in `src/main/java/com/appointmentscheduler/scheduling/adapter/in/web/problem/`
+- [X] T022 [IMPL] `src/main/java/com/appointmentscheduler/scheduling/config/SecurityConfig.java` (optional JWT, 401, mockJwt)
 
 ### Tests (after T018–T020)
 
-- [ ] T023 [TEST] [P] `src/test/java/com/appointmentscheduler/scheduling/domain/IntervalOverlapTest.java`
-- [ ] T024 [TEST] [P] `src/test/java/com/appointmentscheduler/scheduling/application/SchedulingPolicyTest.java` — **SK-02**: qualified tech + skill-gated `serviceTypeId`; tech missing one skill → no pair
-- [ ] T112 [TEST] [P] `src/test/java/com/appointmentscheduler/scheduling/domain/EligibilityRulesTest.java` — **SK-01**: `hasAllSkills` / technician–service_type skill matrix (no Spring)
-- [ ] T025 [TEST] `src/test/java/com/appointmentscheduler/scheduling/FlywayMigrationIT.java` — **SK-08**: seed has ≥2 techs, skill-gated service type, `service_type_skill` + `technician_skill` rows
+- [x] T023 [TEST] [P] `src/test/java/com/appointmentscheduler/scheduling/domain/IntervalOverlapTest.java`
+- [x] T024 [TEST] [P] `src/test/java/com/appointmentscheduler/scheduling/application/SchedulingPolicyTest.java` — **SK-02**: qualified tech + skill-gated `serviceTypeId`; tech missing one skill → no pair
+- [x] T112 [TEST] [P] `src/test/java/com/appointmentscheduler/scheduling/domain/EligibilityRulesTest.java` — **SK-01**: `hasAllSkills` / technician–service_type skill matrix (no Spring)
+- [x] T025 [TEST] `src/test/java/com/appointmentscheduler/scheduling/FlywayMigrationIT.java` — **SK-08**: seed has ≥2 techs, skill-gated service type, `service_type_skill` + `technician_skill` rows
 
 **Checkpoint**: `./gradlew bootRun`; Flyway + T025 green.
 
@@ -89,11 +89,11 @@
 
 ### Tests (session before implementation)
 
-- [ ] T026 [TEST] [P] [US1] `BookingHappyPathIT` in `src/test/java/com/appointmentscheduler/scheduling/booking/BookingHappyPathIT.java` — **SC-001**; **SK-04**: skill-gated `serviceTypeId` with qualified tech
-- [ ] T027 [TEST] [P] [US1] `BookingValidationIT` — together-or-neither; **T118** row count on rejections; (**SK-07** partial; full dealer/bay in T078)
-- [ ] T113 [TEST] [P] [US1] `BookingSkillRejectionIT` — **SK-03** US1 #8: skill-gated type, no qualified tech → reject
+- [x] T026 [TEST] [P] [US1] `BookingHappyPathIT` in `src/test/java/com/appointmentscheduler/scheduling/booking/BookingHappyPathIT.java` — **SC-001**; **SK-04**: skill-gated `serviceTypeId` with qualified tech
+- [x] T027 [TEST] [P] [US1] `BookingValidationIT` — together-or-neither; **T118** row count on rejections; (**SK-07** partial; full dealer/bay in T078)
+- [x] T113 [TEST] [P] [US1] `BookingSkillRejectionIT` — **SK-03** US1 #8: skill-gated type, no qualified tech → reject
 - [ ] T028 [TEST] [P] [US1] `BookingCustomerResolutionIT` in `.../booking/BookingCustomerResolutionIT.java`
-- [ ] T116 [TEST] [P] [US1] `AuthJwtIT` in `.../booking/AuthJwtIT.java` — US1 #13, **FR-011a** invalid/expired Bearer → **401** (mockJwt)
+- [x] T116 [TEST] [P] [US1] `AuthJwtIT` in `.../booking/AuthJwtIT.java` — US1 #13, **FR-011a** invalid/expired Bearer → **401** (mockJwt)
 - [ ] T029 [TEST] [P] [US1] `ConcurrentBookingIT` — **SC-002**, **SC-006**; use **T118** `AppointmentAssertions.assertNoExtraAppointmentRows` on loser paths
 - [ ] T030 [TEST] [P] [US1] `BookingIdempotencyIT`
 - [ ] T031 [TEST] [P] [US1] `BookingIdempotencyConcurrentIT`

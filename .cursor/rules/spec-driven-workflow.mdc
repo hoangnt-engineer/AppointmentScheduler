@@ -13,6 +13,7 @@ Features follow the Spec Kit sequence. Do not skip ahead.
 3. `specs/<###-feature>/tasks.md` - ordered, checkable tasks grouped by user story.
 4. Implement tasks in order, marking each `[X]` in `tasks.md` as it completes.
 5. **Multi-session**: pick work from `specs/<feature>/implementation-sequence.md` (seq queue) **or** one **business slice** (`Sxx` in `business-slices.md`). One agent = one **Track** per `implementation-sessions.md` (TEST then IMPL). Hand off with **seq #**, slice id, task ids.
+6. **Quality loop** (optional): `/speckit-quality-loop` chains implement → `/deep-review` → fix → `/speckit-converge` until converged; multi-agent roles in `.specify/quality-loop/README.md`.
 
 ## Rules
 - Read `.specify/memory/constitution.md` before writing a plan. Constitution principles override other guidance.

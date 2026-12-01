@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "feature_dir": "specs/001-unified-service-scheduler",
+  "cycle": 1,
+  "phase": "idle",
+  "picked": {
+    "task_ids": [],
+    "session_label": "",
+    "track": "",
+    "source": ""
+  },
+  "review": {
+    "round": 0,
+    "max_rounds": 3,
+    "last_verdict": null,
+    "open_must_fix": []
+  },
+  "converge": {
+    "last_outcome": null
+  },
+  "limits": {
+    "max_cycles": 50,
+    "cycles_completed": 0
+  },
+  "history": [],
+  "updated_at": null
+}

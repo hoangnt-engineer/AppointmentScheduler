@@ -1,0 +1,57 @@
+schema_version: "1.0"
+workflow:
+  id: "implement-review-converge"
+  name: "Implement → Review → Fix → Converge"
+  version: "1.0.0"
+  author: "AppointmentScheduler"
+  description: >-
+    Loops task implementation, deep code review, remediation, and spec convergence
+    until no gaps remain. Uses .specify/quality-loop/state.json for multi-agent handoff.
+
+requires:
+  speckit_version: ">=0.15.1"
+  integrations:
+    any:
+      - "cursor-agent"
+
+inputs:
+  mode:
+    type: string
+    default: "tick"
+    prompt: "tick (one phase), start (init loop), or role (implement|review|fix|converge)"
+  task_ids:
+    type: string
+    default: ""
+    prompt: "Optional task ids (e.g. T012 T013) for first implement batch"
+  max_ticks:
+    type: integer
+    default: 5
+
+steps:
+  - id: init-state
+    command: speckit.quality.loop
+    integration: "cursor-agent"
+    input:
+      args: "start {{ inputs.task_ids }}"
+
+  - id: loop-tick
+    command: speckit.quality.loop
+    integration: "cursor-agent"
+    repeat:
+      until: "converged"
+      max: "{{ inputs.max_ticks }}"
+    input:
+      args: "tick"
+
+  - id: converge-gate
+    type: gate
+    message: "Convergence complete — open PR or run another tick if tasks were appended."
+    options: [approve, continue]
+    on_reject: continue
+
+commands:
+  implement: speckit.loop.implement
+  review: speckit.loop.review
+  fix: speckit.loop.fix
+  converge: speckit.loop.converge
+  orchestrator: speckit.quality.loop

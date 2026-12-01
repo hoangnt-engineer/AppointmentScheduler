@@ -8,6 +8,14 @@
       "source": "bundled",
       "installed_at": "2026-11-27T16:39:40.828662+00:00",
       "updated_at": "2026-11-27T16:39:40.828673+00:00"
+    },
+    "implement-review-converge": {
+      "name": "Implement \u2192 Review \u2192 Fix \u2192 Converge",
+      "version": "1.0.0",
+      "description": "Quality loop until spec convergence; see .specify/quality-loop/README.md",
+      "source": "project",
+      "installed_at": "2026-12-01T00:00:00.000000+00:00",
+      "updated_at": "2026-12-01T00:00:00.000000+00:00"
     }
   }
 }
