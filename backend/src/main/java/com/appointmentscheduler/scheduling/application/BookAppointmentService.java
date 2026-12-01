@@ -167,17 +167,17 @@ public class BookAppointmentService {
         UUID first = technicianId.compareTo(serviceBayId) <= 0 ? technicianId : serviceBayId;
         if (first.equals(technicianId)) {
             technicianRepository
-                    .findByIdForUpdate(technicianId)
+                    .findOneById(technicianId)
                     .orElseThrow(() -> SchedulingProblemException.validationError("Unknown technicianId"));
             serviceBayRepository
-                    .findByIdForUpdate(serviceBayId)
+                    .findOneById(serviceBayId)
                     .orElseThrow(() -> SchedulingProblemException.validationError("Unknown serviceBayId"));
         } else {
             serviceBayRepository
-                    .findByIdForUpdate(serviceBayId)
+                    .findOneById(serviceBayId)
                     .orElseThrow(() -> SchedulingProblemException.validationError("Unknown serviceBayId"));
             technicianRepository
-                    .findByIdForUpdate(technicianId)
+                    .findOneById(technicianId)
                     .orElseThrow(() -> SchedulingProblemException.validationError("Unknown technicianId"));
         }
     }

@@ -44,7 +44,7 @@ public class CancelAppointmentService {
     private BookedAppointment cancelCommitted(UUID appointmentId, BookingIdempotencyContext idempotencyContext) {
         AppointmentEntity entity =
                 appointmentRepository
-                        .findByIdForUpdate(appointmentId)
+                        .findOneById(appointmentId)
                         .orElseThrow(() -> SchedulingProblemException.notFound("Appointment not found"));
         appointmentCallerPolicy.requireAccess(entity.getCustomerId());
 

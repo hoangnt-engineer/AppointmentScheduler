@@ -15,8 +15,7 @@ import org.springframework.data.repository.query.Param;
 public interface AppointmentRepository extends JpaRepository<AppointmentEntity, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT a FROM AppointmentEntity a WHERE a.id = :id")
-    Optional<AppointmentEntity> findByIdForUpdate(@Param("id") UUID id);
+    Optional<AppointmentEntity> findOneById(UUID id);
 
     @Query(
             value =

@@ -58,7 +58,7 @@ public class RescheduleAppointmentService {
     public BookedAppointment reschedule(RescheduleAppointmentCommand command) {
         AppointmentEntity entity =
                 appointmentRepository
-                        .findByIdForUpdate(command.appointmentId())
+                        .findOneById(command.appointmentId())
                         .orElseThrow(() -> SchedulingProblemException.notFound("Appointment not found"));
         appointmentCallerPolicy.requireAccess(entity.getCustomerId());
 
@@ -124,17 +124,17 @@ public class RescheduleAppointmentService {
         UUID first = technicianId.compareTo(serviceBayId) <= 0 ? technicianId : serviceBayId;
         if (first.equals(technicianId)) {
             technicianRepository
-                    .findByIdForUpdate(technicianId)
+                    .findOneById(technicianId)
                     .orElseThrow(() -> SchedulingProblemException.validationError("Unknown technicianId"));
             serviceBayRepository
-                    .findByIdForUpdate(serviceBayId)
+                    .findOneById(serviceBayId)
                     .orElseThrow(() -> SchedulingProblemException.validationError("Unknown serviceBayId"));
         } else {
             serviceBayRepository
-                    .findByIdForUpdate(serviceBayId)
+                    .findOneById(serviceBayId)
                     .orElseThrow(() -> SchedulingProblemException.validationError("Unknown serviceBayId"));
             technicianRepository
-                    .findByIdForUpdate(technicianId)
+                    .findOneById(technicianId)
                     .orElseThrow(() -> SchedulingProblemException.validationError("Unknown technicianId"));
         }
     }
