@@ -160,7 +160,8 @@ Keyloop **#2** requires a **real-time** check before confirm. Caching slot lists
 | Opening hours | No (impress) | FR-024, `ShopHoursIT` |
 | Turnover buffer | No (impress) | FR-025, quickstart 11 |
 | Cancel / reschedule | No (product P4) | US6–US7; policies §8.1 |
-| OAuth scopes (US4) | No | Backlog T095 |
+| OAuth scopes (US4) | No | `OAuthScopeIT`; `scheduling:book` on authenticated booking POST |
+| Admin resource CRUD (US5) | No | `AdminResourceIT`; stub `/api/v1/admin/...` (no persistence) |
 | Gateway rate limiting | No (P3) | **T098** — [gateway-rate-limit.md](./gateway-rate-limit.md); **429** at proxy, not in-app |
 
 ### 8.1 Cancel and reschedule (P4 — not Keyloop gate)

@@ -64,8 +64,14 @@ class SpringdocOpenApiContractIT extends AbstractIntegrationTest {
                 .as("implemented booking and availability operations should appear in springdoc")
                 .contains(
                         "POST /api/v1/appointments",
+                        "GET /api/v1/appointments/{appointmentId}",
+                        "POST /api/v1/appointments/{appointmentId}/cancel",
+                        "POST /api/v1/appointments/{appointmentId}/reschedule",
+                        "GET /api/v1/dealerships/{dealershipId}",
                         "GET /api/v1/dealerships/{dealershipId}/availability",
-                        "GET /api/v1/dealerships/{dealershipId}/availability/check");
+                        "GET /api/v1/dealerships/{dealershipId}/availability/check",
+                        "GET /api/v1/dealerships/{dealershipId}/service-types",
+                        "GET /api/v1/appointments");
     }
 
     private static JsonNode loadCommittedContract() throws IOException {

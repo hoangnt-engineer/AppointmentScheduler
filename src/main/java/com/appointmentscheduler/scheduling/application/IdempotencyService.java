@@ -9,6 +9,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -49,6 +51,11 @@ public class IdempotencyService {
 
     public String computeRequestFingerprint(BookAppointmentCommand command) {
         return BookingRequestFingerprint.sha256Hex(command);
+    }
+
+    /** Cancel fingerprint is the appointment id (FR-018b; no request body). */
+    public String computeCancelRequestFingerprint(UUID appointmentId) {
+        return appointmentId.toString();
     }
 
     public Optional<String> findCachedResponseBody(String idempotencyKey, String requestFingerprint) {
@@ -103,6 +110,14 @@ public class IdempotencyService {
             return objectMapper.writeValueAsString(response);
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Failed to serialize appointment response", exception);
+        }
+    }
+
+    public String serializeAppointmentList(List<BookedAppointment> appointments) {
+        try {
+            return objectMapper.writeValueAsString(Map.of("appointments", appointments));
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Failed to serialize appointment list response", exception);
         }
     }
 

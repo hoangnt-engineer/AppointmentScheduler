@@ -39,6 +39,12 @@ $phaseMap['T078'] = 'p3'
 $phaseMap['T116'] = 'p3'
 $phaseMap['T117'] = 'p2'
 $phaseMap['T118'] = 'p1'
+$phaseMap['T119'] = 'p14'
+$phaseMap['T120'] = 'p14'
+$phaseMap['T100'] = 'p13'
+$phaseMap['T101'] = 'p13'
+$phaseMap['T102'] = 'p13'
+$phaseMap['T103'] = 'p13'
 $tasks = [System.Collections.Generic.List[object]]::new()
 foreach ($line in ($tasksMd -split "`n")) {
   if ($line -match '^- \[[ x]\] (T\d{3,4})\s+(.*)$') {

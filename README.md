@@ -10,7 +10,7 @@ Backend service for **resource-constrained** dealership appointments: every book
 |-----------|--------|----------|
 | **Design (current)** | Spec, plan, OpenAPI, tasks **T001–T118**, SDD + [Keyloop traceability](docs/keyloop-submission-positioning.md) | This repo |
 | **Keyloop gate** | US1–US3 — book, availability, tests, README | [tasks.md](specs/001-unified-service-scheduler/tasks.md) through **T056** |
-| **Senior signal** | Shop hours + turnover (FR-024/025) | Phase 13 **T099–T103** |
+| **Senior signal** | Shop hours + turnover (FR-024/025) | Phase 13 **T099–T104** — [quickstart §11](specs/001-unified-service-scheduler/quickstart.md#scenario-11--shop-hours--turnover-p2-senior-slice), SDD [§4.4](docs/system-design.md#44-shop-hours-fr-024) |
 | **Product P4** | Cancel, reschedule | Tasks **T062–T075** |
 
 Implementation: after gate **T086**, work **one [business slice](specs/001-unified-service-scheduler/business-slices.md) (Sxx) per agent** → [tasks.md](specs/001-unified-service-scheduler/tasks.md) TEST then IMPL — [task-tracks.md](specs/001-unified-service-scheduler/task-tracks.md).
@@ -25,6 +25,7 @@ Implementation: after gate **T086**, work **one [business slice](specs/001-unifi
 | [OpenAPI](specs/001-unified-service-scheduler/contracts/openapi.yaml) | REST contract |
 | [Quickstart scenarios](specs/001-unified-service-scheduler/quickstart.md) | Manual acceptance (1–11) |
 | [Production hardening](docs/production-hardening.md) | Assessment vs production auth |
+| [Shop hours & turnover (FR-024/025)](specs/001-unified-service-scheduler/quickstart.md#scenario-11--shop-hours--turnover-p2-senior-slice) | `OpeningHoursIT` / `TurnoverBufferIT`; `scheduling.turnover-minutes` |
 
 ## Prerequisites
 
@@ -70,6 +71,32 @@ curl -s http://localhost:8080/actuator/health
 ```
 
 CI uses the same command with **Spring Security `mockJwt()`**; Keycloak is optional via `docker compose --profile keycloak up -d` (see [T061](specs/001-unified-service-scheduler/tasks.md)).
+
+### Optional JWT via Keycloak (T061)
+
+```bash
+docker compose --profile keycloak up -d
+# Windows PowerShell:
+$env:SPRING_PROFILES_ACTIVE="keycloak"
+./gradlew bootRun
+```
+
+Realm import: [`docker/keycloak/realm-appointment-scheduler.json`](docker/keycloak/realm-appointment-scheduler.json) (`appointment-scheduler` realm, public client `appointment-scheduler-api`, demo user `demo-alex` / `demo` with `customer_id` = Alex’s UUID).
+
+Obtain a token (password grant for local demo only):
+
+```bash
+curl -s -X POST "http://localhost:8081/realms/appointment-scheduler/protocol/openid-connect/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=password" \
+  -d "client_id=appointment-scheduler-api" \
+  -d "username=demo-alex" \
+  -d "password=demo"
+```
+
+Use `access_token` as `Authorization: Bearer …` on `POST /api/v1/appointments` (vehicle must belong to that customer).
+
+**Structured JSON logs (T058):** `SPRING_PROFILES_ACTIVE=json` (Logstash encoder on stdout).
 
 Full manual walkthrough: [quickstart.md](specs/001-unified-service-scheduler/quickstart.md).
 
@@ -176,7 +203,20 @@ curl -s -X POST "$BASE/appointments" \
   }"
 ```
 
-Cancel, reschedule, and JWT flows are documented in [quickstart.md](specs/001-unified-service-scheduler/quickstart.md) scenarios 5, 8–9 when those endpoints ship (**T062–T075**).
+### Cancel and reschedule (US6/US7 — quickstart 8–9)
+
+After booking (`201`), note the `id` field:
+
+```bash
+APPT=<appointment-uuid-from-201-response>
+curl -s "$BASE/appointments/$APPT"
+curl -s -X POST "$BASE/appointments/$APPT/cancel"
+curl -s -X POST "$BASE/appointments/$APPT/reschedule" \
+  -H "Content-Type: application/json" \
+  -d '{ "startTime": "2030-06-16T10:00:00Z" }'
+```
+
+Full edge scenarios: [quickstart.md](specs/001-unified-service-scheduler/quickstart.md) §8–9.
 
 ## Differentiators (why this is not “CRUD + calendar”)
 

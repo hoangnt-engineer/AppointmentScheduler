@@ -41,4 +41,16 @@ public class SchedulingProblemException extends RuntimeException {
     public static SchedulingProblemException rangeTooWide(String detail) {
         return new SchedulingProblemException(HttpStatus.BAD_REQUEST, "RANGE_TOO_WIDE", detail);
     }
+
+    public static SchedulingProblemException notFound(String detail) {
+        return new SchedulingProblemException(HttpStatus.NOT_FOUND, "NOT_FOUND", detail);
+    }
+
+    public static SchedulingProblemException accessDenied(String detail) {
+        return new SchedulingProblemException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", detail);
+    }
+
+    public static SchedulingProblemException appointmentNotConfirmable(String detail) {
+        return new SchedulingProblemException(HttpStatus.CONFLICT, "APPOINTMENT_NOT_CONFIRMABLE", detail);
+    }
 }

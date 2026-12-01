@@ -18,13 +18,15 @@ class ConfirmedResourceScheduleTest {
     void overlappingBooking_marksTechnicianAndBayOccupied() {
         Instant bookedStart = Instant.parse("2030-01-01T10:00:00Z");
         Instant bookedEnd = Instant.parse("2030-01-01T11:00:00Z");
+        SchedulingPolicy policy = SchedulingPolicy.withTurnoverMinutes(0);
         ConfirmedResourceSchedule schedule =
                 ConfirmedResourceSchedule.index(
                         List.of(
                                 new ConfirmedResourceSchedule.ConfirmedBookingInterval(
                                         TECHNICIAN,
                                         BAY,
-                                        new ServiceInterval(bookedStart, bookedEnd))));
+                                        new ServiceInterval(bookedStart, bookedEnd))),
+                        policy);
 
         assertTrue(
                 schedule.technicianOccupied(
@@ -40,6 +42,7 @@ class ConfirmedResourceScheduleTest {
 
     @Test
     void adjacentHalfOpenIntervals_doNotOverlap() {
+        SchedulingPolicy policy = SchedulingPolicy.withTurnoverMinutes(0);
         ConfirmedResourceSchedule schedule =
                 ConfirmedResourceSchedule.index(
                         List.of(
@@ -48,7 +51,8 @@ class ConfirmedResourceScheduleTest {
                                         BAY,
                                         new ServiceInterval(
                                                 Instant.parse("2030-01-01T10:00:00Z"),
-                                                Instant.parse("2030-01-01T11:00:00Z")))));
+                                                Instant.parse("2030-01-01T11:00:00Z")))),
+                        policy);
 
         assertFalse(
                 schedule.technicianOccupied(

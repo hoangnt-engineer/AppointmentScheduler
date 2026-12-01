@@ -5,6 +5,7 @@ import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointR
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -42,10 +43,17 @@ public class SecurityConfig {
     SecurityFilterChain schedulingApiSecurity(
             HttpSecurity http,
             ObjectProvider<JwtDecoder> jwtDecoder,
-            RejectBearerWithoutJwtDecoderFilter rejectBearerWithoutJwtDecoderFilter)
+            RejectBearerWithoutJwtDecoderFilter rejectBearerWithoutJwtDecoderFilter,
+            ApiAccessDeniedHandler apiAccessDeniedHandler)
             throws Exception {
+        BookingScopeAuthorizationManager bookingScopes = new BookingScopeAuthorizationManager();
         http.securityMatcher("/api/**")
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/api/v1/appointments")
+                        .access(bookingScopes)
+                        .anyRequest()
+                        .permitAll())
+                .exceptionHandling(ex -> ex.accessDeniedHandler(apiAccessDeniedHandler))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(rejectBearerWithoutJwtDecoderFilter, AnonymousAuthenticationFilter.class);

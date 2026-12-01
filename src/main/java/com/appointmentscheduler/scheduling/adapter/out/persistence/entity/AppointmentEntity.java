@@ -119,4 +119,17 @@ public class AppointmentEntity {
         entity.createdAt = createdAt;
         return entity;
     }
+
+    public void markCancelled() {
+        this.status = AppointmentStatus.CANCELLED;
+    }
+
+    public void reschedule(
+            Instant startAt, Instant endAt, UUID technicianId, UUID serviceBayId) {
+        this.startAt = startAt;
+        this.endAt = endAt;
+        this.technicianId = technicianId;
+        this.serviceBayId = serviceBayId;
+        this.status = AppointmentStatus.CONFIRMED;
+    }
 }

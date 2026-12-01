@@ -17,7 +17,7 @@ class AutoAssignTieBreakTest {
 
     @BeforeEach
     void setUp() {
-        policy = new SchedulingPolicy();
+        policy = SchedulingPolicy.withTurnoverMinutes(0);
     }
 
     @Test

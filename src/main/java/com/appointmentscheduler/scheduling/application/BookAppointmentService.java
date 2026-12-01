@@ -35,6 +35,7 @@ public class BookAppointmentService {
     private final ServiceBayRepository serviceBayRepository;
     private final AppointmentRepository appointmentRepository;
     private final IdempotencyService idempotencyService;
+    private final DealershipSchedulingContextLoader schedulingContextLoader;
     private final Counter bookingConflicts;
 
     public BookAppointmentService(
@@ -48,6 +49,7 @@ public class BookAppointmentService {
             ServiceBayRepository serviceBayRepository,
             AppointmentRepository appointmentRepository,
             IdempotencyService idempotencyService,
+            DealershipSchedulingContextLoader schedulingContextLoader,
             MeterRegistry meterRegistry) {
         this.clock = clock;
         this.schedulingPolicy = schedulingPolicy;
@@ -59,6 +61,7 @@ public class BookAppointmentService {
         this.serviceBayRepository = serviceBayRepository;
         this.appointmentRepository = appointmentRepository;
         this.idempotencyService = idempotencyService;
+        this.schedulingContextLoader = schedulingContextLoader;
         this.bookingConflicts = meterRegistry.counter("booking.conflicts");
     }
 
@@ -103,6 +106,13 @@ public class BookAppointmentService {
 
         ServiceInterval interval =
                 ServiceInterval.fromStartAndDurationMinutes(command.startTime(), serviceType.getDurationMinutes());
+        DealershipSchedulingContextLoader.DealershipSchedulingContext schedulingContext =
+                schedulingContextLoader.load(command.dealershipId());
+        if (!schedulingPolicy.isIntervalWithinShopHours(
+                schedulingContext.zoneId(), schedulingContext.shopHours(), interval)) {
+            throw SchedulingProblemException.validationError(
+                    "The requested time is outside dealership opening hours");
+        }
 
         TechnicianBayPair pair =
                 resourcePairResolver.resolve(
@@ -114,10 +124,19 @@ public class BookAppointmentService {
 
         lockResourcesInAscendingOrder(pair.technicianId(), pair.serviceBayId());
 
+        int turnoverMinutes = schedulingPolicy.turnoverMinutes();
         if (appointmentRepository.hasConfirmedTechnicianOverlap(
-                        pair.technicianId(), interval.start(), interval.end(), null)
+                        pair.technicianId(),
+                        interval.start(),
+                        interval.end(),
+                        null,
+                        turnoverMinutes)
                 || appointmentRepository.hasConfirmedServiceBayOverlap(
-                        pair.serviceBayId(), interval.start(), interval.end(), null)) {
+                        pair.serviceBayId(),
+                        interval.start(),
+                        interval.end(),
+                        null,
+                        turnoverMinutes)) {
             bookingConflicts.increment();
             throw SchedulingProblemException.bookingConflict("The requested slot is no longer available");
         }

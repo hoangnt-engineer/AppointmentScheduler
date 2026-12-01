@@ -29,6 +29,23 @@ public class CustomerResolver {
         return vehicleOwnerCustomerId;
     }
 
+    /** FR-023 / F3-5: list calls need JWT customer or explicit {@code customerId} query param. */
+    public UUID resolveForAppointmentList(UUID queryCustomerId) {
+        Optional<UUID> tokenCustomer = customerIdFromAccessToken();
+        if (tokenCustomer.isPresent()) {
+            if (queryCustomerId != null && !queryCustomerId.equals(tokenCustomer.get())) {
+                throw SchedulingProblemException.validationError(
+                        "customerId does not match the authenticated customer");
+            }
+            return tokenCustomer.get();
+        }
+        if (queryCustomerId == null) {
+            throw SchedulingProblemException.validationError(
+                    "customerId query parameter is required when the call is unauthenticated");
+        }
+        return queryCustomerId;
+    }
+
     private static Optional<UUID> customerIdFromAccessToken() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (!(authentication instanceof JwtAuthenticationToken jwtAuth)) {

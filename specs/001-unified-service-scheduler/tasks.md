@@ -150,16 +150,16 @@
 - [x] T055 [IMPL] [US3] Actuator health/readiness only public
 - [x] T076 [TEST] [P] [US3] `src/test/java/.../scheduling/web/ProblemDetailsIT` (SC-005) — after **T021** / **T039** IMPL; **before T056**
 - [x] T056 [VERIFY] [US3] Full `./gradlew test` (SC-004) — requires **T115**
-- [ ] T057 [DOC] [US3] Optional `docs/video-outline.md`
+- [x] T057 [DOC] [US3] Optional `docs/video-outline.md`
 
 ---
 
 ## Phase 6: Polish
 
-- [ ] T058 [IMPL] [P] `logback-spring.xml` JSON
-- [ ] T059 [VERIFY] [P] OpenAPI contract alignment
-- [ ] T060 [VERIFY] Manual quickstart **1–10** (Keyloop gate; scenario **11** = FR-024/025 — run with **T103** after Phase 13)
-- [ ] T061 [IMPL] [P] Optional Keycloak realm + README JWT path
+- [x] T058 [IMPL] [P] `logback-spring.xml` JSON
+- [x] T059 [VERIFY] [P] OpenAPI contract alignment
+- [x] T060 [VERIFY] Manual quickstart **1–10** (Keyloop gate; scenario **11** = FR-024/025 — run with **T103** after Phase 13)
+- [x] T061 [IMPL] [P] Optional Keycloak realm + README JWT path
 
 ---
 
@@ -167,19 +167,19 @@
 
 ### Tests
 
-- [ ] T062 [TEST] [P] [US6] `CancelAppointmentIT` (book → GET → cancel → slot released)
-- [ ] T063 [TEST] [P] [US6] `CancelAppointmentRulesIT`
+- [x] T062 [TEST] [P] [US6] `CancelAppointmentIT` (book → GET → cancel → slot released)
+- [x] T063 [TEST] [P] [US6] `CancelAppointmentRulesIT`
 
 ### Implementation
 
-- [ ] T064 [IMPL] [US6] `CancelAppointmentService`
-- [ ] T065 [IMPL] [US6] `GET /appointments/{id}`
-- [ ] T066 [IMPL] [US6] `POST …/cancel`
-- [ ] T067 [VERIFY] [US6] Confirm `CANCELLED` in **T009** schema/entity — no migration if already in V1
+- [x] T064 [IMPL] [US6] `CancelAppointmentService`
+- [x] T065 [IMPL] [US6] `GET /appointments/{id}`
+- [x] T066 [IMPL] [US6] `POST …/cancel`
+- [x] T067 [VERIFY] [US6] Confirm `CANCELLED` in **T009** schema/entity — no migration if already in V1
 
 ### Verify
 
-- [ ] T068 [VERIFY] [US6] `./gradlew test --tests '*Cancel*'` — quickstart 8
+- [x] T068 [VERIFY] [US6] `./gradlew test --tests '*Cancel*'` — quickstart 8
 
 ---
 
@@ -187,19 +187,19 @@
 
 ### Tests
 
-- [ ] T069 [TEST] [P] [US7] `RescheduleAppointmentIT`
-- [ ] T070 [TEST] [P] [US7] `RescheduleConflictIT` (SC-008)
+- [x] T069 [TEST] [P] [US7] `RescheduleAppointmentIT`
+- [x] T070 [TEST] [P] [US7] `RescheduleConflictIT` (SC-008)
 
 ### Implementation
 
-- [ ] T071 [IMPL] [US7] `RescheduleAppointmentService` (exclude self from overlap)
-- [ ] T072 [IMPL] [US7] `POST …/reschedule` + DTO
-- [ ] T073 [IMPL] [P] [US7] OpenAPI sync for cancel/reschedule/GET
-- [ ] T074 [DOC] [US7] README cURL cancel/reschedule (if not T054)
+- [x] T071 [IMPL] [US7] `RescheduleAppointmentService` (exclude self from overlap)
+- [x] T072 [IMPL] [US7] `POST …/reschedule` + DTO
+- [x] T073 [IMPL] [P] [US7] OpenAPI sync for cancel/reschedule/GET
+- [x] T074 [DOC] [US7] README cURL cancel/reschedule (if not T054)
 
 ### Verify
 
-- [ ] T075 [VERIFY] [US7] `./gradlew test --tests '*Reschedule*'` — quickstart 9
+- [x] T075 [VERIFY] [US7] `./gradlew test --tests '*Reschedule*'` — quickstart 9
 
 ---
 
@@ -207,19 +207,19 @@
 
 ### Tests
 
-- [ ] T079 [TEST] [P] [US1] `LockTimeoutIT`
-- [ ] T081 [TEST] [P] `ObservabilitySmokeIT`
+- [x] T079 [TEST] [P] [US1] `LockTimeoutIT`
+- [x] T081 [TEST] [P] `ObservabilitySmokeIT`
 
 ### Implementation
 
-- [ ] T080 [IMPL] [US1] `IdempotencyPurgeJob` — after **T030/T037**
+- [x] T080 [IMPL] [US1] `IdempotencyPurgeJob` — after **T030/T037**
 
 ### Infrastructure / doc
 
-- [ ] T082 [INFRA] [P] Compose `app` service + Dockerfile
-- [ ] T083 [INFRA] [P] `.github/workflows/ci.yml`
-- [ ] T084 [INFRA] [P] CI OpenAPI contract check
-- [ ] T085 [DOC] [P] Regenerate `tasks-board.html`
+- [x] T082 [INFRA] [P] Compose `app` service + Dockerfile
+- [x] T083 [INFRA] [P] `.github/workflows/ci.yml`
+- [x] T084 [INFRA] [P] CI OpenAPI contract check
+- [x] T085 [DOC] [P] Regenerate `tasks-board.html`
 
 ---
 
@@ -227,15 +227,15 @@
 
 ### Tests
 
-- [ ] T111 [TEST] [P] [US2] `DealershipGetIT` (FR-021)
-- [ ] T088 [TEST] [P] [US2] `DealershipServiceTypesIT` (FR-022)
-- [ ] T089 [TEST] [P] [US3] `AppointmentListIT` (FR-023)
+- [x] T111 [TEST] [P] [US2] `DealershipGetIT` (FR-021)
+- [x] T088 [TEST] [P] [US2] `DealershipServiceTypesIT` (FR-022)
+- [x] T089 [TEST] [P] [US3] `AppointmentListIT` (FR-023)
 
 ### Implementation (after matching TEST)
 
-- [ ] T087 [IMPL] [US2] `GET /dealerships/{id}` + `DealershipController`
-- [ ] T106 [IMPL] [US2] `GET …/service-types` (after **T088**)
-- [ ] T107 [IMPL] [US3] `GET /appointments` list (after **T089**)
+- [x] T087 [IMPL] [US2] `GET /dealerships/{id}` + `DealershipController`
+- [x] T106 [IMPL] [US2] `GET …/service-types` (after **T088**)
+- [x] T107 [IMPL] [US3] `GET /appointments` list (after **T089**)
 
 **Order**: **T111** → **T087**; **T088** → **T106**; **T089** → **T107**.
 
@@ -245,15 +245,15 @@
 
 ### Tests
 
-- [ ] T090 [TEST] [P] [US6] `CancelPolicyIT`
-- [ ] T091 [TEST] [P] [US7] `RescheduleCancelledIT`
-- [ ] T092 [TEST] [P] [US7] `ConcurrentRescheduleIT`
-- [ ] T093 [TEST] [P] [US6] `ConcurrentCancelBookIT`
-- [ ] T094 [TEST] [P] [US6] `CancelIdempotencyIT` (FR-018b)
+- [x] T090 [TEST] [P] [US6] `CancelPolicyIT`
+- [x] T091 [TEST] [P] [US7] `RescheduleCancelledIT`
+- [x] T092 [TEST] [P] [US7] `ConcurrentRescheduleIT`
+- [x] T093 [TEST] [P] [US6] `ConcurrentCancelBookIT`
+- [x] T094 [TEST] [P] [US6] `CancelIdempotencyIT` (FR-018b)
 
 ### Implementation (after T094 TEST)
 
-- [ ] T108 [IMPL] [US6] Cancel `Idempotency-Key` in `CancelAppointmentService`
+- [x] T108 [IMPL] [US6] Cancel `Idempotency-Key` in `CancelAppointmentService`
 
 ---
 
@@ -261,19 +261,19 @@
 
 ### Tests
 
-- [ ] T095 [TEST] [P] [US4] `OAuthScopeIT`
+- [x] T095 [TEST] [P] [US4] `OAuthScopeIT`
 
 ### Implementation
 
-- [ ] T109 [IMPL] [US4] OAuth scopes + springdoc PKCE (extends **T061**)
+- [x] T109 [IMPL] [US4] OAuth scopes + springdoc PKCE (extends **T061**)
 
 ### Tests
 
-- [ ] T096 [TEST] [US5] `AdminResourceIT` (happy path + cross-dealership deny)
+- [x] T096 [TEST] [US5] `AdminResourceIT` (happy path + cross-dealership deny)
 
 ### Implementation
 
-- [ ] T110 [IMPL] [US5] Admin CRUD stub APIs (document non-gating in SDD)
+- [x] T110 [IMPL] [US5] Admin CRUD stub APIs (document non-gating in SDD)
 
 ### Doc (done in repo)
 
@@ -287,22 +287,22 @@
 
 ### Infrastructure
 
-- [ ] T099 [INFRA] [P] Flyway `src/main/resources/db/migration/V3__opening_hours.sql` + JPA entity per [data-model.md](./data-model.md) § `dealership_opening_hours` (`day_of_week`, `opens_at`, `closes_at`) + seed (FR-024)
+- [x] T099 [INFRA] [P] Flyway `src/main/resources/db/migration/V3__opening_hours.sql` + JPA entity per [data-model.md](./data-model.md) § `dealership_opening_hours` (`day_of_week`, `opens_at`, `closes_at`) + seed (FR-024)
 
 ### Domain + unit tests (TEST after T100)
 
-- [ ] T100 [IMPL] [P] `ShopHours.java` domain
-- [ ] T101 [TEST] [US2] `ShopHoursTest` + `SchedulingPolicyHoursTest` — **after T100**; no HTTP
+- [x] T100 [IMPL] [P] `ShopHours.java` domain
+- [x] T101 [TEST] [US2] `ShopHoursTest` + `SchedulingPolicyHoursTest` — **after T100**; no HTTP
 
 ### Policy + integration
 
-- [ ] T105 [IMPL] [US2] `SchedulingPolicy` + shop hours (FR-024) — **after T101**
-- [ ] T102 [IMPL] [US2] Turnover in `SchedulingPolicy` (FR-025) — **after T105**
-- [ ] T103 [TEST] [P] [US2] `OpeningHoursIT` + `TurnoverBufferIT` — quickstart **11**; **after T102**
+- [x] T105 [IMPL] [US2] `SchedulingPolicy` + shop hours (FR-024) — **after T101**
+- [x] T102 [IMPL] [US2] Turnover in `SchedulingPolicy` (FR-025) — **after T105**
+- [x] T103 [TEST] [P] [US2] `OpeningHoursIT` + `TurnoverBufferIT` — quickstart **11**; **after T102**
 
 ### Doc
 
-- [ ] T104 [DOC] [US3] README / positioning / production-hardening links
+- [x] T104 [DOC] [US3] README / positioning / production-hardening links
 
 **Depends**: **T020**; recommended after **T049**. CI profile: `turnover-minutes: 0` optional.
 

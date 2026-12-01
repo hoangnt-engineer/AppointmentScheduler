@@ -3,81 +3,97 @@ package com.appointmentscheduler.scheduling.adapter.out.persistence;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.AppointmentEntity;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.AppointmentStatus;
 import java.time.Instant;
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface AppointmentRepository extends JpaRepository<AppointmentEntity, UUID> {
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM AppointmentEntity a WHERE a.id = :id")
+    Optional<AppointmentEntity> findByIdForUpdate(@Param("id") UUID id);
+
     @Query(
-            """
-            SELECT CASE WHEN COUNT(a) > 0 THEN true ELSE false END
-            FROM AppointmentEntity a
-            WHERE a.technicianId = :technicianId
-              AND a.status = :status
-              AND a.startAt < :endAt
-              AND a.endAt > :startAt
-              AND (:excludeId IS NULL OR a.id <> :excludeId)
-            """)
-    boolean existsTechnicianOverlap(
+            value =
+                    """
+            SELECT EXISTS (
+              SELECT 1
+              FROM appointment a
+              WHERE a.technician_id = :technicianId
+                AND a.status = 'CONFIRMED'
+                AND a.start_at < :endAt
+                AND a.end_at + make_interval(mins => :turnoverMinutes) > :startAt
+                AND (CAST(:excludeId AS uuid) IS NULL OR a.id <> CAST(:excludeId AS uuid))
+            )
+            """,
+            nativeQuery = true)
+    boolean existsConfirmedTechnicianOverlap(
             @Param("technicianId") UUID technicianId,
             @Param("startAt") Instant startAt,
             @Param("endAt") Instant endAt,
-            @Param("status") AppointmentStatus status,
+            @Param("turnoverMinutes") int turnoverMinutes,
             @Param("excludeId") UUID excludeId);
 
     @Query(
-            """
-            SELECT CASE WHEN COUNT(a) > 0 THEN true ELSE false END
-            FROM AppointmentEntity a
-            WHERE a.serviceBayId = :serviceBayId
-              AND a.status = :status
-              AND a.startAt < :endAt
-              AND a.endAt > :startAt
-              AND (:excludeId IS NULL OR a.id <> :excludeId)
-            """)
-    boolean existsServiceBayOverlap(
+            value =
+                    """
+            SELECT EXISTS (
+              SELECT 1
+              FROM appointment a
+              WHERE a.service_bay_id = :serviceBayId
+                AND a.status = 'CONFIRMED'
+                AND a.start_at < :endAt
+                AND a.end_at + make_interval(mins => :turnoverMinutes) > :startAt
+                AND (CAST(:excludeId AS uuid) IS NULL OR a.id <> CAST(:excludeId AS uuid))
+            )
+            """,
+            nativeQuery = true)
+    boolean existsConfirmedServiceBayOverlap(
             @Param("serviceBayId") UUID serviceBayId,
             @Param("startAt") Instant startAt,
             @Param("endAt") Instant endAt,
-            @Param("status") AppointmentStatus status,
+            @Param("turnoverMinutes") int turnoverMinutes,
             @Param("excludeId") UUID excludeId);
 
     default boolean hasConfirmedTechnicianOverlap(
-            UUID technicianId, Instant startAt, Instant endAt, UUID excludeId) {
-        return existsTechnicianOverlap(
-                technicianId, startAt, endAt, AppointmentStatus.CONFIRMED, excludeId);
+            UUID technicianId, Instant startAt, Instant endAt, UUID excludeId, int turnoverMinutes) {
+        return existsConfirmedTechnicianOverlap(
+                technicianId, startAt, endAt, turnoverMinutes, excludeId);
     }
 
     default boolean hasConfirmedServiceBayOverlap(
-            UUID serviceBayId, Instant startAt, Instant endAt, UUID excludeId) {
-        return existsServiceBayOverlap(
-                serviceBayId, startAt, endAt, AppointmentStatus.CONFIRMED, excludeId);
+            UUID serviceBayId, Instant startAt, Instant endAt, UUID excludeId, int turnoverMinutes) {
+        return existsConfirmedServiceBayOverlap(
+                serviceBayId, startAt, endAt, turnoverMinutes, excludeId);
     }
 
     @Query(
-            """
-            SELECT a.technicianId AS technicianId,
-                   a.serviceBayId AS serviceBayId,
-                   a.startAt AS startAt,
-                   a.endAt AS endAt
-            FROM AppointmentEntity a
-            WHERE a.dealershipId = :dealershipId
-              AND a.status = :status
-              AND a.startAt < :windowEnd
-              AND a.endAt > :windowStart
-            """)
+            value =
+                    """
+            SELECT a.technician_id AS technicianId,
+                   a.service_bay_id AS serviceBayId,
+                   a.start_at AS startAt,
+                   a.end_at AS endAt
+            FROM appointment a
+            WHERE a.dealership_id = :dealershipId
+              AND a.status = 'CONFIRMED'
+              AND a.start_at < :windowEnd
+              AND a.end_at + make_interval(mins => :turnoverMinutes) > :windowStart
+            """,
+            nativeQuery = true)
     List<ConfirmedAppointmentIntervalView> findConfirmedIntervalsByDealershipOverlapping(
             @Param("dealershipId") UUID dealershipId,
             @Param("windowStart") Instant windowStart,
             @Param("windowEnd") Instant windowEnd,
-            @Param("status") AppointmentStatus status);
+            @Param("turnoverMinutes") int turnoverMinutes);
 
-    default List<ConfirmedAppointmentIntervalView> findConfirmedIntervalsByDealershipOverlapping(
-            UUID dealershipId, Instant windowStart, Instant windowEnd) {
-        return findConfirmedIntervalsByDealershipOverlapping(
-                dealershipId, windowStart, windowEnd, AppointmentStatus.CONFIRMED);
-    }
+    List<AppointmentEntity> findByCustomerIdOrderByStartAtAsc(UUID customerId);
+
+    List<AppointmentEntity> findByCustomerIdAndStatusOrderByStartAtAsc(
+            UUID customerId, AppointmentStatus status);
 }

@@ -76,6 +76,30 @@ class FlywayMigrationIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void v3SeedsWeekdayOpeningHoursForDemoDealership() {
+        Long rowCount =
+                jdbcTemplate.queryForObject(
+                        """
+                        SELECT count(*) FROM dealership_opening_hours
+                        WHERE dealership_id = ?
+                        """,
+                        Long.class,
+                        DemoIds.DEALERSHIP);
+        assertThat(rowCount).isEqualTo(5);
+
+        var bounds =
+                jdbcTemplate.queryForMap(
+                        """
+                        SELECT min(opens_at) AS earliest_open, max(closes_at) AS latest_close
+                        FROM dealership_opening_hours
+                        WHERE dealership_id = ?
+                        """,
+                        DemoIds.DEALERSHIP);
+        assertThat(bounds.get("earliest_open").toString()).startsWith("08:00");
+        assertThat(bounds.get("latest_close").toString()).startsWith("17:00");
+    }
+
+    @Test
     void seedPopulatesTechnicianSkillMatrix() {
         Long rowCount = jdbcTemplate.queryForObject("SELECT count(*) FROM technician_skill", Long.class);
         assertThat(rowCount).isGreaterThanOrEqualTo(3);

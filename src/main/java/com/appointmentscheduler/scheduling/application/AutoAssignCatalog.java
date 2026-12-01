@@ -3,8 +3,10 @@ package com.appointmentscheduler.scheduling.application;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.ServiceBayEntity;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.TechnicianEntity;
 import com.appointmentscheduler.scheduling.domain.ServiceInterval;
+import com.appointmentscheduler.scheduling.domain.ShopHours;
 import com.appointmentscheduler.scheduling.domain.TechnicianBayPair;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -25,6 +27,8 @@ public final class AutoAssignCatalog {
     private final Set<UUID> bayIdsSupportingServiceType;
     private final Map<UUID, Set<UUID>> skillIdsByTechnicianId;
     private final Set<UUID> baySupportedServiceTypeIds;
+    private final ZoneId dealershipZoneId;
+    private final ShopHours shopHours;
     private final SchedulingPolicy schedulingPolicy;
     private final ConfirmedResourceSchedule confirmedBookings;
 
@@ -36,6 +40,8 @@ public final class AutoAssignCatalog {
             List<ServiceBayEntity> bays,
             Set<UUID> bayIdsSupportingServiceType,
             Map<UUID, Set<UUID>> skillIdsByTechnicianId,
+            ZoneId dealershipZoneId,
+            ShopHours shopHours,
             SchedulingPolicy schedulingPolicy,
             ConfirmedResourceSchedule confirmedBookings) {
         this.dealershipId = Objects.requireNonNull(dealershipId);
@@ -46,11 +52,17 @@ public final class AutoAssignCatalog {
         this.bayIdsSupportingServiceType = Set.copyOf(bayIdsSupportingServiceType);
         this.skillIdsByTechnicianId = Map.copyOf(skillIdsByTechnicianId);
         this.baySupportedServiceTypeIds = Set.of(serviceTypeId);
+        this.dealershipZoneId = Objects.requireNonNull(dealershipZoneId, "dealershipZoneId");
+        this.shopHours = Objects.requireNonNull(shopHours, "shopHours");
         this.schedulingPolicy = schedulingPolicy;
         this.confirmedBookings = Objects.requireNonNull(confirmedBookings);
     }
 
     public Optional<TechnicianBayPair> findLowestFreePair(ServiceInterval interval) {
+        if (!schedulingPolicy.isIntervalWithinShopHours(dealershipZoneId, shopHours, interval)) {
+            return Optional.empty();
+        }
+
         Instant startAt = interval.start();
         Instant endAt = interval.end();
 

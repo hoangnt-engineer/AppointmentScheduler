@@ -15,16 +15,19 @@ import java.util.stream.Collectors;
 public final class ConfirmedResourceSchedule {
 
     private static final ConfirmedResourceSchedule EMPTY =
-            new ConfirmedResourceSchedule(Map.of(), Map.of());
+            new ConfirmedResourceSchedule(Map.of(), Map.of(), SchedulingPolicy.withTurnoverMinutes(0));
 
     private final Map<UUID, List<ServiceInterval>> intervalsByTechnicianId;
     private final Map<UUID, List<ServiceInterval>> intervalsByServiceBayId;
+    private final SchedulingPolicy schedulingPolicy;
 
     ConfirmedResourceSchedule(
             Map<UUID, List<ServiceInterval>> intervalsByTechnicianId,
-            Map<UUID, List<ServiceInterval>> intervalsByServiceBayId) {
+            Map<UUID, List<ServiceInterval>> intervalsByServiceBayId,
+            SchedulingPolicy schedulingPolicy) {
         this.intervalsByTechnicianId = copyIntervalMap(intervalsByTechnicianId);
         this.intervalsByServiceBayId = copyIntervalMap(intervalsByServiceBayId);
+        this.schedulingPolicy = Objects.requireNonNull(schedulingPolicy, "schedulingPolicy");
     }
 
     private static Map<UUID, List<ServiceInterval>> copyIntervalMap(Map<UUID, List<ServiceInterval>> source) {
@@ -32,14 +35,19 @@ public final class ConfirmedResourceSchedule {
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
     }
 
-    static ConfirmedResourceSchedule empty() {
-        return EMPTY;
+    static ConfirmedResourceSchedule empty(SchedulingPolicy schedulingPolicy) {
+        if (schedulingPolicy.turnoverMinutes() == 0) {
+            return EMPTY;
+        }
+        return new ConfirmedResourceSchedule(Map.of(), Map.of(), schedulingPolicy);
     }
 
-    static ConfirmedResourceSchedule index(List<ConfirmedBookingInterval> confirmedBookings) {
+    static ConfirmedResourceSchedule index(
+            List<ConfirmedBookingInterval> confirmedBookings, SchedulingPolicy schedulingPolicy) {
         Objects.requireNonNull(confirmedBookings, "confirmedBookings");
+        Objects.requireNonNull(schedulingPolicy, "schedulingPolicy");
         if (confirmedBookings.isEmpty()) {
-            return empty();
+            return empty(schedulingPolicy);
         }
 
         Map<UUID, List<ServiceInterval>> byTechnician = new HashMap<>();
@@ -51,7 +59,7 @@ public final class ConfirmedResourceSchedule {
                     .add(interval);
             byBay.computeIfAbsent(booking.serviceBayId(), ignored -> new ArrayList<>()).add(interval);
         }
-        return new ConfirmedResourceSchedule(byTechnician, byBay);
+        return new ConfirmedResourceSchedule(byTechnician, byBay, schedulingPolicy);
     }
 
     boolean technicianOccupied(UUID technicianId, Instant startAt, Instant endAt) {
@@ -62,12 +70,13 @@ public final class ConfirmedResourceSchedule {
         return resourceOccupied(intervalsByServiceBayId.get(serviceBayId), startAt, endAt);
     }
 
-    private static boolean resourceOccupied(List<ServiceInterval> booked, Instant startAt, Instant endAt) {
+    private boolean resourceOccupied(List<ServiceInterval> booked, Instant startAt, Instant endAt) {
         if (booked == null || booked.isEmpty()) {
             return false;
         }
         for (ServiceInterval interval : booked) {
-            if (IntervalOverlap.overlaps(startAt, endAt, interval.start(), interval.end())) {
+            ServiceInterval busy = schedulingPolicy.effectiveBusyInterval(interval);
+            if (IntervalOverlap.overlaps(startAt, endAt, busy.start(), busy.end())) {
                 return true;
             }
         }

@@ -16,6 +16,39 @@ public final class BookingTestSupport {
         return BOOKING_PATH;
     }
 
+    public static String appointmentPath(UUID appointmentId) {
+        return BOOKING_PATH + "/" + appointmentId;
+    }
+
+    public static String cancelPath(UUID appointmentId) {
+        return appointmentPath(appointmentId) + "/cancel";
+    }
+
+    public static String reschedulePath(UUID appointmentId) {
+        return appointmentPath(appointmentId) + "/reschedule";
+    }
+
+    public static String rescheduleJson(String startTime) {
+        return """
+                {
+                  "startTime": "%s"
+                }
+                """
+                .formatted(startTime);
+    }
+
+    public static String rescheduleExplicitPairJson(
+            String startTime, UUID technicianId, UUID serviceBayId) {
+        return """
+                {
+                  "startTime": "%s",
+                  "technicianId": "%s",
+                  "serviceBayId": "%s"
+                }
+                """
+                .formatted(startTime, technicianId, serviceBayId);
+    }
+
     public static String autoAssignJson(
             UUID vehicleId, UUID serviceTypeId, UUID dealershipId, String startTime) {
         return """

@@ -38,6 +38,7 @@ public class ResourcePairResolver {
     private final ServiceTypeSkillRepository serviceTypeSkillRepository;
     private final BayServiceTypeRepository bayServiceTypeRepository;
     private final AppointmentRepository appointmentRepository;
+    private final DealershipSchedulingContextLoader schedulingContextLoader;
 
     public ResourcePairResolver(
             SchedulingPolicy schedulingPolicy,
@@ -46,7 +47,8 @@ public class ResourcePairResolver {
             TechnicianSkillRepository technicianSkillRepository,
             ServiceTypeSkillRepository serviceTypeSkillRepository,
             BayServiceTypeRepository bayServiceTypeRepository,
-            AppointmentRepository appointmentRepository) {
+            AppointmentRepository appointmentRepository,
+            DealershipSchedulingContextLoader schedulingContextLoader) {
         this.schedulingPolicy = schedulingPolicy;
         this.technicianRepository = technicianRepository;
         this.serviceBayRepository = serviceBayRepository;
@@ -54,6 +56,7 @@ public class ResourcePairResolver {
         this.serviceTypeSkillRepository = serviceTypeSkillRepository;
         this.bayServiceTypeRepository = bayServiceTypeRepository;
         this.appointmentRepository = appointmentRepository;
+        this.schedulingContextLoader = schedulingContextLoader;
     }
 
     public TechnicianBayPair resolve(
@@ -106,6 +109,8 @@ public class ResourcePairResolver {
         Set<UUID> serviceBayIdSet = bays.stream().map(ServiceBayEntity::getId).collect(Collectors.toSet());
         ConfirmedResourceSchedule confirmedBookings =
                 buildConfirmedSchedule(dealershipId, windowStart, windowEnd, technicianIdSet, serviceBayIdSet);
+        DealershipSchedulingContextLoader.DealershipSchedulingContext schedulingContext =
+                schedulingContextLoader.load(dealershipId);
 
         return new AutoAssignCatalog(
                 dealershipId,
@@ -115,6 +120,8 @@ public class ResourcePairResolver {
                 bays,
                 bayIdsSupportingServiceType,
                 skillIdsByTechnicianId,
+                schedulingContext.zoneId(),
+                schedulingContext.shopHours(),
                 schedulingPolicy,
                 confirmedBookings);
     }
@@ -126,11 +133,11 @@ public class ResourcePairResolver {
             Set<UUID> technicianIds,
             Set<UUID> serviceBayIds) {
         if (technicianIds.isEmpty() && serviceBayIds.isEmpty()) {
-            return ConfirmedResourceSchedule.empty();
+            return ConfirmedResourceSchedule.empty(schedulingPolicy);
         }
         List<ConfirmedAppointmentIntervalView> rows =
                 appointmentRepository.findConfirmedIntervalsByDealershipOverlapping(
-                        dealershipId, windowStart, windowEnd);
+                        dealershipId, windowStart, windowEnd, schedulingPolicy.turnoverMinutes());
         List<ConfirmedResourceSchedule.ConfirmedBookingInterval> intervals = new ArrayList<>(rows.size());
         for (ConfirmedAppointmentIntervalView row : rows) {
             intervals.add(
@@ -139,7 +146,7 @@ public class ResourcePairResolver {
                             row.getServiceBayId(),
                             new ServiceInterval(row.getStartAt(), row.getEndAt())));
         }
-        return ConfirmedResourceSchedule.index(intervals);
+        return ConfirmedResourceSchedule.index(intervals, schedulingPolicy);
     }
 
     private TechnicianBayPair resolveExplicit(

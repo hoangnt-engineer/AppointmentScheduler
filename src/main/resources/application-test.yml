@@ -22,3 +22,4 @@ management:
 
 scheduling:
   turnover-minutes: 0
+  enforce-opening-hours: false

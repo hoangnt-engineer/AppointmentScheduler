@@ -180,7 +180,7 @@
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "`src/main/java/com/appointmentscheduler/scheduling/config/SecurityConfig.java` (optional JWT, 401, mockJwt)"
+                      "text":  "`src/main/java/com/appointmentscheduler/config/SecurityConfig.java` (optional JWT, 401, mockJwt)"
                   },
                   {
                       "id":  "T023",
@@ -208,7 +208,7 @@
                       "phase":  "p2",
                       "p":  false,
                       "story":  null,
-                      "text":  "`src/test/java/com/appointmentscheduler/scheduling/FlywayMigrationIT.java` â€” **SK-08**: seed has â‰¥2 techs, skill-gated service type, `service_type_skill` + `technician_skill` rows"
+                      "text":  "`src/test/java/com/appointmentscheduler/scheduling/persistence/FlywayMigrationIT.java` â€” **SK-08**: seed has â‰¥2 techs, skill-gated service type, `service_type_skill` + `technician_skill` rows"
                   },
                   {
                       "id":  "T026",
@@ -460,7 +460,7 @@
                       "phase":  "p5",
                       "p":  true,
                       "story":  "US3",
-                      "text":  "`ProblemDetailsIT` (SC-005) â€” after **T021** / **T039** IMPL; **before T056**"
+                      "text":  "`src/test/java/.../scheduling/web/ProblemDetailsIT` (SC-005) â€” after **T021** / **T039** IMPL; **before T056**"
                   },
                   {
                       "id":  "T056",
@@ -818,6 +818,20 @@
                       "p":  false,
                       "story":  "US3",
                       "text":  "README / positioning / production-hardening links"
+                  },
+                  {
+                      "id":  "T119",
+                      "phase":  "p14",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "Set `scheduling.turnover-minutes: 0` in `src/main/resources/application.yml` for Keyloop baseline; reserve **15** for Phase 13 / `quickstart` 11 profile only per **FR-025** (partial)"
+                  },
+                  {
+                      "id":  "T120",
+                      "phase":  "p14",
+                      "p":  false,
+                      "story":  null,
+                      "text":  "Update [implementation-sequence.md](./implementation-sequence.md) SEQ-001 to list [idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md) with **T086** (missing)"
                   }
               ],
     "phases":  [

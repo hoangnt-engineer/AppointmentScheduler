@@ -1,9 +1,12 @@
 package com.appointmentscheduler.scheduling.application;
 
+import com.appointmentscheduler.config.SchedulingProperties;
 import com.appointmentscheduler.scheduling.domain.EligibilityRules;
 import com.appointmentscheduler.scheduling.domain.IntervalOverlap;
 import com.appointmentscheduler.scheduling.domain.ServiceInterval;
+import com.appointmentscheduler.scheduling.domain.ShopHours;
 import com.appointmentscheduler.scheduling.domain.TechnicianBayPair;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -23,6 +26,41 @@ public class SchedulingPolicy {
             Comparator.comparing(TechnicianBayPair::technicianId)
                     .thenComparing(TechnicianBayPair::serviceBayId);
 
+    private final int turnoverMinutes;
+    private final boolean enforceOpeningHours;
+
+    public SchedulingPolicy(SchedulingProperties schedulingProperties) {
+        Objects.requireNonNull(schedulingProperties, "schedulingProperties");
+        int minutes = schedulingProperties.turnoverMinutes();
+        if (minutes < 0) {
+            throw new IllegalArgumentException("turnoverMinutes must not be negative");
+        }
+        this.turnoverMinutes = minutes;
+        this.enforceOpeningHours = schedulingProperties.enforceOpeningHours();
+    }
+
+    /** Unit tests and in-memory availability indexes. */
+    public static SchedulingPolicy withTurnoverMinutes(int turnoverMinutes) {
+        SchedulingProperties properties = new SchedulingProperties();
+        properties.setTurnoverMinutes(turnoverMinutes);
+        return new SchedulingPolicy(properties);
+    }
+
+    public static SchedulingPolicy withTurnoverAndOpeningHours(int turnoverMinutes, boolean enforceOpeningHours) {
+        SchedulingProperties properties = new SchedulingProperties();
+        properties.setTurnoverMinutes(turnoverMinutes);
+        properties.setEnforceOpeningHours(enforceOpeningHours);
+        return new SchedulingPolicy(properties);
+    }
+
+    public int turnoverMinutes() {
+        return turnoverMinutes;
+    }
+
+    public boolean enforceOpeningHours() {
+        return enforceOpeningHours;
+    }
+
     public void requireResourcesTogetherOrNeither(UUID technicianId, UUID serviceBayId) {
         boolean hasTechnician = technicianId != null;
         boolean hasBay = serviceBayId != null;
@@ -34,6 +72,25 @@ public class SchedulingPolicy {
 
     public boolean intervalsOverlap(ServiceInterval left, ServiceInterval right) {
         return IntervalOverlap.overlaps(left, right);
+    }
+
+    /** Effective busy time on a resource after a confirmed job, including turnover (FR-025). */
+    public ServiceInterval effectiveBusyInterval(ServiceInterval bookedInterval) {
+        Objects.requireNonNull(bookedInterval, "bookedInterval");
+        if (turnoverMinutes == 0) {
+            return bookedInterval;
+        }
+        return new ServiceInterval(bookedInterval.start(), bookedInterval.end().plusSeconds(turnoverMinutes * 60L));
+    }
+
+    public boolean isIntervalWithinShopHours(ZoneId zoneId, ShopHours shopHours, ServiceInterval interval) {
+        Objects.requireNonNull(zoneId, "zoneId");
+        Objects.requireNonNull(shopHours, "shopHours");
+        Objects.requireNonNull(interval, "interval");
+        if (!enforceOpeningHours) {
+            return true;
+        }
+        return shopHours.containsEntireInterval(zoneId, interval);
     }
 
     public boolean isPairEligible(
