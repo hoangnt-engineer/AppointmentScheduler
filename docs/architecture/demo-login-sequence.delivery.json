@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "bdecf216-4cc6-4cb4-837e-2bba354327cd",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "D:\\AppointmentScheduler\\docs\\architecture\\candidate-login-sequence.json",
+  "output": "D:\\AppointmentScheduler\\docs\\architecture\\demo-login-sequence.html",
+  "specification": {
+    "sha256": "627051fe58692e3a07fb75477dbefd4d78c8cdfdc96b4971303b4f7d17248f56",
+    "bytes": 3395
+  },
+  "artifact": {
+    "sha256": "1950cc7a6cd113e298dbc220c7880321e7eb8f2d97ac03bae668f44e07142e00",
+    "bytes": 943049
+  }
+}

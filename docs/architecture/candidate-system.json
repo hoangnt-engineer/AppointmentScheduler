@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AppointmentScheduler — monorepo system map",
+    "subtitle": "Updated Dec 2026 · Keyloop Scenario A",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "docs/architecture/system-map.html"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "customer",
+      "type": "external",
+      "label": "Customer",
+      "sublabel": "browser / HTTP client"
+    },
+    {
+      "id": "demo-ui",
+      "type": "frontend",
+      "label": "Demo UI",
+      "sublabel": "frontend/ · :5173",
+      "tag": "Vite + PKCE",
+      "href": "demo-login-sequence.html"
+    },
+    {
+      "id": "keycloak",
+      "type": "security",
+      "label": "Keycloak OIDC",
+      "sublabel": "authorization-server/ · :8081",
+      "tag": "optional profile"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Scheduler API",
+      "sublabel": "backend/ · :8080",
+      "tag": "resource server"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Flyway · :5433",
+      "tag": "docker compose"
+    },
+    {
+      "id": "e2e",
+      "type": "messagebus",
+      "label": "E2E journeys",
+      "sublabel": "e2e/ · Playwright + API",
+      "tag": "J1–J15"
+    },
+    {
+      "id": "ci",
+      "type": "cloud",
+      "label": "GitHub Actions",
+      "sublabel": "gradlew test · CI",
+      "tag": "mockJwt default"
+    },
+    {
+      "id": "specs",
+      "type": "frontend",
+      "label": "Specs & docs",
+      "sublabel": "specs/ · OpenAPI",
+      "tag": "source of truth"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Local dev stack (docker compose)",
+      "wraps": ["postgres", "keycloak", "api"]
+    }
+  ],
+  "connections": [
+    { "id": "ui-use", "from": "customer", "to": "demo-ui", "label": "HTTPS", "variant": "emphasis" },
+    { "id": "api-direct", "from": "customer", "to": "api", "label": "REST / curl", "variant": "dashed" },
+    { "id": "proxy-api", "from": "demo-ui", "to": "api", "label": "/api proxy", "variant": "emphasis" },
+    { "id": "pkce-login", "from": "demo-ui", "to": "keycloak", "label": "OIDC PKCE", "variant": "security" },
+    { "id": "jwt-issuer", "from": "keycloak", "to": "api", "label": "JWT issuer", "variant": "security" },
+    { "id": "jdbc", "from": "api", "to": "postgres", "label": "JDBC + Flyway", "variant": "default" },
+    { "id": "e2e-hit", "from": "e2e", "to": "api", "label": "localhost:8080", "variant": "dashed" },
+    { "id": "ci-test", "from": "ci", "to": "api", "label": "Testcontainers", "variant": "dashed" },
+    { "id": "contract", "from": "specs", "to": "api", "label": "OpenAPI contract", "variant": "default" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Monorepo folders",
+      "items": [
+        "backend/ — Spring Boot resource server + domain",
+        "authorization-server/ — Keycloak realm (separate deploy)",
+        "frontend/ — demo UI with guest + signed-in flows",
+        "e2e/ — business journeys",
+        "perf/ — k6 load tests (see docs/perf-run.md)"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Auth modes",
+      "items": [
+        "Default API: anonymous booking",
+        "SPRING_PROFILES_ACTIVE=keycloak validates JWT",
+        "Demo UI: PKCE to Keycloak; Bearer on API calls"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Viewer",
+      "items": [
+        "Open index.html for system map + login sequence",
+        "Click Demo UI node for PKCE detail diagram",
+        "Written SDD: docs/system-design.md"
+      ]
+    }
+  ]
+}

@@ -8,10 +8,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-if (-not (Test-Path (Join-Path $repo 'gradlew.bat'))) {
-    throw "Repo root not found (expected gradlew.bat under $repo)"
+$backend = Join-Path $repo 'backend'
+if (-not (Test-Path (Join-Path $backend 'gradlew.bat'))) {
+    throw "Backend not found (expected backend/gradlew.bat under $repo)"
 }
-Push-Location $repo
+Push-Location $backend
 try {
     $log = Join-Path $env:TEMP "quality-loop-verify-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
     $job = Start-Job -ScriptBlock {
@@ -57,7 +58,7 @@ try {
     $logText = ($received | Out-String)
     if ($exitCode -eq 0 -and $logText -match 'BUILD FAILED') { $exitCode = 1 }
     if ($exitCode -ne 0) {
-        Write-Error "Verify failed (exit $exitCode). Log: $log. See build/reports/tests/test/"
+        Write-Error "Verify failed (exit $exitCode). Log: $log. See backend/build/reports/tests/test/"
         exit $exitCode
     }
     Write-Output "Verify OK. Log: $log"

@@ -1,0 +1,27 @@
+spring:
+  # Datasource URL/user/password come from AbstractIntegrationTest @DynamicPropertySource.
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      jakarta.persistence.lock.timeout: 5000
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+scheduling:
+  turnover-minutes: 0
+  enforce-opening-hours: false
+  auto-assign-strategy: lowest
+  rate-limit-enabled: false

@@ -16,6 +16,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Run tests and OpenAPI contract gate
+        working-directory: backend
         run: ./gradlew test actuatorPublicOnly --no-daemon
         env:
           DOCKER_HOST: unix:///var/run/docker.sock

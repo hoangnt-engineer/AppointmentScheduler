@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0dbcb35c-c352-4608-a67c-a6eeb7d70493",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\AppointmentScheduler\\docs\\architecture\\candidate-system.json",
+  "output": "D:\\AppointmentScheduler\\docs\\architecture\\system-map.html",
+  "specification": {
+    "sha256": "cf6acf2084b062a8c2338fec463160361a8ca0556a937ce546cf15b80ea3364b",
+    "bytes": 3669
+  },
+  "artifact": {
+    "sha256": "a3710e0d3a7095ff6c546cd342bdd6ecbeff4c1636a8cf7db563a775d2f372e3",
+    "bytes": 954831
+  }
+}

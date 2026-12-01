@@ -1,0 +1,19 @@
+# OIDC authorization server (Keycloak) — separate from the scheduling API.
+# Usage from repo root:
+#   docker compose -f authorization-server/docker-compose.yml up -d
+# Or: docker compose --profile keycloak up -d  (root compose includes this stack)
+name: appointment-scheduler-auth
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: appointment-scheduler-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: 8080
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./realm/appointment-scheduler.json:/opt/keycloak/data/import/realm-appointment-scheduler.json:ro

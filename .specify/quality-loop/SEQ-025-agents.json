@@ -1,0 +1,64 @@
+﻿{
+    "version":  1,
+    "seq":  "025",
+    "session":  "P6-POLISH",
+    "track":  "MIXED",
+    "task_ids":  [
+                     "T058",
+                     "T059",
+                     "T060",
+                     "T061"
+                 ],
+    "repo_root":  "D:\\AppointmentScheduler",
+    "verify":  "T060 quickstart 1-10",
+    "verify_args":  "T060 quickstart 1-10",
+    "active_role":  "B",
+    "spawn":  {
+                  "model":  "composer-2.5",
+                  "subagent_type":  "generalPurpose",
+                  "run_in_background":  true
+              },
+    "orchestrator":  {
+                         "resume_chain":  [
+                                              {
+                                                  "after":  "B",
+                                                  "resume_role":  "C",
+                                                  "when_phase":  "review",
+                                                  "message":  "Builder finished. phase is review. Run review and Ship."
+                                              },
+                                              {
+                                                  "after":  "C",
+                                                  "resume_role":  "E",
+                                                  "when_phase":  "converge",
+                                                  "message":  "Review Shipped. phase is converge. Run converge and PickNext."
+                                              }
+                                          ]
+                     },
+    "agents":  [
+                   {
+                       "role":  "A",
+                       "description":  "Loop A Coordinator seq025",
+                       "prompt":  "You are Quality Loop Agent A (Coordinator) for D:\\AppointmentScheduler, seq 025.\n\n1. Run: powershell -NoProfile -ExecutionPolicy Bypass -File D:\\AppointmentScheduler\\.specify\\scripts\\powershell\\quality-loop.ps1 -Status -Json\n2. Summarize phase, picked tasks (T058,T059,T060,T061), agent_command, HANDOFF table for B-E.\n3. Do NOT edit source code. Do NOT implement.\n4. When B finishes, tell parent to resume Agent C when phase=review."
+                   },
+                   {
+                       "role":  "B",
+                       "description":  "Loop B Builder seq025",
+                       "prompt":  "You are Quality Loop Agent B (Builder) for D:\\AppointmentScheduler, seq 025 (MIXED).\n\nFollow D:\\AppointmentScheduler\\.cursor\\commands\\speckit-loop-implement.md. Implement ONLY: T058,T059,T060,T061.\n\n1. quality-loop.ps1 -Status -Json â€” stop unless phase is implement or pick.\n2. Read speckit-implement skill; tasks.md + data-model.md for picked IMPL ids.\n3. Verify: D:\\AppointmentScheduler\\.specify\\quality-loop\\verify.ps1 -GradleArgs \"T060 quickstart 1-10\" -TimeoutMinutes 12\n4. Mark tasks [x] in tasks.md; regen _gen_sequence_board.ps1 if present.\n5. quality-loop.ps1 -Sync\n6. Return verify pass/fail and HANDOFF /speckit-loop-review"
+                   },
+                   {
+                       "role":  "C",
+                       "description":  "Loop C Reviewer seq025",
+                       "prompt":  "You are Quality Loop Agent C (Reviewer) for D:\\AppointmentScheduler, seq 025.\n\n1. quality-loop.ps1 -Status -Json\n2. If phase is NOT review: return STATUS=WAITING only (no last-review).\n3. If phase IS review: speckit-loop-review for T058,T059,T060,T061; write last-review.md; -ReviewVerdict Ship|MustFix.\n4. Tell parent agent_id if Ship so E can be resumed at converge."
+                   },
+                   {
+                       "role":  "D",
+                       "description":  "Loop D Fixer seq025",
+                       "prompt":  "You are Quality Loop Agent D (Fixer) for D:\\AppointmentScheduler, seq 025.\n\n1. quality-loop.ps1 -Status -Json\n2. If phase is NOT fix: return STATUS=WAITING only.\n3. If phase IS fix: speckit-loop-fix + speckit-review-remediation; -AfterFixClean or -AfterFixMustFixRemain."
+                   },
+                   {
+                       "role":  "E",
+                       "description":  "Loop E Auditor seq025",
+                       "prompt":  "You are Quality Loop Agent E (Auditor) for D:\\AppointmentScheduler, seq 025.\n\n1. quality-loop.ps1 -Status -Json\n2. If phase is NOT converge: return STATUS=WAITING only.\n3. If phase IS converge: speckit-converge (append-only), -ConvergeOutcome converged, -PickNext.\n4. Report next seq (seq 026 (P7-US6-TEST)) and HANDOFF /speckit-loop-start-all seq \u003cnext\u003e."
+                   }
+               ]
+}

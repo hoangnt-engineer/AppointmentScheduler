@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Demo UI — PKCE login & signed-in flows",
+    "subtitle": "Vite frontend · Keycloak · Spring resource server",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "docs/architecture/demo-login-sequence.html",
+    "parentHref": "system-map.html"
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "Driver", "sublabel": "browser" },
+    { "id": "ui", "type": "frontend", "label": "Demo UI", "sublabel": "Vite :5173" },
+    { "id": "kc", "type": "security", "label": "Keycloak", "sublabel": "OIDC :8081" },
+    { "id": "api", "type": "backend", "label": "Scheduler API", "sublabel": "JWT RS :8080" }
+  ],
+  "segments": [
+    { "from": 164, "to": 378, "label": "Sign in (authorization code + PKCE)" },
+    { "from": 390, "to": 620, "label": "Signed-in booking & appointments" }
+  ],
+  "messages": [
+    { "id": "open-ui", "from": "user", "to": "ui", "y": 168, "label": "open app", "variant": "default" },
+    { "id": "sign-in-click", "from": "user", "to": "ui", "y": 200, "label": "Sign in", "variant": "emphasis" },
+    {
+      "id": "pkce-redirect",
+      "from": "ui",
+      "to": "kc",
+      "y": 232,
+      "label": "GET /auth + PKCE",
+      "variant": "security"
+    },
+    { "id": "kc-login", "from": "user", "to": "kc", "y": 264, "label": "demo-alex / demo", "variant": "default" },
+    {
+      "id": "callback-code",
+      "from": "kc",
+      "to": "ui",
+      "y": 296,
+      "label": "auth code → callback",
+      "variant": "return"
+    },
+    {
+      "id": "token-exchange",
+      "from": "ui",
+      "to": "kc",
+      "y": 332,
+      "label": "POST /token",
+      "variant": "security"
+    },
+    {
+      "id": "access-token",
+      "from": "kc",
+      "to": "ui",
+      "y": 368,
+      "label": "access JWT",
+      "variant": "return"
+    },
+    {
+      "id": "home-welcome",
+      "from": "ui",
+      "to": "user",
+      "y": 400,
+      "label": "/?signedIn=1 welcome",
+      "variant": "emphasis"
+    },
+    {
+      "id": "book-bearer",
+      "from": "ui",
+      "to": "api",
+      "y": 432,
+      "label": "POST /appointments + Bearer",
+      "variant": "emphasis"
+    },
+    {
+      "id": "verify-jwt",
+      "from": "api",
+      "to": "kc",
+      "y": 464,
+      "label": "validate JWT",
+      "variant": "security"
+    },
+    { "id": "book-201", "from": "api", "to": "ui", "y": 496, "label": "201 confirmed", "variant": "return" },
+    {
+      "id": "list-scoped",
+      "from": "ui",
+      "to": "api",
+      "y": 528,
+      "label": "GET /appointments",
+      "variant": "default"
+    },
+    { "id": "list-json", "from": "api", "to": "ui", "y": 560, "label": "appointments[]", "variant": "return" },
+    {
+      "id": "cancel-post",
+      "from": "ui",
+      "to": "api",
+      "y": 592,
+      "label": "POST …/cancel",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Guest vs signed in",
+      "items": [
+        "Guest: book + list via customerId query",
+        "Signed in: Bearer JWT scopes appointments",
+        "API keycloak profile validates issuer"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Demo UI",
+      "items": [
+        "frontend/src/auth.js — PKCE",
+        "callback.html → sessionStorage token",
+        "Book · list · cancel · reschedule"
+      ]
+    }
+  ]
+}

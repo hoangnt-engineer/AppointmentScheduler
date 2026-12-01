@@ -37,6 +37,8 @@ Dealership service booking fails when **technician** and **bay** are double-book
                               optional JWT (Keycloak in Compose)
 ```
 
+**Interactive diagrams** (monorepo + demo UI login): [architecture/index.html](./architecture/index.html) · [architecture.md](./architecture/architecture.md).
+
 - Single deployable **scheduling bounded context** (`com.appointmentscheduler.scheduling`).
 - UTC instants in API and DB; dealership **IANA timezone** for open/close rules (FR-024).
 
@@ -64,9 +66,8 @@ This split maps directly to Keyloop **#2** (check) vs **#1/#3** (book + record) 
 
 ### 3.2 Key design choice: pessimistic locks + overlap query
 
-- **Not** using PostgreSQL `tstzrange` exclusion constraints (FR-009a) — overlap verified **inside** the transaction after `FOR UPDATE` on technician and bay rows (ascending UUID order).
-- **Why**: Spec + grill locked this; integration tests prove SC-006; simpler ops for assessment DB.
-- **Trade-off**: Correctness depends on application discipline; exclusion constraints would be phase-2 hardening.
+- **Application**: overlap verified **inside** the transaction after `FOR UPDATE` on technician and bay rows (ascending UUID order).
+- **Database**: PostgreSQL **partial exclusion** on technician, bay, and vehicle (`V4__resource_exclusion_constraints.sql`) — production-style defense in depth; maps to **409** at the API.
 
 ### 3.3 Booking transaction (summary)
 
@@ -99,7 +100,7 @@ Half-open **`[start, end)`**. Interior overlap forbidden on technician and bay f
 
 ### 4.3 Auto-assign
 
-Lowest `technicianId`, then lowest `serviceBayId` among eligible free pairs (UUID sort order — documented in README demo table).
+Default **random** among eligible free pairs (`scheduling.auto-assign-strategy: random`) to spread concurrent load; optional **`lowest`** for deterministic demos (UUID sort — README table). Availability range uses a **seeded** pick per slot start so grid responses stay stable.
 
 ### 4.4 Shop hours (FR-024)
 
@@ -199,7 +200,7 @@ Reviewer-facing summary; runtime in **US6–US7** (T062–T068, T090–T094).
 
 | Option | When | Notes |
 |--------|------|--------|
-| **PostgreSQL `EXCLUDE` on `tstzrange`** | Phase-2 DB | Defense in depth; spec FR-009a does not require it |
+| **PostgreSQL `EXCLUDE` on `tstzrange`** | Shipped (V4) | Partial indexes on CONFIRMED; complements pessimistic locks |
 | **Bipartite matching** for auto-assign | Many techs/bays | Current ascending-UUID tie-break suffices for seed |
 | **Read model / slot cache** | High QPS availability | Must not replace FR-010a lock path on POST |
 | **Virtual threads** | Lock-heavy load | Java 21; optional Tomcat/Spring config |

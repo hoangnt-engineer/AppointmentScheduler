@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Service Scheduler Demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <h1>Unified Service Scheduler</h1>
+        <p class="tagline">Book, view, and manage service appointments</p>
+      </div>
+      <div id="authBar" class="auth-bar">
+        <div id="guestAuth" class="auth-guest">
+          <p class="auth-hint">Guest mode — sign in to see only your bookings</p>
+          <button type="button" id="loginBtn" class="btn-primary">Sign in</button>
+        </div>
+        <div id="signedInAuth" class="auth-signed-in" hidden>
+          <div class="avatar" id="userAvatar" aria-hidden="true">?</div>
+          <div class="auth-user">
+            <span class="auth-label">Signed in</span>
+            <span id="userGreeting" class="auth-name"></span>
+          </div>
+          <button type="button" id="logoutBtn" class="btn-secondary">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="flash" class="flash" hidden></div>
+
+    <section id="welcomeBanner" class="welcome-banner" hidden>
+      <div>
+        <h2 id="welcomeTitle">Welcome</h2>
+        <p id="welcomeText"></p>
+      </div>
+      <div class="welcome-actions">
+        <button type="button" data-goto="book" class="btn-primary">Book a service</button>
+        <button type="button" data-goto="appointments" class="btn-secondary">My appointments</button>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Main sections">
+      <button type="button" data-tab="book" class="active">Book</button>
+      <button type="button" data-tab="appointments">My appointments</button>
+      <button type="button" data-tab="help">Help</button>
+    </nav>
+
+    <section id="panel-book" class="panel active">
+      <h2>Book a slot</h2>
+      <p id="bookModeHint" class="panel-hint"></p>
+      <label>
+        Vehicle
+        <select id="vehicleId"></select>
+      </label>
+      <label id="guestCustomerWrap" hidden>
+        View as customer (guest only)
+        <select id="guestCustomerId"></select>
+      </label>
+      <label>
+        Service type
+        <select id="serviceTypeId"></select>
+      </label>
+      <button type="button" id="loadSlots" class="btn-secondary">Load available slots (7 days)</button>
+      <label>
+        Start time (UTC)
+        <select id="startTime"></select>
+      </label>
+      <button type="button" id="bookBtn" class="btn-primary">Confirm booking</button>
+      <div id="bookResult" class="result" hidden></div>
+    </section>
+
+    <section id="panel-appointments" class="panel">
+      <h2>My appointments</h2>
+      <p id="listHint" class="panel-hint"></p>
+      <button type="button" id="refreshList" class="btn-secondary">Refresh list</button>
+      <p id="listEmpty" class="empty-state" hidden>No appointments yet. Book a slot or refresh after signing in.</p>
+      <ul id="appointmentList" class="appointment-list"></ul>
+    </section>
+
+    <section id="panel-help" class="panel">
+      <h2>Sign in (Keycloak)</h2>
+      <ol class="steps">
+        <li>Start Postgres + API: <code>docker compose up -d</code> then <code>gradlew bootRun</code></li>
+        <li>Start Keycloak: <code>docker compose --profile keycloak up -d</code></li>
+        <li>API with JWT: <code>SPRING_PROFILES_ACTIVE=keycloak</code> then <code>gradlew bootRun</code></li>
+        <li>Click <strong>Sign in</strong> and use demo users below</li>
+      </ol>
+      <table class="demo-users">
+        <thead>
+          <tr><th>User</th><th>Password</th><th>Customer</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>demo-alex</code></td><td><code>demo</code></td><td>Alex vehicle</td></tr>
+          <tr><td><code>demo-blair</code></td><td><code>demo</code></td><td>Blair vehicle</td></tr>
+        </tbody>
+      </table>
+      <p class="panel-hint">Guest booking still works without login (open API default).</p>
+    </section>
+
+    <footer>
+      <p>API: <a href="http://localhost:8080/swagger-ui/index.html" target="_blank" rel="noreferrer">Swagger</a></p>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

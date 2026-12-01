@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: appointmentscheduler
       POSTGRES_PASSWORD: appointmentscheduler
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -19,7 +19,7 @@ services:
       retries: 10
 
   # Optional JWT demo stack: docker compose --profile keycloak up -d
-  # Realm/client import lands with T061.
+  # Authorization server lives in ./authorization-server/ (OIDC); API validates JWT only.
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
     container_name: appointment-scheduler-keycloak
@@ -31,12 +31,12 @@ services:
     ports:
       - "8081:8080"
     volumes:
-      - ./docker/keycloak/realm-appointment-scheduler.json:/opt/keycloak/data/import/realm-appointment-scheduler.json:ro
+      - ./authorization-server/realm/appointment-scheduler.json:/opt/keycloak/data/import/realm-appointment-scheduler.json:ro
 
-  # Optional app container (requires: ./gradlew bootJar first)
+  # Optional app container (requires: ./gradlew bootJar from repo root → backend)
   app:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: appointment-scheduler-app
     profiles: ["app"]

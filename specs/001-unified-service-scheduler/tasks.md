@@ -2,6 +2,8 @@
 
 **Input**: [spec.md](./spec.md) · [plan.md](./plan.md) · [data-model.md](./data-model.md) · [contracts/openapi.yaml](./contracts/openapi.yaml) · [research.md](./research.md) · [quickstart.md](./quickstart.md)
 
+**Monorepo paths**: API under `backend/` (`src/main/...` → `backend/src/main/...`). OIDC Keycloak: `authorization-server/`. Demo UI: `frontend/`.
+
 **Multi-agent**: **Every task has exactly one track** — [task-tracks.md](./task-tracks.md). Sessions: [implementation-sessions.md](./implementation-sessions.md). **TEST before IMPL** per slice.
 
 **Business slices**: Pick **one row** in [business-slices.md](./business-slices.md) (**S20**, **S30**, …) per agent — smallest business outcome; tasks below are grouped by engineering phase.

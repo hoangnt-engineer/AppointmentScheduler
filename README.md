@@ -4,6 +4,22 @@ Backend service for **resource-constrained** dealership appointments: every book
 
 **Role**: Senior Java backend submission (Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway).
 
+## Repository layout
+
+| Path | Purpose |
+|------|---------|
+| [`backend/`](backend/) | Spring Boot **resource server** (`src/`, Gradle, `Dockerfile`) |
+| [`authorization-server/`](authorization-server/) | **OIDC / Keycloak** (realm import, standalone compose) |
+| [`frontend/`](frontend/) | Vite demo UI (PKCE login, book, list) — see [frontend/README.md](frontend/README.md) |
+| [`e2e/`](e2e/) | Business-journey E2E — [docs/e2e-user-flows.md](docs/e2e-user-flows.md), run: [docs/e2e-run.md](docs/e2e-run.md) |
+| Performance tests (planned) | [docs/api-performance-test-plan.md](docs/api-performance-test-plan.md) |
+| **New agent chat** | Paste a prompt from [docs/NEW_CHAT_HANDOFF.md](docs/NEW_CHAT_HANDOFF.md) |
+| [`specs/`](specs/) | Spec-driven design (source of truth for FR/tasks) |
+| [`docs/`](docs/) | SDD, production notes |
+| [`docs/architecture/`](docs/architecture/) | **Current architecture** — open [`index.html`](docs/architecture/index.html) |
+
+Gradle wrappers at the **repo root** delegate to `backend/` (`./gradlew test`, `./gradlew bootRun`).
+
 ## Status
 
 | Milestone | Scope | Artifact |
@@ -19,6 +35,7 @@ Implementation: after gate **T086**, work **one [business slice](specs/001-unifi
 
 | Document | Purpose |
 |----------|---------|
+| [Architecture viewer](docs/architecture/index.html) | Interactive system map + PKCE login (Archify) |
 | [System Design (SDD)](docs/system-design.md) | Keyloop Part 1 — architecture, concurrency, domain |
 | [Submission positioning](docs/keyloop-submission-positioning.md) | What reviewers should notice |
 | [User flows & edge cases](specs/001-unified-service-scheduler/user-flows-and-edge-cases.md) | Full journey catalog |
@@ -44,13 +61,18 @@ docker compose up -d
 # 2) Run the API (default http://localhost:8080)
 ./gradlew bootRun
 # Windows: gradlew.bat bootRun
+
+# 3) Optional demo UI (proxies /api → API port)
+cd frontend && npm install && npm run dev
+# → http://localhost:5173 — walkthrough: docs/manual-demo.md
+# If API is not on :8080: VITE_API_TARGET=http://localhost:8082 npm run dev
 ```
 
 Defaults match [docker-compose.yml](docker-compose.yml) and [application.yml](src/main/resources/application.yml):
 
 | Setting | Default |
 |---------|---------|
-| JDBC URL | `jdbc:postgresql://localhost:5432/appointmentscheduler` |
+| JDBC URL | `jdbc:postgresql://localhost:5433/appointmentscheduler` (host port **5433** avoids clashing with a local Postgres on 5432) |
 | DB user / password | `appointmentscheduler` / `appointmentscheduler` |
 | HTTP port | `8080` |
 | Turnover (`scheduling.turnover-minutes`) | `0` (adjacent slots allowed for Keyloop demos) |
@@ -81,7 +103,7 @@ $env:SPRING_PROFILES_ACTIVE="keycloak"
 ./gradlew bootRun
 ```
 
-Realm import: [`docker/keycloak/realm-appointment-scheduler.json`](docker/keycloak/realm-appointment-scheduler.json) (`appointment-scheduler` realm, public client `appointment-scheduler-api`, demo user `demo-alex` / `demo` with `customer_id` = Alex’s UUID).
+Realm import: [`authorization-server/realm/appointment-scheduler.json`](authorization-server/realm/appointment-scheduler.json) — details in [authorization-server/README.md](authorization-server/README.md).
 
 Obtain a token (password grant for local demo only):
 
@@ -166,7 +188,7 @@ curl -s -X POST "$BASE/appointments" \
   }"
 ```
 
-Expect **201** with assigned `technicianId` and `serviceBayId` (lowest UUID tie-break on the seed).
+Expect **201** with assigned `technicianId` and `serviceBayId` (default **least_loaded** among free pairs; `random` or `lowest` via `scheduling.auto-assign-strategy`).
 
 ### 4) Idempotent retry (quickstart scenario 7)
 

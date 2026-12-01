@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Signing in…</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="callback-page">
+    <main class="callback-card">
+      <h1>Signing you in</h1>
+      <p class="callback-spinner" aria-hidden="true"></p>
+      <p id="callbackStatus">Completing Keycloak login…</p>
+    </main>
+    <script type="module">
+      import { OIDC } from "./src/config.js";
+      import { finishLoginFromCallback } from "./src/auth.js";
+
+      finishLoginFromCallback(OIDC)
+        .then((ok) => {
+          if (ok) {
+            sessionStorage.setItem("demo_post_login_refresh", "1");
+            window.location.href = "/?signedIn=1";
+          } else {
+            window.location.href = "/";
+          }
+        })
+        .catch((err) => {
+          const status = document.getElementById("callbackStatus");
+          status.textContent = "Sign-in failed";
+          const pre = document.createElement("pre");
+          pre.className = "result result-error";
+          pre.textContent = String(err);
+          document.querySelector(".callback-card").appendChild(pre);
+        });
+    </script>
+  </body>
+</html>

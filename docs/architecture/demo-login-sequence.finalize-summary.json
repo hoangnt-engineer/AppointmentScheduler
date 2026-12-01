@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\AppointmentScheduler\\docs\\architecture\\candidate-login-sequence.json",
+    "sha256": "627051fe58692e3a07fb75477dbefd4d78c8cdfdc96b4971303b4f7d17248f56",
+    "bytes": 3395
+  },
+  "artifact": {
+    "path": "D:\\AppointmentScheduler\\docs\\architecture\\demo-login-sequence.html",
+    "sha256": "1950cc7a6cd113e298dbc220c7880321e7eb8f2d97ac03bae668f44e07142e00",
+    "bytes": 943049
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\AppointmentScheduler\\docs\\architecture\\demo-login-sequence.finalize.json",
+    "summaryReceipt": "D:\\AppointmentScheduler\\docs\\architecture\\demo-login-sequence.finalize-summary.json",
+    "browserCheckReceipt": "D:\\AppointmentScheduler\\docs\\architecture\\demo-login-sequence.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.3",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.3",
+    "severity": "normal",
+    "summary": "Adds validate --json --with-layout and Atlas directed file imports; fixes Workflow clearance, Sequence WebM pulses, and Code Analysis recovery.",
+    "checkedAt": "2026-12-01T14:10:20.299Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.2 → 3.3.3. A previous check at 2026-12-01T14:10:20.299Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.3. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:2a03c40b9038e40108b92afa551c4934e5dd395aa27f0556d01223eb367ba4c3"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3806,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
