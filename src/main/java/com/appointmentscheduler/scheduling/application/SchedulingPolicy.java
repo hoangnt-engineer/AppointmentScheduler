@@ -6,6 +6,9 @@ import com.appointmentscheduler.scheduling.domain.IntervalOverlap;
 import com.appointmentscheduler.scheduling.domain.ServiceInterval;
 import com.appointmentscheduler.scheduling.domain.ShopHours;
 import com.appointmentscheduler.scheduling.domain.TechnicianBayPair;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Comparator;
@@ -22,19 +25,24 @@ import org.springframework.stereotype.Service;
 @Service
 public class SchedulingPolicy {
 
+    private static final Duration START_TIME_CLOCK_SKEW = Duration.ofMinutes(1);
+
     public static final Comparator<TechnicianBayPair> LOWEST_PAIR_ORDER =
             Comparator.comparing(TechnicianBayPair::technicianId)
                     .thenComparing(TechnicianBayPair::serviceBayId);
 
+    private final Clock clock;
     private final int turnoverMinutes;
     private final boolean enforceOpeningHours;
 
-    public SchedulingPolicy(SchedulingProperties schedulingProperties) {
+    public SchedulingPolicy(SchedulingProperties schedulingProperties, Clock clock) {
         Objects.requireNonNull(schedulingProperties, "schedulingProperties");
+        Objects.requireNonNull(clock, "clock");
         int minutes = schedulingProperties.turnoverMinutes();
         if (minutes < 0) {
             throw new IllegalArgumentException("turnoverMinutes must not be negative");
         }
+        this.clock = clock;
         this.turnoverMinutes = minutes;
         this.enforceOpeningHours = schedulingProperties.enforceOpeningHours();
     }
@@ -43,14 +51,27 @@ public class SchedulingPolicy {
     public static SchedulingPolicy withTurnoverMinutes(int turnoverMinutes) {
         SchedulingProperties properties = new SchedulingProperties();
         properties.setTurnoverMinutes(turnoverMinutes);
-        return new SchedulingPolicy(properties);
+        return new SchedulingPolicy(properties, Clock.systemUTC());
     }
 
     public static SchedulingPolicy withTurnoverAndOpeningHours(int turnoverMinutes, boolean enforceOpeningHours) {
         SchedulingProperties properties = new SchedulingProperties();
         properties.setTurnoverMinutes(turnoverMinutes);
         properties.setEnforceOpeningHours(enforceOpeningHours);
-        return new SchedulingPolicy(properties);
+        return new SchedulingPolicy(properties, Clock.systemUTC());
+    }
+
+    public void requireStartTimeBookable(Instant startTime) {
+        Objects.requireNonNull(startTime, "startTime");
+        if (!isStartTimeBookable(startTime)) {
+            throw SchedulingProblemException.validationError("startTime must not be in the past");
+        }
+    }
+
+    public boolean isStartTimeBookable(Instant startTime) {
+        Objects.requireNonNull(startTime, "startTime");
+        Instant earliestAllowed = clock.instant().minus(START_TIME_CLOCK_SKEW);
+        return !startTime.isBefore(earliestAllowed);
     }
 
     public int turnoverMinutes() {

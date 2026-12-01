@@ -13,15 +13,15 @@
       "name": "Appointment Scheduler API (resource server audience)",
       "enabled": true,
       "publicClient": true,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "standardFlowEnabled": true,
       "protocol": "openid-connect",
-      "redirectUris": ["*"],
-      "webOrigins": ["*"],
+      "redirectUris": ["http://localhost:8080/*", "http://127.0.0.1:8080/*"],
+      "webOrigins": ["http://localhost:8080", "http://127.0.0.1:8080"],
       "attributes": {
         "pkce.code.challenge.method": "S256"
       },
-      "optionalClientScopes": ["scheduling:book"],
+      "optionalClientScopes": ["scheduling:book", "scheduling:admin"],
       "protocolMappers": [
         {
           "name": "customer_id",
@@ -43,6 +43,13 @@
   "clientScopes": [
     {
       "name": "scheduling:book",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      }
+    },
+    {
+      "name": "scheduling:admin",
       "protocol": "openid-connect",
       "attributes": {
         "include.in.token.scope": "true"

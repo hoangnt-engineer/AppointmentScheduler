@@ -14,14 +14,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** FR-010c booking idempotency: fingerprint, replay, persist after successful commit. */
 @Service
 public class IdempotencyService {
 
-    private static final int CONFLICT_REPLAY_ATTEMPTS = 40;
+    private static final int CONFLICT_REPLAY_ATTEMPTS = 8;
     private static final Duration CONFLICT_REPLAY_INITIAL_PAUSE = Duration.ofMillis(5);
-    private static final Duration CONFLICT_REPLAY_MAX_PAUSE = Duration.ofMillis(200);
+    private static final Duration CONFLICT_REPLAY_MAX_PAUSE = Duration.ofMillis(50);
 
     private final Clock clock;
     private final BookingIdempotencyLocker bookingIdempotencyLocker;
@@ -43,8 +44,10 @@ public class IdempotencyService {
     }
 
     /** Transaction-scoped lock, then reject fingerprint mismatch and replay if already committed (FR-010c). */
+    @Transactional
     public Optional<String> claimOrGetReplay(String idempotencyKey, String requestFingerprint) {
         bookingIdempotencyLocker.lockForCurrentTransaction(idempotencyKey);
+        bookingIdempotencyRepository.deleteExpiredByKey(idempotencyKey, clock.instant());
         rejectMismatchedFingerprint(idempotencyKey, requestFingerprint);
         return findCachedResponseBody(idempotencyKey, requestFingerprint);
     }
@@ -64,8 +67,15 @@ public class IdempotencyService {
                 .map(BookingIdempotencyEntity::getResponseBody);
     }
 
+    @Transactional
+    public void prepareIdempotencyKey(String idempotencyKey, String requestFingerprint) {
+        bookingIdempotencyRepository.deleteExpiredByKey(idempotencyKey, clock.instant());
+        rejectMismatchedFingerprint(idempotencyKey, requestFingerprint);
+    }
+
     public void rejectMismatchedFingerprint(String idempotencyKey, String requestFingerprint) {
-        findNonExpiredRecord(idempotencyKey)
+        bookingIdempotencyRepository
+                .findByIdempotencyKey(idempotencyKey)
                 .filter(stored -> !stored.getRequestFingerprint().equals(requestFingerprint))
                 .ifPresent(
                         ignored -> {

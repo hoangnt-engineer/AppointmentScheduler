@@ -3,6 +3,7 @@ package com.appointmentscheduler.scheduling.application;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.DealershipRepository;
 import com.appointmentscheduler.scheduling.domain.ShopHours;
 import java.sql.ResultSet;
+import java.time.DateTimeException;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -37,7 +38,12 @@ public class DealershipSchedulingContextLoader {
                         .findById(dealershipId)
                         .orElseThrow(() -> SchedulingProblemException.validationError("Unknown dealershipId"))
                         .getTimezone();
-        ZoneId zoneId = ZoneId.of(timezone);
+        ZoneId zoneId;
+        try {
+            zoneId = ZoneId.of(timezone);
+        } catch (DateTimeException invalidTimezone) {
+            throw SchedulingProblemException.validationError("Unknown or invalid dealership timezone");
+        }
         List<ShopHours.DailyWindow> windows =
                 jdbcTemplate.query(
                         """

@@ -1,5 +1,6 @@
 package com.appointmentscheduler.scheduling.application;
 
+import com.appointmentscheduler.config.SchedulingProperties;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.security.core.Authentication;
@@ -15,6 +16,12 @@ import org.springframework.stereotype.Service;
 public class CustomerResolver {
 
     private static final String JWT_CUSTOMER_ID_CLAIM = "customer_id";
+
+    private final boolean enforceCustomerScopedAccess;
+
+    public CustomerResolver(SchedulingProperties schedulingProperties) {
+        this.enforceCustomerScopedAccess = schedulingProperties.enforceCustomerScopedAccess();
+    }
 
     public UUID resolve(UUID requestCustomerId, UUID vehicleOwnerCustomerId) {
         Optional<UUID> tokenCustomer = customerIdFromAccessToken();
@@ -38,6 +45,10 @@ public class CustomerResolver {
                         "customerId does not match the authenticated customer");
             }
             return tokenCustomer.get();
+        }
+        if (enforceCustomerScopedAccess) {
+            throw SchedulingProblemException.accessDenied(
+                    "Authentication with customer_id claim is required");
         }
         if (queryCustomerId == null) {
             throw SchedulingProblemException.validationError(

@@ -26,11 +26,18 @@ public class FindAvailabilityService {
 
     private final ResourcePairResolver resourcePairResolver;
     private final ServiceTypeRepository serviceTypeRepository;
+    private final SchedulingPolicy schedulingPolicy;
+    private final DealershipSchedulingContextLoader schedulingContextLoader;
 
     public FindAvailabilityService(
-            ResourcePairResolver resourcePairResolver, ServiceTypeRepository serviceTypeRepository) {
+            ResourcePairResolver resourcePairResolver,
+            ServiceTypeRepository serviceTypeRepository,
+            SchedulingPolicy schedulingPolicy,
+            DealershipSchedulingContextLoader schedulingContextLoader) {
         this.resourcePairResolver = resourcePairResolver;
         this.serviceTypeRepository = serviceTypeRepository;
+        this.schedulingPolicy = schedulingPolicy;
+        this.schedulingContextLoader = schedulingContextLoader;
     }
 
     @Transactional(readOnly = true)
@@ -45,10 +52,17 @@ public class FindAvailabilityService {
         ServiceTypeEntity serviceType = loadServiceType(dealershipId, serviceTypeId);
         int durationMinutes = serviceType.getDurationMinutes();
 
+        DealershipSchedulingContextLoader.DealershipSchedulingContext schedulingContext =
+                schedulingContextLoader.load(dealershipId);
         AutoAssignCatalog catalog =
                 resourcePairResolver.loadAutoAssignCatalog(dealershipId, serviceTypeId, rangeStart, rangeEnd);
         List<BookableSlot> bookableSlots = new ArrayList<>();
-        for (Instant slotStart : SlotGrid.slotStarts(rangeStart, rangeEnd, durationMinutes)) {
+        for (Instant slotStart :
+                SlotGrid.slotStarts(
+                        rangeStart, rangeEnd, durationMinutes, schedulingContext.zoneId())) {
+            if (!schedulingPolicy.isStartTimeBookable(slotStart)) {
+                continue;
+            }
             ServiceInterval interval = ServiceInterval.fromStartAndDurationMinutes(slotStart, durationMinutes);
             catalog.findLowestFreePair(interval)
                     .ifPresent(resourcePair -> bookableSlots.add(new BookableSlot(interval, resourcePair)));
@@ -61,6 +75,10 @@ public class FindAvailabilityService {
         Objects.requireNonNull(dealershipId, "dealershipId");
         Objects.requireNonNull(serviceTypeId, "serviceTypeId");
         Objects.requireNonNull(startTime, "startTime");
+
+        if (!schedulingPolicy.isStartTimeBookable(startTime)) {
+            return AvailabilityCheckResult.notBookable();
+        }
 
         ServiceTypeEntity serviceType = loadServiceType(dealershipId, serviceTypeId);
         ServiceInterval interval =

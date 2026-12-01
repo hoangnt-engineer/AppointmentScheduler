@@ -71,6 +71,7 @@ public final class ShopHours {
         ZonedDateTime start = interval.start().atZone(zoneId);
         ZonedDateTime end = interval.end().atZone(zoneId);
 
+        // Single-calendar-day services only; intervals crossing local midnight are rejected (long jobs need split).
         if (!start.toLocalDate().equals(end.toLocalDate())) {
             return false;
         }

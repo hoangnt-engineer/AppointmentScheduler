@@ -47,9 +47,16 @@ public class SecurityConfig {
             ApiAccessDeniedHandler apiAccessDeniedHandler)
             throws Exception {
         BookingScopeAuthorizationManager bookingScopes = new BookingScopeAuthorizationManager();
+        AdminScopeAuthorizationManager adminScopes = new AdminScopeAuthorizationManager();
         http.securityMatcher("/api/**")
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/v1/admin/**")
+                        .access(adminScopes)
                         .requestMatchers(HttpMethod.POST, "/api/v1/appointments")
+                        .access(bookingScopes)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/appointments/*/cancel")
+                        .access(bookingScopes)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/appointments/*/reschedule")
                         .access(bookingScopes)
                         .anyRequest()
                         .permitAll())

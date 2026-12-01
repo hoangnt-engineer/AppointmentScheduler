@@ -13,7 +13,6 @@ import com.appointmentscheduler.scheduling.domain.TechnicianBayPair;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,8 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BookAppointmentService {
-
-    private static final Duration START_TIME_CLOCK_SKEW = Duration.ofMinutes(1);
 
     private final Clock clock;
     private final SchedulingPolicy schedulingPolicy;
@@ -82,7 +79,7 @@ public class BookAppointmentService {
         }
 
         schedulingPolicy.requireResourcesTogetherOrNeither(command.technicianId(), command.serviceBayId());
-        rejectStartTimeTooFarInPast(command.startTime());
+        schedulingPolicy.requireStartTimeBookable(command.startTime());
 
         VehicleEntity vehicle =
                 vehicleRepository
@@ -185,10 +182,4 @@ public class BookAppointmentService {
         }
     }
 
-    private void rejectStartTimeTooFarInPast(Instant startTime) {
-        Instant earliestAllowed = clock.instant().minus(START_TIME_CLOCK_SKEW);
-        if (startTime.isBefore(earliestAllowed)) {
-            throw SchedulingProblemException.validationError("startTime must not be in the past");
-        }
-    }
 }

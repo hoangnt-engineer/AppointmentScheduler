@@ -90,7 +90,7 @@ public class AppointmentController {
 
         String key = activeKey.get();
         String requestFingerprint = idempotencyService.computeCancelRequestFingerprint(appointmentId);
-        idempotencyService.rejectMismatchedFingerprint(key, requestFingerprint);
+        idempotencyService.prepareIdempotencyKey(key, requestFingerprint);
         Optional<String> cachedResponse = idempotencyService.findCachedResponseBody(key, requestFingerprint);
         if (cachedResponse.isPresent()) {
             return okJson(cachedResponse.get());
@@ -120,7 +120,7 @@ public class AppointmentController {
         if (activeKey.isPresent()) {
             String key = activeKey.get();
             String requestFingerprint = idempotencyService.computeRequestFingerprint(command);
-            idempotencyService.rejectMismatchedFingerprint(key, requestFingerprint);
+            idempotencyService.prepareIdempotencyKey(key, requestFingerprint);
             Optional<String> cachedResponse = idempotencyService.findCachedResponseBody(key, requestFingerprint);
             if (cachedResponse.isPresent()) {
                 return createdJson(cachedResponse.get());

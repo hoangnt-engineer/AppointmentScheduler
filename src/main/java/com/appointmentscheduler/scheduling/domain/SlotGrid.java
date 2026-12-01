@@ -1,13 +1,15 @@
 package com.appointmentscheduler.scheduling.domain;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * UTC-midnight-anchored slot stepping for availability range queries (plan § Time & availability grid).
+ * Dealership-local-midnight-anchored slot stepping for availability range queries (plan § Time & availability
+ * grid).
  */
 public final class SlotGrid {
 
@@ -18,8 +20,16 @@ public final class SlotGrid {
      * First start is the smallest grid step on the UTC date of {@code from} that is {@code >= from}.
      */
     public static List<Instant> slotStarts(Instant from, Instant to, int durationMinutes) {
+        return slotStarts(from, to, durationMinutes, ZoneOffset.UTC);
+    }
+
+    /**
+     * Same as {@link #slotStarts(Instant, Instant, int)} but steps from local midnight in {@code zoneId}.
+     */
+    public static List<Instant> slotStarts(Instant from, Instant to, int durationMinutes, ZoneId zoneId) {
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
+        Objects.requireNonNull(zoneId, "zoneId");
         if (durationMinutes <= 0) {
             throw new IllegalArgumentException("durationMinutes must be positive");
         }
@@ -28,8 +38,7 @@ public final class SlotGrid {
         }
 
         long stepSeconds = durationMinutes * 60L;
-        Instant anchor =
-                from.atZone(ZoneOffset.UTC).toLocalDate().atStartOfDay().toInstant(ZoneOffset.UTC);
+        Instant anchor = from.atZone(zoneId).toLocalDate().atStartOfDay(zoneId).toInstant();
         Instant cursor = anchor;
         while (cursor.isBefore(from)) {
             cursor = cursor.plusSeconds(stepSeconds);

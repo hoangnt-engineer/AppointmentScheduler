@@ -24,6 +24,15 @@ class AdminResourceIT extends AbstractIntegrationTest {
     @Autowired MockMvc mockMvc;
 
     @Test
+    void anonymousAdminCallReturns401() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/admin/dealerships/{dealershipId}/service-bays", DemoIds.DEALERSHIP)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"code\":\"BAY-STUB-ANON\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void managerCreatesServiceBayForOwnDealership() throws Exception {
         mockMvc.perform(
                         post("/api/v1/admin/dealerships/{dealershipId}/service-bays", DemoIds.DEALERSHIP)

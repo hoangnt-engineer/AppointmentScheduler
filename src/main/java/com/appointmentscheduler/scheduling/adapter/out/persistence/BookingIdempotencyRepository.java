@@ -11,10 +11,16 @@ import org.springframework.data.repository.query.Param;
 public interface BookingIdempotencyRepository
         extends JpaRepository<BookingIdempotencyEntity, String> {
 
+    Optional<BookingIdempotencyEntity> findByIdempotencyKey(String idempotencyKey);
+
     Optional<BookingIdempotencyEntity> findByIdempotencyKeyAndExpiresAtAfter(
             String idempotencyKey, Instant now);
 
     @Modifying
     @Query("DELETE FROM BookingIdempotencyEntity b WHERE b.expiresAt < :before")
     int deleteExpiredBefore(@Param("before") Instant before);
+
+    @Modifying
+    @Query("DELETE FROM BookingIdempotencyEntity b WHERE b.idempotencyKey = :key AND b.expiresAt < :now")
+    int deleteExpiredByKey(@Param("key") String idempotencyKey, @Param("now") Instant now);
 }

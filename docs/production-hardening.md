@@ -7,7 +7,7 @@ Assessment **allows** anonymous booking for reviewer convenience. A senior backe
 | Environment | Recommendation |
 |-------------|----------------|
 | **Assessment / demo** | Anonymous + optional JWT (`customer_id` claim) per FR-011a |
-| **Production** | Require JWT or mTLS for `POST /appointments`; keep read-only catalog public if needed |
+| **Production** | Require JWT or mTLS for `POST /appointments`; set `scheduling.enforce-customer-scoped-access: true` so GET/list/cancel/reschedule require JWT `customer_id`; keep read-only catalog public if needed |
 | **Vehicle-scoped token** | Short-lived token bound to `vehicleId` after owner OTP — not implemented; SDD assumption for mobile apps |
 
 **Cross-customer**: Cancel/read/reschedule use **403** when JWT customer ≠ appointment customer (pinned in spec).

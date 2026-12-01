@@ -20,11 +20,7 @@ class BookingScopeAuthorizationManager implements AuthorizationManager<RequestAu
 
     @Override
     public AuthorizationDecision check(Supplier<Authentication> authentication, RequestAuthorizationContext context) {
-        if (!HttpMethod.POST.matches(context.getRequest().getMethod())) {
-            return new AuthorizationDecision(true);
-        }
-        String path = context.getRequest().getRequestURI();
-        if (path == null || !"/api/v1/appointments".equals(path)) {
+        if (!requiresBookingScope(context)) {
             return new AuthorizationDecision(true);
         }
         Authentication auth = authentication.get();
@@ -33,5 +29,22 @@ class BookingScopeAuthorizationManager implements AuthorizationManager<RequestAu
         }
         boolean allowed = auth.getAuthorities().contains(BOOKING_AUTHORITY);
         return new AuthorizationDecision(allowed);
+    }
+
+    private static boolean requiresBookingScope(RequestAuthorizationContext context) {
+        if (!HttpMethod.POST.matches(context.getRequest().getMethod())) {
+            return false;
+        }
+        String path = context.getRequest().getRequestURI();
+        if (path == null) {
+            return false;
+        }
+        if ("/api/v1/appointments".equals(path)) {
+            return true;
+        }
+        if (!path.startsWith("/api/v1/appointments/")) {
+            return false;
+        }
+        return path.endsWith("/cancel") || path.endsWith("/reschedule");
     }
 }

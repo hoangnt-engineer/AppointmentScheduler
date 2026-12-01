@@ -24,6 +24,16 @@ class AvailabilityCheckIT extends AbstractIntegrationTest {
     @Autowired MockMvc mockMvc;
 
     @Test
+    void pastStartTimeReturnsNotBookable() throws Exception {
+        mockMvc.perform(
+                        get(AvailabilityTestSupport.checkPath(DemoIds.DEALERSHIP))
+                                .param("serviceTypeId", DemoIds.SERVICE_TYPE_OIL.toString())
+                                .param("startTime", "2019-06-01T10:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookable").value(false));
+    }
+
+    @Test
     void oilChangeCheckReturnsBookableWhenResourcesFree() throws Exception {
         mockMvc.perform(
                         get(AvailabilityTestSupport.checkPath(DemoIds.DEALERSHIP))

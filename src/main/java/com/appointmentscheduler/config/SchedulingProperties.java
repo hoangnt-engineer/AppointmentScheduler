@@ -9,6 +9,7 @@ public class SchedulingProperties {
 
     private int turnoverMinutes = 0;
     private boolean enforceOpeningHours = false;
+    private boolean enforceCustomerScopedAccess = false;
     private long idempotencyPurgeMs = 3_600_000L;
 
     public int turnoverMinutes() {
@@ -25,6 +26,14 @@ public class SchedulingProperties {
 
     public void setEnforceOpeningHours(boolean enforceOpeningHours) {
         this.enforceOpeningHours = enforceOpeningHours;
+    }
+
+    public boolean enforceCustomerScopedAccess() {
+        return enforceCustomerScopedAccess;
+    }
+
+    public void setEnforceCustomerScopedAccess(boolean enforceCustomerScopedAccess) {
+        this.enforceCustomerScopedAccess = enforceCustomerScopedAccess;
     }
 
     public long idempotencyPurgeMs() {

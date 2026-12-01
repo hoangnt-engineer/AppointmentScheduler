@@ -38,6 +38,7 @@ public final class TestJwtTokens {
                         .subject("integration-test-manager")
                         .claim(OAuthSecuritySupport.MANAGER_DEALERSHIP_CLAIM, managerDealershipId.toString())
                         .audience(OAuthSecuritySupport.RESOURCE_AUDIENCE)
+                        .claim("scope", OAuthSecuritySupport.ADMIN_SCOPE)
                         .expirationTime(Date.from(now.plusSeconds(3600)))
                         .issueTime(Date.from(now))
                         .build();
