@@ -1,5 +1,6 @@
 package com.appointmentscheduler.scheduling.adapter.in.web.problem;
 
+import com.appointmentscheduler.scheduling.application.SchedulingProblemException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +24,18 @@ public class SchedulingExceptionHandler {
                 .orElse("Validation failed");
         return ResponseEntity.badRequest()
                 .body(ProblemDetailFactory.create(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", detail));
+    }
+
+    @ExceptionHandler(SchedulingProblemException.class)
+    ResponseEntity<ProblemDetail> onSchedulingProblem(SchedulingProblemException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(ProblemDetailFactory.create(ex.getStatus(), ex.getCode(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<ProblemDetail> onIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest()
+                .body(ProblemDetailFactory.create(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getMessage()));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)

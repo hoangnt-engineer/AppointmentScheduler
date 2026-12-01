@@ -11,10 +11,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
 
 /**
  * Shared book and availability rules (FR-010a). Command and query paths must use this class only.
  */
+@Service
 public class SchedulingPolicy {
 
     public void requireResourcesTogetherOrNeither(UUID technicianId, UUID serviceBayId) {

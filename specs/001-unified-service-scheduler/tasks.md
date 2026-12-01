@@ -94,27 +94,27 @@
 - [x] T113 [TEST] [P] [US1] `BookingSkillRejectionIT` — **SK-03** US1 #8: skill-gated type, no qualified tech → reject
 - [ ] T028 [TEST] [P] [US1] `BookingCustomerResolutionIT` in `.../booking/BookingCustomerResolutionIT.java`
 - [x] T116 [TEST] [P] [US1] `AuthJwtIT` in `.../booking/AuthJwtIT.java` — US1 #13, **FR-011a** invalid/expired Bearer → **401** (mockJwt)
-- [ ] T029 [TEST] [P] [US1] `ConcurrentBookingIT` — **SC-002**, **SC-006**; use **T118** `AppointmentAssertions.assertNoExtraAppointmentRows` on loser paths
-- [ ] T030 [TEST] [P] [US1] `BookingIdempotencyIT`
-- [ ] T031 [TEST] [P] [US1] `BookingIdempotencyConcurrentIT`
-- [ ] T032 [TEST] [P] [US1] `AutoAssignTieBreakTest`
-- [ ] T077 [TEST] [P] [US1] `BookingAdjacentSlotsIT` — adjacent intervals on same tech/bay (spec edge)
-- [ ] T078 [TEST] [P] [US1] Extend `BookingValidationIT` — **SK-07** wrong dealership (US1 #4), bay unsupported (US1 #9)
+- [x] T029 [TEST] [P] [US1] `ConcurrentBookingIT` — **SC-002**, **SC-006**; use **T118** `AppointmentAssertions.assertNoExtraAppointmentRows` on loser paths
+- [x] T030 [TEST] [P] [US1] `BookingIdempotencyIT`
+- [x] T031 [TEST] [P] [US1] `BookingIdempotencyConcurrentIT`
+- [x] T032 [TEST] [P] [US1] `AutoAssignTieBreakTest`
+- [x] T077 [TEST] [P] [US1] `BookingAdjacentSlotsIT` — adjacent intervals on same tech/bay (spec edge)
+- [x] T078 [TEST] [P] [US1] Extend `BookingValidationIT` — **SK-07** wrong dealership (US1 #4), bay unsupported (US1 #9)
 
 ### Implementation (separate session(s))
 
-- [ ] T033 [IMPL] [US1] `CustomerResolver` in `src/main/java/com/appointmentscheduler/scheduling/application/CustomerResolver.java` (FR-006a)
-- [ ] T034 [IMPL] [US1] `ResourcePairResolver` in `.../application/ResourcePairResolver.java` (uses **T020**; UUID ascending tie-break)
-- [ ] T035 [IMPL] [US1] `BookAppointmentService` in `.../application/BookAppointmentService.java` — **FR-002** `ServiceTypeEntity.duration_minutes`; plan TX steps 1–9
-- [ ] T036 [IMPL] [US1] Pessimistic lock + overlap SQL in `.../adapter/out/persistence/` repositories (data-model § Pessimistic locking)
-- [ ] T037 [IMPL] [US1] `IdempotencyService` in `.../application/IdempotencyService.java` — **FR-010c**; after commit; `booking_idempotency.request_fingerprint`, `response_body` (JSONB replay)
-- [ ] T038 [IMPL] [P] [US1] REST DTOs in `.../adapter/in/web/dto/` per `contracts/openapi.yaml`
-- [ ] T039 [IMPL] [US1] `AppointmentController` POST in `.../adapter/in/web/AppointmentController.java` + `Idempotency-Key`
-- [ ] T040 [IMPL] [US1] Micrometer `booking.conflicts` in `BookAppointmentService` (P-1)
+- [x] T033 [IMPL] [US1] `CustomerResolver` in `src/main/java/com/appointmentscheduler/scheduling/application/CustomerResolver.java` (FR-006a)
+- [x] T034 [IMPL] [US1] `ResourcePairResolver` in `.../application/ResourcePairResolver.java` (uses **T020**; UUID ascending tie-break)
+- [x] T035 [IMPL] [US1] `BookAppointmentService` in `.../application/BookAppointmentService.java` — **FR-002** `ServiceTypeEntity.duration_minutes`; plan TX steps 1–9
+- [x] T036 [IMPL] [US1] Pessimistic lock + overlap SQL in `.../adapter/out/persistence/` repositories (data-model § Pessimistic locking)
+- [x] T037 [IMPL] [US1] `IdempotencyService` in `.../application/IdempotencyService.java` — **FR-010c**; after commit; `booking_idempotency.request_fingerprint`, `response_body` (JSONB replay)
+- [x] T038 [IMPL] [P] [US1] REST DTOs in `.../adapter/in/web/dto/` per `contracts/openapi.yaml`
+- [x] T039 [IMPL] [US1] `AppointmentController` POST in `.../adapter/in/web/AppointmentController.java` + `Idempotency-Key`
+- [x] T040 [IMPL] [US1] Micrometer `booking.conflicts` in `BookAppointmentService` (P-1)
 
 ### Verify
 
-- [ ] T041 [VERIFY] [US1] `./gradlew test --tests '*booking*'` green — **SC-001**, **SC-002** (via **T029**); quickstart 2, 4, 5, 7; includes **T116**
+- [x] T041 [VERIFY] [US1] `./gradlew test --tests '*booking*'` green — **SC-001**, **SC-002** (via **T029**); quickstart 2, 4, 5, 7; includes **T116**
 
 ---
 
@@ -122,33 +122,33 @@
 
 ### Tests
 
-- [ ] T042 [TEST] [P] [US2] `AvailabilityRangeIT` — **SK-06**: include skill-gated `serviceTypeId` in at least one case
-- [ ] T043 [TEST] [P] [US2] `AvailabilityCheckIT` — **SK-06**: `bookable: false` when no tech has all skills
-- [ ] T114 [TEST] [P] [US2] `AvailabilitySkillGatedIT` — **SK-05**: slots empty/false when only unqualified techs exist
-- [ ] T044 [TEST] [P] [US2] `AvailabilityRangeLimitIT`
-- [ ] T045 [TEST] [P] [US2] `AvailabilityStaleCheckIT` — stale book **409**; **T118** no new row on failed POST
+- [x] T042 [TEST] [P] [US2] `AvailabilityRangeIT` — **SK-06**: include skill-gated `serviceTypeId` in at least one case
+- [x] T043 [TEST] [P] [US2] `AvailabilityCheckIT` — **SK-06**: `bookable: false` when no tech has all skills
+- [x] T114 [TEST] [P] [US2] `AvailabilitySkillGatedIT` — **SK-05**: slots empty/false when only unqualified techs exist
+- [x] T044 [TEST] [P] [US2] `AvailabilityRangeLimitIT`
+- [x] T045 [TEST] [P] [US2] `AvailabilityStaleCheckIT` — stale book **409**; **T118** no new row on failed POST
 
 ### Implementation
 
-- [ ] T046 [IMPL] [US2] `SlotGrid.java` in `src/main/java/com/appointmentscheduler/scheduling/domain/SlotGrid.java` (UTC midnight anchor, ceil `from`)
-- [ ] T047 [IMPL] [US2] `FindAvailabilityService` in `.../application/FindAvailabilityService.java` (**T020** only — FR-010a)
-- [ ] T048 [IMPL] [US2] `AvailabilityController` in `.../adapter/in/web/AvailabilityController.java` per openapi
+- [x] T046 [IMPL] [US2] `SlotGrid.java` in `src/main/java/com/appointmentscheduler/scheduling/domain/SlotGrid.java` (UTC midnight anchor, ceil `from`)
+- [x] T047 [IMPL] [US2] `FindAvailabilityService` in `.../application/FindAvailabilityService.java` (**T020** only — FR-010a)
+- [x] T048 [IMPL] [US2] `AvailabilityController` in `.../adapter/in/web/AvailabilityController.java` per openapi
 
 ### Verify
 
-- [ ] T049 [VERIFY] [US2] `./gradlew test --tests '*availability*'` — **SC-003**; quickstart 1, 3, 6 (no FR-024/025 until Phase 13)
+- [x] T049 [VERIFY] [US2] `./gradlew test --tests '*availability*'` — **SC-003**; quickstart 1, 3, 6 (no FR-024/025 until Phase 13)
 
 ---
 
 ## Phase 5: US3 — Deliverables [DOC / IMPL / VERIFY]
 
-- [ ] T050 [DOC] [P] [US3] Root `README.md` (build/run/test, Demo UUIDs)
-- [ ] T051 [DOC] [P] [US3] AI Collaboration Narrative
-- [ ] T052 [DOC] [US3] Finalize `docs/system-design.md` — link [gateway-rate-limit.md](../../docs/gateway-rate-limit.md) (**T098**)
-- [ ] T053 [IMPL] [US3] springdoc ↔ committed openapi
-- [ ] T054 [DOC] [P] [US3] README cURL + quickstart
-- [ ] T055 [IMPL] [US3] Actuator health/readiness only public
-- [ ] T076 [TEST] [P] [US3] `ProblemDetailsIT` (SC-005) — after **T021** / **T039** IMPL; **before T056**
+- [x] T050 [DOC] [P] [US3] Root `README.md` (build/run/test, Demo UUIDs)
+- [x] T051 [DOC] [P] [US3] AI Collaboration Narrative
+- [x] T052 [DOC] [US3] Finalize `docs/system-design.md` — link [gateway-rate-limit.md](../../docs/gateway-rate-limit.md) (**T098**)
+- [x] T053 [IMPL] [US3] springdoc ↔ committed openapi
+- [x] T054 [DOC] [P] [US3] README cURL + quickstart
+- [x] T055 [IMPL] [US3] Actuator health/readiness only public
+- [x] T076 [TEST] [P] [US3] `ProblemDetailsIT` (SC-005) — after **T021** / **T039** IMPL; **before T056**
 - [ ] T056 [VERIFY] [US3] Full `./gradlew test` (SC-004) — requires **T115**
 - [ ] T057 [DOC] [US3] Optional `docs/video-outline.md`
 

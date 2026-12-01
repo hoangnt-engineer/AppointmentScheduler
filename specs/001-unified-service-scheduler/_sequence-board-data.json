@@ -298,20 +298,18 @@
                                      "T031"
                                  ],
                      "openTaskIds":  [
-                                         "T029",
-                                         "T030",
-                                         "T031"
+
                                      ],
                      "prereqs":  "010",
                      "slices":  "S23-S24",
                      "verify":  ".\\gradlew testClasses",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "ready",
+                     "status":  "done",
                      "blockedBy":  [
 
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  14,
@@ -324,20 +322,18 @@
                                      "T078"
                                  ],
                      "openTaskIds":  [
-                                         "T032",
-                                         "T077",
-                                         "T078"
+
                                      ],
                      "prereqs":  "010",
                      "slices":  "S25,S91,S21c",
                      "verify":  ".\\gradlew testClasses",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "ready",
+                     "status":  "done",
                      "blockedBy":  [
 
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  15,
@@ -351,22 +347,18 @@
                                      "T036"
                                  ],
                      "openTaskIds":  [
-                                         "T033",
-                                         "T034",
-                                         "T035",
-                                         "T036"
+
                                      ],
                      "prereqs":  "010-012",
                      "slices":  "S20,S23",
                      "verify":  "Enable booking ITs",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "011",
-                                       "012"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  16,
@@ -380,22 +372,18 @@
                                      "T040"
                                  ],
                      "openTaskIds":  [
-                                         "T037",
-                                         "T038",
-                                         "T039",
-                                         "T040"
+
                                      ],
                      "prereqs":  "011,013",
                      "slices":  "S24,S27",
                      "verify":  "POST /appointments",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "011",
-                                       "013"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  17,
@@ -406,19 +394,18 @@
                                      "T041"
                                  ],
                      "openTaskIds":  [
-                                         "T041"
+
                                      ],
                      "prereqs":  "013,014",
                      "slices":  "S28",
                      "verify":  ".\\gradlew test --tests \u0027*booking*\u0027",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "013",
-                                       "014"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  18,
@@ -433,22 +420,18 @@
                                      "T114"
                                  ],
                      "openTaskIds":  [
-                                         "T042",
-                                         "T043",
-                                         "T044",
-                                         "T045",
-                                         "T114"
+
                                      ],
                      "prereqs":  "015",
                      "slices":  "S30-S33",
                      "verify":  ".\\gradlew testClasses",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "015"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  19,
@@ -461,20 +444,18 @@
                                      "T048"
                                  ],
                      "openTaskIds":  [
-                                         "T046",
-                                         "T047",
-                                         "T048"
+
                                      ],
                      "prereqs":  "016",
                      "slices":  "S30-S31",
                      "verify":  "Availability API",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "016"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  20,
@@ -485,18 +466,18 @@
                                      "T049"
                                  ],
                      "openTaskIds":  [
-                                         "T049"
+
                                      ],
                      "prereqs":  "017",
                      "slices":  "S34",
                      "verify":  ".\\gradlew test --tests \u0027*availability*\u0027",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "017"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  21,
@@ -509,20 +490,18 @@
                                      "T054"
                                  ],
                      "openTaskIds":  [
-                                         "T050",
-                                         "T051",
-                                         "T054"
+
                                      ],
                      "prereqs":  "018",
                      "slices":  "S40",
                      "verify":  "README build",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "018"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  22,
@@ -533,18 +512,18 @@
                                      "T052"
                                  ],
                      "openTaskIds":  [
-                                         "T052"
+
                                      ],
                      "prereqs":  "019",
                      "slices":  "S41",
                      "verify":  "SDD + T098 link",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "019"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  23,
@@ -556,19 +535,18 @@
                                      "T055"
                                  ],
                      "openTaskIds":  [
-                                         "T053",
-                                         "T055"
+
                                      ],
                      "prereqs":  "018",
                      "slices":  "S42",
                      "verify":  "Actuator public only",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "018"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  24,
@@ -579,19 +557,18 @@
                                      "T076"
                                  ],
                      "openTaskIds":  [
-                                         "T076"
+
                                      ],
                      "prereqs":  "014,021",
                      "slices":  "S90",
                      "verify":  ".\\gradlew test --tests \u0027*ProblemDetails*\u0027",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "done",
                      "blockedBy":  [
-                                       "014",
-                                       "021"
+
                                    ],
-                     "progress":  0
+                     "progress":  100
                  },
                  {
                      "order":  25,
@@ -609,12 +586,9 @@
                      "verify":  "security-auth + deliverables checklists",
                      "keyloop":  true,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "ready",
                      "blockedBy":  [
-                                       "019",
-                                       "020",
-                                       "021",
-                                       "022"
+
                                    ],
                      "progress":  0
                  },
@@ -834,9 +808,9 @@
                      "verify":  "Lock / observability ITs",
                      "keyloop":  false,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "ready",
                      "blockedBy":  [
-                                       "015"
+
                                    ],
                      "progress":  0
                  },
@@ -909,9 +883,9 @@
                      "verify":  "GET dealership",
                      "keyloop":  false,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "ready",
                      "blockedBy":  [
-                                       "018"
+
                                    ],
                      "progress":  0
                  },
@@ -1091,9 +1065,9 @@
                      "verify":  "quickstart 11",
                      "keyloop":  false,
                      "note":  null,
-                     "status":  "blocked",
+                     "status":  "ready",
                      "blockedBy":  [
-                                       "018"
+
                                    ],
                      "progress":  0
                  },
@@ -1120,28 +1094,24 @@
                      "progress":  0
                  }
              ],
-    "tasksDone":  36,
-    "keyloopDone":  11,
-    "generated":  "2026-12-01T06:17:33Z",
+    "tasksDone":  67,
+    "keyloopDone":  23,
+    "generated":  "2026-12-01T08:15:42Z",
     "keyloopTotal":  25,
     "next":  {
-                 "order":  13,
-                 "seq":  "011",
-                 "session":  "P3-US1-TEST-B",
-                 "track":  "TEST",
+                 "order":  25,
+                 "seq":  "023",
+                 "session":  "P0-GATE-B",
+                 "track":  "GATE",
                  "taskIds":  [
-                                 "T029",
-                                 "T030",
-                                 "T031"
+                                 "T115"
                              ],
                  "openTaskIds":  [
-                                     "T029",
-                                     "T030",
-                                     "T031"
+                                     "T115"
                                  ],
-                 "prereqs":  "010",
-                 "slices":  "S23-S24",
-                 "verify":  ".\\gradlew testClasses",
+                 "prereqs":  "019-022",
+                 "slices":  "S43",
+                 "verify":  "security-auth + deliverables checklists",
                  "keyloop":  true,
                  "note":  null,
                  "status":  "ready",

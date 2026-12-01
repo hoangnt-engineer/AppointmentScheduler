@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.appointmentscheduler.support.AbstractIntegrationTest;
 import com.appointmentscheduler.support.BookingTestSupport;
 import com.appointmentscheduler.support.DemoIds;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -18,7 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
  * SC-001 confirmed appointment includes customer, vehicle, technician, and bay; SK-04 skill-gated diesel book.
  */
 @AutoConfigureMockMvc
-@Disabled("T035")
 class BookingHappyPathIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mockMvc;

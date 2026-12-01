@@ -1,6 +1,9 @@
 spring:
   application:
     name: appointment-scheduler
+  mvc:
+    problemdetails:
+      enabled: true
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/appointmentscheduler}
     username: ${DB_USER:appointmentscheduler}
@@ -24,12 +27,17 @@ management:
     web:
       base-path: /actuator
       exposure:
-        include: health,info,prometheus
+        include: health
   endpoint:
     health:
       probes:
         enabled: true
-      show-details: when_authorized
+      show-details: never
+
+springdoc:
+  show-actuator: false
+  api-docs:
+    path: /v3/api-docs
 
 scheduling:
   # Keyloop baseline: adjacent bookings allowed. Phase 13 / quickstart 11 may set 15.

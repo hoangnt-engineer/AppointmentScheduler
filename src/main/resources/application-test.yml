@@ -1,5 +1,5 @@
 spring:
-  # Datasource comes from the @ServiceConnection PostgreSQL container in AbstractIntegrationTest.
+  # Datasource URL/user/password come from AbstractIntegrationTest @DynamicPropertySource.
   jpa:
     open-in-view: false
     hibernate:

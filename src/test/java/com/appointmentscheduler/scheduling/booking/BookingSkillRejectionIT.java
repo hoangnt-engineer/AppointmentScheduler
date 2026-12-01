@@ -8,7 +8,6 @@ import com.appointmentscheduler.support.AbstractIntegrationTest;
 import com.appointmentscheduler.support.AppointmentAssertions;
 import com.appointmentscheduler.support.BookingTestSupport;
 import com.appointmentscheduler.support.DemoIds;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -18,7 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** SK-03 US1 #8: skill-gated service type with technician lacking required skill is rejected. */
 @AutoConfigureMockMvc
-@Disabled("T035")
 class BookingSkillRejectionIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mockMvc;

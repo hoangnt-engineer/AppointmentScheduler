@@ -38,3 +38,14 @@ dependencies {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+tasks.register<Test>("actuatorPublicOnly") {
+    description = "Quality loop seq 021 verify (T055 actuator + T053 springdoc contract)"
+    group = "verification"
+    testClassesDirs = tasks.named<Test>("test").get().testClassesDirs
+    classpath = tasks.named<Test>("test").get().classpath
+    filter {
+        includeTestsMatching("*ActuatorPublicOnlyIT")
+        includeTestsMatching("*SpringdocOpenApiContractIT")
+    }
+}

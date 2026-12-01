@@ -26,15 +26,157 @@ Implementation: after gate **T086**, work **one [business slice](specs/001-unifi
 | [Quickstart scenarios](specs/001-unified-service-scheduler/quickstart.md) | Manual acceptance (1–11) |
 | [Production hardening](docs/production-hardening.md) | Assessment vs production auth |
 
-## Build & run *(after implementation)*
+## Prerequisites
+
+- **JDK 21** (Gradle toolchain uses 21 automatically)
+- **Docker** (Postgres for `bootRun`; Testcontainers for `./gradlew test`)
+- **curl** (or any HTTP client) for the examples below
+
+## Build, run, and test
+
+From a clean clone at the repository root:
 
 ```bash
+# 1) Database (Flyway runs on app startup)
 docker compose up -d
+
+# 2) Run the API (default http://localhost:8080)
 ./gradlew bootRun
-./gradlew test
+# Windows: gradlew.bat bootRun
 ```
 
-Demo UUIDs: README table *(T050)* aligned with Flyway `V2__demo_seed.sql`.
+Defaults match [docker-compose.yml](docker-compose.yml) and [application.yml](src/main/resources/application.yml):
+
+| Setting | Default |
+|---------|---------|
+| JDBC URL | `jdbc:postgresql://localhost:5432/appointmentscheduler` |
+| DB user / password | `appointmentscheduler` / `appointmentscheduler` |
+| HTTP port | `8080` |
+| Turnover (`scheduling.turnover-minutes`) | `0` (adjacent slots allowed for Keyloop demos) |
+
+**Health check** (app running):
+
+```bash
+curl -s http://localhost:8080/actuator/health
+```
+
+**Interactive API docs** (springdoc): [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
+
+**Automated tests** (no manual Postgres required — Testcontainers):
+
+```bash
+./gradlew test
+# Windows: gradlew.bat test
+```
+
+CI uses the same command with **Spring Security `mockJwt()`**; Keycloak is optional via `docker compose --profile keycloak up -d` (see [T061](specs/001-unified-service-scheduler/tasks.md)).
+
+Full manual walkthrough: [quickstart.md](specs/001-unified-service-scheduler/quickstart.md).
+
+## Demo UUIDs (frozen seed)
+
+These IDs are loaded by Flyway `V2__demo_seed.sql` and mirrored in tests as [`DemoIds`](src/test/java/com/appointmentscheduler/support/DemoIds.java). Use them in cURL and JWT scenarios.
+
+| Entity | ID | Notes |
+|--------|-----|--------|
+| Dealership | `550e8400-e29b-41d4-a716-446655440010` | Keyloop Demo Dealership · `Europe/London` |
+| Customer (Alex) | `550e8400-e29b-41d4-a716-446655440021` | `external_id`: `demo-alex` |
+| Customer (Blair) | `550e8400-e29b-41d4-a716-446655440022` | `external_id`: `demo-blair` |
+| Vehicle (Alex) | `550e8400-e29b-41d4-a716-446655440031` | VIN `1HGCM82633A004352` |
+| Vehicle (Blair) | `550e8400-e29b-41d4-a716-446655440032` | VIN `1FTFW1ET5DFC10312` |
+| Service type · Oil change | `550e8400-e29b-41d4-a716-446655440041` | 60 minutes |
+| Service type · Diesel service | `550e8400-e29b-41d4-a716-446655440042` | 120 minutes |
+| Technician Alpha | `550e8400-e29b-41d4-a716-446655440051` | Auto-assign tie-break: sorts before Beta |
+| Technician Beta | `550e8400-e29b-41d4-a716-446655440052` | Also qualified for diesel |
+| Service bay BAY-1 | `550e8400-e29b-41d4-a716-446655440061` | Tie-break before BAY-2 |
+| Service bay BAY-2 | `550e8400-e29b-41d4-a716-446655440062` | |
+
+## cURL quickstart (US1 + US2)
+
+Base URL: `http://localhost:8080/api/v1`. Times are **UTC** ISO-8601. Pick a **future** `startTime` far from existing data (examples use 2030; tests use the same pattern).
+
+**Shorthand** (bash):
+
+```bash
+BASE=http://localhost:8080/api/v1
+DEALER=550e8400-e29b-41d4-a716-446655440010
+OIL=550e8400-e29b-41d4-a716-446655440041
+VEHICLE=550e8400-e29b-41d4-a716-446655440031
+START=2030-06-15T10:00:00Z
+FROM=2030-08-01T00:00:00Z
+TO=2030-08-07T23:59:59Z
+```
+
+### 1) List availability slots (quickstart scenario 1)
+
+```bash
+curl -s -G "$BASE/dealerships/$DEALER/availability" \
+  --data-urlencode "serviceTypeId=$OIL" \
+  --data-urlencode "from=$FROM" \
+  --data-urlencode "to=$TO"
+```
+
+### 2) Point check before booking (quickstart scenario 3)
+
+```bash
+curl -s -G "$BASE/dealerships/$DEALER/availability/check" \
+  --data-urlencode "serviceTypeId=$OIL" \
+  --data-urlencode "startTime=$START"
+```
+
+Expect `"bookable": true` when the slot is free.
+
+### 3) Book with server auto-assign (quickstart scenario 1)
+
+```bash
+curl -s -X POST "$BASE/appointments" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"vehicleId\": \"$VEHICLE\",
+    \"serviceTypeId\": \"$OIL\",
+    \"dealershipId\": \"$DEALER\",
+    \"startTime\": \"$START\"
+  }"
+```
+
+Expect **201** with assigned `technicianId` and `serviceBayId` (lowest UUID tie-break on the seed).
+
+### 4) Idempotent retry (quickstart scenario 7)
+
+```bash
+curl -s -X POST "$BASE/appointments" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: demo-readme-book-1" \
+  -d "{
+    \"vehicleId\": \"$VEHICLE\",
+    \"serviceTypeId\": \"$OIL\",
+    \"dealershipId\": \"$DEALER\",
+    \"startTime\": \"2030-06-15T11:00:00Z\"
+  }"
+```
+
+Repeat the **same** request — expect **201** with the **same** appointment `id`, not a second row.
+
+### 5) Conflict after a taken slot
+
+Book the same `startTime` again (without idempotency key) — expect **409** with Problem Detail code `BOOKING_CONFLICT`.
+
+### Optional explicit pair
+
+```bash
+curl -s -X POST "$BASE/appointments" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"vehicleId\": \"$VEHICLE\",
+    \"serviceTypeId\": \"$OIL\",
+    \"dealershipId\": \"$DEALER\",
+    \"startTime\": \"2030-06-15T12:00:00Z\",
+    \"technicianId\": \"550e8400-e29b-41d4-a716-446655440051\",
+    \"serviceBayId\": \"550e8400-e29b-41d4-a716-446655440061\"
+  }"
+```
+
+Cancel, reschedule, and JWT flows are documented in [quickstart.md](specs/001-unified-service-scheduler/quickstart.md) scenarios 5, 8–9 when those endpoints ship (**T062–T075**).
 
 ## Differentiators (why this is not “CRUD + calendar”)
 
@@ -46,7 +188,15 @@ Demo UUIDs: README table *(T050)* aligned with Flyway `V2__demo_seed.sql`.
 
 ## AI Collaboration Narrative
 
-*(Implement T051 — summarize how Spec Kit + Cursor shaped spec, plan, tasks, tests-first booking and concurrency ITs.)*
+This submission was built with **Spec Kit** and **Cursor** as paired tools: humans own decisions; the agent owns mechanical consistency across artifacts.
+
+1. **Specification first** — Keyloop Scenario A was captured in [`spec.md`](specs/001-unified-service-scheduler/spec.md) with explicit user stories, FRs, and grill/clarify sessions (UUID tie-break, half-open intervals, idempotency, JWT optional path). Ambiguity stayed in the spec as answered questions instead of leaking into code comments.
+2. **Plan and constitution** — [`plan.md`](specs/001-unified-service-scheduler/plan.md) and [`.specify/memory/constitution.md`](.specify/memory/constitution.md) fixed stack choices (Java 21, Flyway-only schema, Testcontainers CI, turnover default). [`data-model.md`](specs/001-unified-service-scheduler/data-model.md) and [`openapi.yaml`](specs/001-unified-service-scheduler/contracts/openapi.yaml) became the shared contract before implementation.
+3. **Tasks and quality loop** — [`tasks.md`](specs/001-unified-service-scheduler/tasks.md) orders TEST → IMPL → VERIFY per user story. Work runs in small **sequence rows** ([`implementation-sequence.md`](specs/001-unified-service-scheduler/implementation-sequence.md)) with Gradle verify gates so booking and concurrency integration tests landed before availability drift could appear.
+4. **Implementation rhythm** — Domain rules (`Overlap`, eligibility, `SchedulingPolicy`) were tested in isolation, then wired through application services and adapters. Cursor applied edits file-by-file against the OpenAPI contract and `DemoIds` constants shared with this README.
+5. **What I verified manually** — AI drafts were checked against acceptance criteria (409 on concurrent POST, range limit 400, idempotency replay). Non-obvious trade-offs (pessimistic locking vs exclusion constraints, availability re-check on POST) live in [`docs/system-design.md`](docs/system-design.md), not only in chat logs.
+
+For reviewers: clone → `docker compose up -d` → `gradlew bootRun` → run the **cURL quickstart** above, then `gradlew test` for automated proof of core logic (**SC-004** path).
 
 ## License / author
 

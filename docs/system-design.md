@@ -159,8 +159,18 @@ Keyloop **#2** requires a **real-time** check before confirm. Caching slot lists
 | Book + availability + TX concurrency | **Yes** | US1–US2, SC-006 |
 | Opening hours | No (impress) | FR-024, `ShopHoursIT` |
 | Turnover buffer | No (impress) | FR-025, quickstart 11 |
-| Cancel / reschedule | No (product P4) | US6–US7 |
+| Cancel / reschedule | No (product P4) | US6–US7; policies §8.1 |
 | OAuth scopes (US4) | No | Backlog T095 |
+| Gateway rate limiting | No (P3) | **T098** — [gateway-rate-limit.md](./gateway-rate-limit.md); **429** at proxy, not in-app |
+
+### 8.1 Cancel and reschedule (P4 — not Keyloop gate)
+
+Reviewer-facing summary; runtime in **US6–US7** (T062–T068, T090–T094).
+
+- Overlap ignores **CANCELLED** rows; only **CONFIRMED** blocks technician and bay (FR-018).
+- Caller may cancel only appointments they **own** (FR-018a; same resolver rules as FR-006a).
+- Optional **Idempotency-Key** on cancel → **200** body replay when key and payload match (FR-018b).
+- After cancel, the former interval is bookable again (SC-007).
 
 ---
 
@@ -180,7 +190,9 @@ Keyloop **#2** requires a **real-time** check before confirm. Caching slot lists
 | **Scalability** | Stateless API; DB is bottleneck; read replicas noted as future |
 | **Observability** | Metrics, health, correlation id in logs |
 | **Maintainability** | `SchedulingPolicy` single rule module; contract-first OpenAPI |
-| **Security** | Optional JWT; gateway rate-limit pattern doc; production checklist |
+| **Security** | Optional JWT; [gateway rate limits](./gateway-rate-limit.md) (**T098**); [production checklist](./production-hardening.md) |
+
+**Gateway rate limiting (T098):** Limits live at the **API gateway / reverse proxy**, not in Spring Boot. Clients that exceed per-route budgets receive **429** with `Retry-After`; distinguish from **409** `BOOKING_CONFLICT` via gateway access logs vs `booking.conflicts` metric (see [gateway-rate-limit.md](./gateway-rate-limit.md)).
 
 ### 10.1 Deferred hardening (documented, not Keyloop gate)
 
@@ -197,7 +209,7 @@ Keyloop **#2** requires a **real-time** check before confirm. Caching slot lists
 
 ## 11. AI collaboration
 
-Documented in root **README.md** § AI Collaboration Narrative *(implement T051)* — spec Kit for requirements, Cursor for implementation, explicit grill/clarify sessions in `spec.md`.
+Documented in root **README.md** § AI Collaboration Narrative — Spec Kit for requirements, Cursor for implementation, explicit grill/clarify sessions in `spec.md`.
 
 ---
 
@@ -206,3 +218,5 @@ Documented in root **README.md** § AI Collaboration Narrative *(implement T051)
 - Spec: [spec.md](../specs/001-unified-service-scheduler/spec.md)
 - Flows: [user-flows-and-edge-cases.md](../specs/001-unified-service-scheduler/user-flows-and-edge-cases.md)
 - Interview positioning: [keyloop-submission-positioning.md](./keyloop-submission-positioning.md)
+- Gateway rate limits (P3): [gateway-rate-limit.md](./gateway-rate-limit.md) (**T098**)
+- Production hardening: [production-hardening.md](./production-hardening.md)
