@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,8 +22,9 @@ public class AutoAssignPairSelector {
     private final SchedulingProperties schedulingProperties;
     private final RandomGenerator random;
 
+    @Autowired
     public AutoAssignPairSelector(SchedulingProperties schedulingProperties) {
-        this(schedulingProperties, RandomGenerator.getDefault());
+        this(schedulingProperties, new SplittableRandom());
     }
 
     public AutoAssignPairSelector(SchedulingProperties schedulingProperties, RandomGenerator random) {

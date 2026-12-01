@@ -51,5 +51,36 @@ services:
     ports:
       - "8080:8080"
 
+  # Fixed CPU/RAM API for reproducible k6 runs: docker compose --profile perf up -d --build
+  # Build first: cd backend && ../gradlew bootJar  (or repo root .\gradlew -p backend bootJar)
+  app-perf:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: appointment-scheduler:perf
+    container_name: appointment-scheduler-app-perf
+    profiles: ["perf"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    cpus: ${PERF_CPU_LIMIT:-2.0}
+    mem_limit: ${PERF_MEM_LIMIT:-2g}
+    mem_reservation: ${PERF_MEM_RESERVATION:-2g}
+    environment:
+      SPRING_PROFILES_ACTIVE: perf
+      DB_URL: jdbc:postgresql://postgres:5432/appointmentscheduler
+      DB_USER: appointmentscheduler
+      DB_PASSWORD: appointmentscheduler
+      SERVER_PORT: 8080
+      SCHEDULING_RATE_LIMIT_ENABLED: "false"
+    ports:
+      - "${PERF_API_HOST_PORT:-8085}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
 volumes:
   postgres-data:

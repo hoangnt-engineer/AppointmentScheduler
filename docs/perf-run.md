@@ -67,7 +67,43 @@ Skip when debugging: `.\perf\scripts\run-p2.ps1 -SkipPrep` (stress-max: overlap 
 | `RUN_ID` | timestamp | Unique slot times and idempotency keys |
 | `PERF_TURNOVER_MINUTES` | `0` | Must match `scheduling.turnover-minutes` for overlap audit |
 | `PERF_PREP_ALLOW` | _(required for manual prep)_ | Acknowledges destructive SQL |
-| `K6_DURATION` | `2m` | P3 soak length only |
+| `K6_STRESS_HOLD` | `90s` | stress-max ramp hold (do not use `K6_DURATION` — k6 v2 overrides scenarios) |
+| `K6_DURATION` | — | Avoid; breaks scripted executors |
+
+## Docker — fixed CPU/RAM + max load
+
+Reproducible container limits (default **2 CPU**, **2 GiB RAM**, API on host **8085**):
+
+```powershell
+.\perf\scripts\run-docker-perf.ps1
+# Tune:
+$env:PERF_CPU_LIMIT="4.0"; $env:PERF_MEM_LIMIT="4g"; $env:PERF_API_HOST_PORT="8085"
+.\perf\scripts\run-docker-perf.ps1 -ExtraPairs 64 -MaxVus 200 -StressHold 5m
+```
+
+Manual stack:
+
+```powershell
+.\gradlew -p backend bootJar
+docker compose up -d postgres
+docker compose --profile perf up -d --build app-perf
+$env:K6_BASE_URL="http://localhost:8085"
+.\perf\scripts\Invoke-PerfPrep.ps1 -Force -ExtraPairs 64
+.\perf\scripts\run-perf-report.ps1
+```
+
+`application-perf` profile disables rate limits and raises Hikari pool. **64** extra tech/bay pairs (66 total) avoids `RESOURCE_UNAVAILABLE` during sustained auto-assign.
+
+Report: `perf/reports/index-docker.html`
+
+### Find max VUs (10× ladder)
+
+```powershell
+$env:K6_BASE_URL="http://localhost:8085"
+.\perf\scripts\run-stress-ceiling.ps1 -VuSteps 150,300,600,900,1200,1500,2000 -Hold 75s
+```
+
+Stops at first step over fail/mix/latency limits; writes `perf/reports/index-ceiling-<stamp>.html`.
 
 ## Full suite + HTML report
 

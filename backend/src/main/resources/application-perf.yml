@@ -1,0 +1,9 @@
+# Docker perf profile: no in-app rate limit; larger pool for load tests.
+scheduling:
+  rate-limit-enabled: false
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 10

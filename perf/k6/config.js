@@ -89,8 +89,8 @@ export function defaultVus() {
 
 /** Upper bound for local stress (bottleneck / conflict demos). */
 export function maxVus() {
-  const n = parseInt(__ENV.K6_MAX_VUS || '100', 10);
-  return Number.isFinite(n) && n > 0 ? n : 100;
+  const n = parseInt(__ENV.K6_MAX_VUS || '150', 10);
+  return Number.isFinite(n) && n > 0 ? n : 150;
 }
 
 export function peakBookRps() {

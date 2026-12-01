@@ -12,5 +12,5 @@ perf/
   sql/perf-prep.sql   # clean + seed fleet before load
   sql/overlap-audit.sql
   reports/          # k6 summary JSON/HTML (gitignored)
-  scripts/          # Invoke-PerfPrep, k6 + DB audit wrappers
+  scripts/          # Invoke-PerfPrep, run-docker-perf.ps1, k6 + audit
 ```

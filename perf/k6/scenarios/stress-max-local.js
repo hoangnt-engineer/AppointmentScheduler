@@ -25,7 +25,10 @@ http.setResponseCallback(http.expectedStatuses(200, 201, 400, 409, 503));
 
 const MAX_VUS = maxVus();
 const PEAK_RPS = peakBookRps();
-const DURATION = __ENV.K6_DURATION || '2m';
+// K6_DURATION env overrides entire scenario in k6 v2+; use K6_STRESS_HOLD instead.
+const DURATION = __ENV.K6_STRESS_HOLD || '90s';
+const CEILING_PROBE =
+  __ENV.K6_CEILING_PROBE === '1' || String(__ENV.K6_CEILING_PROBE).toLowerCase() === 'true';
 
 const booking201 = new Counter('booking_201');
 const booking409 = new Counter('booking_409');
@@ -43,17 +46,19 @@ export const options = {
       stages: [
         { duration: '20s', target: Math.min(30, MAX_VUS) },
         { duration: '30s', target: Math.min(60, MAX_VUS) },
-        { duration: DURATION, target: Math.min(80, MAX_VUS) },
+        { duration: DURATION, target: MAX_VUS },
         { duration: '15s', target: 0 },
       ],
       gracefulRampDown: '15s',
     },
   },
-  thresholds: {
-    realistic_mix_ok: ['rate>0.95'],
-    http_req_failed: ['rate<0.05'],
-    booking_201: ['count>10'],
-  },
+  thresholds: CEILING_PROBE
+    ? {}
+    : {
+        realistic_mix_ok: ['rate>0.95'],
+        http_req_failed: ['rate<0.05'],
+        booking_201: ['count>10'],
+      },
 };
 
 export function setup() {

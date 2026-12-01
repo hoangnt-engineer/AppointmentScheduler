@@ -19,8 +19,8 @@ if (-not (Test-Path $K6) -and -not (Get-Command k6 -ErrorAction SilentlyContinue
 if (-not $BaseUrl) { $BaseUrl = "http://localhost:8080" }
 $env:K6_BASE_URL = $BaseUrl
 $stamp = [DateTimeOffset]::UtcNow.ToString("yyyyMMdd-HHmmss")
-$env:PERF_REPORT_STAMP = $stamp
 $env:RUN_ID = [string][DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+Remove-Item Env:K6_VUS, Env:K6_DURATION, Env:K6_ITERATIONS, Env:K6_STAGES, Env:K6_SCENARIO -ErrorAction SilentlyContinue
 
 New-Item -ItemType Directory -Force -Path $ReportsDir | Out-Null
 
@@ -37,11 +37,11 @@ try {
     if ($LASTEXITCODE -ne 0) { Write-Error "Overlap audit after P2 failed."; exit 1 }
 
     Remove-Item Env:K6_VUS -ErrorAction SilentlyContinue
-    if ($MaxVus -gt 0) { $env:K6_MAX_VUS = [string]$MaxVus }
-    $env:K6_DURATION = "90s"
-
     Write-Host "=== Stress-max ===" -ForegroundColor Cyan
-    & $K6 run -e "PERF_REPORT_STAMP=$stamp" "perf/k6/scenarios/stress-max-local.js"
+    $stressArgs = @("run", "-e", "PERF_REPORT_STAMP=$stamp", "-e", "K6_STRESS_HOLD=90s")
+    if ($MaxVus -gt 0) { $stressArgs += @("-e", "K6_MAX_VUS=$MaxVus") }
+    $stressArgs += "perf/k6/scenarios/stress-max-local.js"
+    & $K6 @stressArgs
     $stressExit = $LASTEXITCODE
 
     Get-Content -Raw "perf/sql/overlap-audit-exit.sql" | docker compose exec -T postgres psql -U appointmentscheduler -d appointmentscheduler
