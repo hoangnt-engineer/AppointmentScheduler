@@ -82,7 +82,8 @@ export function availabilityRangePath(dealershipId) {
 }
 
 export function defaultVus() {
-  const n = parseInt(__ENV.K6_VUS || '30', 10);
+  // Use K6_P2_VUS — built-in k6 also reads K6_VUS and overrides scenario config (k6 v2+).
+  const n = parseInt(__ENV.K6_P2_VUS || '30', 10);
   return Number.isFinite(n) && n > 0 ? n : 30;
 }
 

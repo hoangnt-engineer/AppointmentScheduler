@@ -3,9 +3,25 @@
 Record after first green run on **Compose + bootRun** (2 vCPU class machine). Informational only — not a release gate.
 
 **Date:** 2026-12-01  
-**Host:** Windows local — API `:8081`, Postgres docker `:5433`  
-**`K6_VUS` / `K6_PEAK_RPS`:** 100 / 50  
-**Git:** _(current working tree)_
+**Host:** Windows local — API `:8082`, Postgres docker `:5433`, `SCHEDULING_RATE_LIMIT_ENABLED=false`  
+**k6:** `C:\Program Files\k6\k6.exe`  
+**Git:** main @ 7d6525e  
+**Reports:** `perf/reports/*` (gitignored JSON/HTML)
+
+## 2026-12-01 — top local load (P2 + stress-max)
+
+| Run | Result |
+|-----|--------|
+| **P2** `K6_VUS=100`, same tech+bay + start | **PASS** — **1×201**, **99×409**, POST p95 **676 ms** |
+| **Overlap audit** (turnover 0) | **0 rows** |
+| **stress-max** ~100 VUs × **90s** (~82.8k iters) | **PASS** after `isAcceptableBookRejection` (overlap audit clean) |
+| stress-max (metrics) | **212** book 201, **20 580** book 409, **57 929** range 200; book/read p95 **~183 ms** |
+
+**409 semantics:** P2 losers must be `BOOKING_CONFLICT`. WM-A stress treats `BOOKING_CONFLICT` and `RESOURCE_UNAVAILABLE` as acceptable book rejections in `realistic_mix_ok` (`perf/k6/lib/checks.js`). Overlap audit remains the hard FR-009 gate.
+
+**Perf:** hot-slot races are fast (~0.7s for 100 parallel POSTs). Sustained mix at 100 VUs pushes book/read p95 to ~180ms (Tomcat + Postgres + row locks + auto-assign catalog).
+
+**Capacity:** Run with `PERF_PREP_ALLOW=1` (or `run-*-ps1 -Force` via wrappers) before stress-max to seed **26×26** fleet — `-SkipPrep` only for overlap/debug, not fleet sizing claims.
 
 ## Stress-max-local (`stress-demo-3`)
 
@@ -26,12 +42,12 @@ Record after first green run on **Compose + bootRun** (2 vCPU class machine). In
 Reproduce:
 
 ```powershell
+$env:PERF_PREP_ALLOW = "1"
 $env:DB_URL="jdbc:postgresql://localhost:5433/appointmentscheduler"
 $env:SERVER_PORT="8081"
+$env:SCHEDULING_RATE_LIMIT_ENABLED="false"
 .\gradlew bootRun
 .\perf\scripts\run-stress-max.ps1
-# or harder:
-$env:K6_PEAK_RPS="80"; .\perf\scripts\run-stress-max.ps1
 ```
 
 ## P2 / P4 gate runs (pending dedicated snippet)

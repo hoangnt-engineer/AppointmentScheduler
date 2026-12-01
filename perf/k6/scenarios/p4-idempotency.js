@@ -98,6 +98,6 @@ export function handleSummary(data) {
   ].join('\n');
   return {
     stdout: text,
-    'summary-p4.json': JSON.stringify(data, null, 2),
+    'perf/reports/summary-p4.json': JSON.stringify(data, null, 2),
   };
 }

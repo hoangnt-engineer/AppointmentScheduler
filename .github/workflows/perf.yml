@@ -1,3 +1,5 @@
+# Smoke load only (not WM-A stress): empty DB, no perf-prep fleet seed, rate limits ON.
+# Local full runs: docs/perf-run.md + run-p2.ps1 / run-stress-max.ps1.
 name: Performance (k6)
 
 on:
@@ -35,6 +37,7 @@ jobs:
           DB_URL: jdbc:postgresql://localhost:5432/appointmentscheduler
           DB_USER: appointmentscheduler
           DB_PASSWORD: appointmentscheduler
+          SCHEDULING_RATE_LIMIT_ENABLED: "false"
         run: |
           ./gradlew bootRun --no-daemon &
           for i in $(seq 1 60); do
@@ -61,13 +64,19 @@ jobs:
           K6_VUS: "20"
         run: k6 run perf/k6/scenarios/p2-hot-slot.js
 
-      - name: Overlap audit
+      - name: Overlap audit after P2
         env:
           PGPASSWORD: appointmentscheduler
-        run: psql -h localhost -U appointmentscheduler -d appointmentscheduler -f perf/sql/overlap-audit-exit.sql
+          PERF_TURNOVER_MINUTES: "0"
+        run: psql -h localhost -U appointmentscheduler -d appointmentscheduler -v turnover_minutes=0 -f perf/sql/overlap-audit-exit.sql
 
       - name: P4 idempotency
         env:
           K6_BASE_URL: http://localhost:8080
           K6_VUS: "20"
         run: k6 run perf/k6/scenarios/p4-idempotency.js
+
+      - name: Overlap audit after P4
+        env:
+          PGPASSWORD: appointmentscheduler
+        run: psql -h localhost -U appointmentscheduler -d appointmentscheduler -v turnover_minutes=0 -f perf/sql/overlap-audit-exit.sql

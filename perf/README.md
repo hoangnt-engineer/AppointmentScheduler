@@ -9,6 +9,8 @@ perf/
   k6/config.js
   k6/lib/checks.js
   k6/scenarios/     # P2, P4, optional P1/P3
+  sql/perf-prep.sql   # clean + seed fleet before load
   sql/overlap-audit.sql
-  scripts/          # k6 + DB audit wrappers
+  reports/          # k6 summary JSON/HTML (gitignored)
+  scripts/          # Invoke-PerfPrep, k6 + DB audit wrappers
 ```

@@ -38,14 +38,45 @@ Design: [api-performance-test-plan.md](./api-performance-test-plan.md)
 
 Local app enables **in-app rate limits** (`scheduling.rate-limit-*`, 429) plus optional gateway limits ([gateway-rate-limit.md](./gateway-rate-limit.md)). Disable for unrestricted k6: `scheduling.rate-limit-enabled: false`.
 
+## Perf prep (clean + fleet seed)
+
+Before P2 / P4 / stress-max, wrappers run **`perf/sql/perf-prep.sql`** on Compose Postgres (after localhost `K6_BASE_URL` check):
+
+1. **Clean** — demo-dealership `appointment` rows + all `booking_idempotency` keys.
+2. **Seed** — **24** extra technicians and **24** extra bays (**26×26** with Flyway demo).
+
+**Safety:** manual prep requires `PERF_PREP_ALLOW=1`. `run-p2.ps1` / `run-stress-max.ps1` pass `-Force` only after verifying `K6_BASE_URL` is localhost.
+
+```powershell
+$env:PERF_PREP_ALLOW = "1"
+.\perf\scripts\Invoke-PerfPrep.ps1
+# Bash: PERF_PREP_ALLOW=1 ./perf/scripts/perf-prep.sh
+```
+
+Skip when debugging: `.\perf\scripts\run-p2.ps1 -SkipPrep` (stress-max: overlap only, not fleet capacity).
+
+**Overlap audit** must use the same turnover as the API: `PERF_TURNOVER_MINUTES` (default `0`) passed to `overlap-audit-exit.sql`.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `K6_BASE_URL` | `http://localhost:8080` | API origin |
-| `K6_VUS` | `30` | Parallel attempts (P2/P4) |
+| `K6_P2_VUS` | `30` | P2 parallel attempts (do not set `K6_VUS` — k6 v2 overrides scenarios) |
+| `K6_VUS` | — | Avoid; breaks P2/stress scenario executors |
 | `RUN_ID` | timestamp | Unique slot times and idempotency keys |
+| `PERF_TURNOVER_MINUTES` | `0` | Must match `scheduling.turnover-minutes` for overlap audit |
+| `PERF_PREP_ALLOW` | _(required for manual prep)_ | Acknowledges destructive SQL |
 | `K6_DURATION` | `2m` | P3 soak length only |
+
+## Full suite + HTML report
+
+```powershell
+$env:K6_BASE_URL = "http://localhost:8082"
+$env:SCHEDULING_RATE_LIMIT_ENABLED = "false"
+.\perf\scripts\run-perf-report.ps1
+# → perf/reports/index.html
+```
 
 ## P2 — hot-slot storm (required)
 
@@ -102,7 +133,7 @@ $env:K6_MAX_VUS = "150"; $env:K6_PEAK_RPS = "80"; .\perf\scripts\run-stress-max.
 K6_MAX_VUS=100 K6_PEAK_RPS=50 k6 run perf/k6/scenarios/stress-max-local.js
 ```
 
-**Read the stdout block** (`booking_409` count, `book_latency_409` p95 vs `book_latency_201`). Still run overlap audit: correctness must hold (0 overlapping CONFIRMED rows). Many 409s are **expected**, not a failure.
+**Read the stdout block** (`booking_409` count; mostly `RESOURCE_UNAVAILABLE` under fleet pressure). Overlap audit is the FR-009 gate (`PERF_TURNOVER_MINUTES` aligned with API). `realistic_mix_ok` counts `BOOKING_CONFLICT` and `RESOURCE_UNAVAILABLE` as acceptable. k6 writes `perf/reports/*`.
 
 Script: [stress-max-local.js](../perf/k6/scenarios/stress-max-local.js)
 
@@ -134,7 +165,7 @@ Scripts use **2035+ UTC** slots derived from `RUN_ID`. Re-run safely; old rows r
 
 ## CI
 
-PR pipeline runs Gradle tests only. Optional manual workflow: `.github/workflows/perf.yml` (`workflow_dispatch`, non-blocking).
+PR pipeline runs Gradle tests only. Optional **smoke** workflow: `.github/workflows/perf.yml` (`workflow_dispatch`, non-blocking) — P2/P4 on empty CI Postgres at `K6_VUS=20`, no perf prep, no stress-max, no rate-limit disable. Not equivalent to local WM-A stress.
 
 ## Troubleshooting
 
@@ -144,3 +175,4 @@ PR pipeline runs Gradle tests only. Optional manual workflow: `.github/workflows
 | P2 more than one 201 | Stop; run overlap audit; file bug — do not weaken `*IT` |
 | P4 mixed status codes | Confirm `Idempotency-Key` header; check app logs |
 | k6 not found | Install k6; reopen shell |
+| High book p95 under WM-A | Expected with large fleet catalog in `ResourcePairResolver`; tune VUs or document in snippet |

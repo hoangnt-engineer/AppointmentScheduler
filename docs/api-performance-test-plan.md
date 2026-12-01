@@ -50,7 +50,7 @@ Use these for sizing; adjust in SDD if the dealership profile changes.
 | Parameter | Assumed value | Rationale |
 |-----------|---------------|-----------|
 | Dealerships | 1 (demo seed) | Assessment single-tenant |
-| Technicians / bays | 2 each | Seed |
+| Technicians / bays | 2 each (Flyway); **26×26** after `perf/sql/perf-prep.sql` | Seed vs local WM-A stress |
 | Peak book RPS | 5–20 | Small integrator + web |
 | Peak availability RPS | 20–80 | Range scans heavier than commits |
 | Concurrent hot-slot burst | 10–50 | SC-006 stress beyond IT |

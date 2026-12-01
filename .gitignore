@@ -52,6 +52,11 @@ __pycache__/
 .venv/
 venv/
 
+# ---- k6 perf reports (local) ----
+perf/reports/*.json
+perf/reports/*.html
+summary-*.json
+
 # ---- Test & tooling caches ----
 .pytest_cache/
 .mypy_cache/

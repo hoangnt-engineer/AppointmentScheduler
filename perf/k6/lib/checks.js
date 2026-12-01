@@ -15,7 +15,7 @@ export function problemCode(body) {
   if (!j) {
     return null;
   }
-  return j.code || j.title || null;
+  return typeof j.code === 'string' ? j.code : null;
 }
 
 export function appointmentId(body) {
@@ -31,4 +31,13 @@ export function isBookingConflict(res) {
     return false;
   }
   return problemCode(res.body) === 'BOOKING_CONFLICT';
+}
+
+/** Expected 409 when a book attempt is legitimately rejected (race or no capacity). */
+export function isAcceptableBookRejection(res) {
+  if (res.status !== 409) {
+    return false;
+  }
+  const code = problemCode(res.body);
+  return code === 'BOOKING_CONFLICT' || code === 'RESOURCE_UNAVAILABLE';
 }

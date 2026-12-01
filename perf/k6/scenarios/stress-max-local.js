@@ -18,7 +18,8 @@ import {
   runId,
   uniqueStartTime,
 } from '../config.js';
-import { appointmentId, isBookingConflict, problemCode } from '../lib/checks.js';
+import { appointmentId, isAcceptableBookRejection } from '../lib/checks.js';
+import { htmlReport } from '../lib/html-report.js';
 
 http.setResponseCallback(http.expectedStatuses(200, 201, 400, 409, 503));
 
@@ -146,7 +147,7 @@ function recordBook(res, trackMix) {
   if (res.status === 409) {
     booking409.add(1);
     if (trackMix) {
-      realisticMix.add(check(res, { '409 conflict': (r) => isBookingConflict(r) }));
+      realisticMix.add(check(res, { '409 rejected': (r) => isAcceptableBookRejection(r) }));
     }
     return;
   }
@@ -168,7 +169,7 @@ export function handleSummary(data) {
     'Mix ~70% GET range, ~25% POST unique slot (auto-assign), ~5% check→POST',
     '',
     `  booking 201: ${m.booking_201?.values.count ?? 0}`,
-    `  booking 409: ${m.booking_409?.values.count ?? 0} (mostly shared peek / contention)`,
+    `  booking 409: ${m.booking_409?.values.count ?? 0} (BOOKING_CONFLICT + RESOURCE_UNAVAILABLE)`,
     `  booking 400: ${m.booking_400?.values.count ?? 0}`,
     `  read range ok: ${m.read_range_ok?.values.count ?? 0}`,
     '',
@@ -177,9 +178,15 @@ export function handleSummary(data) {
     '',
     'Run overlap audit after sustained load.',
   ].join('\n');
+  const stamp = __ENV.PERF_REPORT_STAMP || 'latest';
+  const htmlPath = `perf/reports/${stamp}-stress-max.html`;
+  const jsonPath = `perf/reports/${stamp}-stress-max.json`;
   return {
     stdout: text,
-    'summary-stress-max.json': JSON.stringify(data, null, 2),
+    [jsonPath]: JSON.stringify(data, null, 2),
+    [htmlPath]: htmlReport(data, 'Stress-max WM-A mix', [
+      'Fleet: run perf-prep before test (26 tech × 26 bay).',
+    ]),
   };
 }
 
