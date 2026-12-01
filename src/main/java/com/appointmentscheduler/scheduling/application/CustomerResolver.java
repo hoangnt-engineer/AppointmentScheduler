@@ -2,7 +2,6 @@ package com.appointmentscheduler.scheduling.application;
 
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -14,6 +13,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class CustomerResolver {
+
+    private static final String JWT_CUSTOMER_ID_CLAIM = "customer_id";
 
     public UUID resolve(UUID requestCustomerId, UUID vehicleOwnerCustomerId) {
         Optional<UUID> tokenCustomer = customerIdFromAccessToken();
@@ -34,19 +35,20 @@ public class CustomerResolver {
             return Optional.empty();
         }
         Jwt jwt = jwtAuth.getToken();
-        String raw = jwt.getClaimAsString("customer_id");
+        String raw = jwt.getClaimAsString(JWT_CUSTOMER_ID_CLAIM);
         if (raw == null || raw.isBlank()) {
             return Optional.empty();
         }
-        return Optional.of(UUID.fromString(raw));
+        try {
+            return Optional.of(UUID.fromString(raw.trim()));
+        } catch (IllegalArgumentException invalidUuid) {
+            throw SchedulingProblemException.validationError("JWT customer_id claim must be a valid UUID");
+        }
     }
 
     private static void requireMatchesVehicle(UUID resolvedCustomerId, UUID vehicleOwnerCustomerId) {
         if (!resolvedCustomerId.equals(vehicleOwnerCustomerId)) {
-            throw new SchedulingProblemException(
-                    HttpStatus.BAD_REQUEST,
-                    "VALIDATION_ERROR",
-                    "customerId does not match the vehicle owner");
+            throw SchedulingProblemException.validationError("customerId does not match the vehicle owner");
         }
     }
 }

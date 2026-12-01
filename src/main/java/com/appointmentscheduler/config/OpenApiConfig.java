@@ -13,30 +13,31 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
-    private static final String BEARER_AUTH = "bearerAuth";
+    public static final String BEARER_AUTH_SCHEME = "bearerAuth";
+    public static final String API_V1_GROUP = "api-v1";
 
     @Bean
-    public OpenAPI unifiedSchedulerOpenApi() {
+    public OpenAPI schedulingOpenApi() {
         return new OpenAPI()
                 .info(new Info()
                         .title("Unified Service Scheduler API")
                         .version("1.0.0")
                         .description("Resource-constrained dealership appointment booking. "
                                 + "Anonymous access with optional Bearer JWT."))
-                .components(new Components().addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
+                .components(new Components().addSecuritySchemes(BEARER_AUTH_SCHEME, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)
                         .scheme("bearer")
                         .bearerFormat("JWT")))
-                .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH))
+                .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH_SCHEME))
                 .addServersItem(new Server()
                         .url("http://localhost:8080/api/v1")
                         .description("Local dev (normative paths in specs/001-unified-service-scheduler/contracts/openapi.yaml)"));
     }
 
     @Bean
-    public GroupedOpenApi apiV1() {
+    public GroupedOpenApi schedulingApiV1Group() {
         return GroupedOpenApi.builder()
-                .group("api-v1")
+                .group(API_V1_GROUP)
                 .pathsToMatch("/api/v1/**")
                 .build();
     }

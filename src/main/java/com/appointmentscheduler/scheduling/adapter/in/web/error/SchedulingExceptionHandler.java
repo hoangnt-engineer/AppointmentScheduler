@@ -1,4 +1,4 @@
-package com.appointmentscheduler.scheduling.adapter.in.web.problem;
+package com.appointmentscheduler.scheduling.adapter.in.web.error;
 
 import com.appointmentscheduler.scheduling.application.SchedulingProblemException;
 import jakarta.validation.ConstraintViolationException;
@@ -17,40 +17,41 @@ public class SchedulingExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(SchedulingExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    ResponseEntity<ProblemDetail> onValidation(MethodArgumentNotValidException ex) {
-        String detail = ex.getBindingResult().getFieldErrors().stream()
+    ResponseEntity<ProblemDetail> onValidation(MethodArgumentNotValidException exception) {
+        String detailMessage = exception.getBindingResult().getFieldErrors().stream()
                 .findFirst()
-                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .orElse("Validation failed");
         return ResponseEntity.badRequest()
-                .body(ProblemDetailFactory.create(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", detail));
+                .body(ProblemDetailFactory.create(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", detailMessage));
     }
 
     @ExceptionHandler(SchedulingProblemException.class)
-    ResponseEntity<ProblemDetail> onSchedulingProblem(SchedulingProblemException ex) {
-        return ResponseEntity.status(ex.getStatus())
-                .body(ProblemDetailFactory.create(ex.getStatus(), ex.getCode(), ex.getMessage()));
+    ResponseEntity<ProblemDetail> onSchedulingProblem(SchedulingProblemException exception) {
+        return ResponseEntity.status(exception.getStatus())
+                .body(ProblemDetailFactory.create(
+                        exception.getStatus(), exception.getCode(), exception.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    ResponseEntity<ProblemDetail> onIllegalArgument(IllegalArgumentException ex) {
+    ResponseEntity<ProblemDetail> onIllegalArgument(IllegalArgumentException exception) {
         return ResponseEntity.badRequest()
-                .body(ProblemDetailFactory.create(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getMessage()));
+                .body(ProblemDetailFactory.create(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", exception.getMessage()));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    ResponseEntity<ProblemDetail> onConstraint(ConstraintViolationException ex) {
-        String detail = ex.getConstraintViolations().stream()
+    ResponseEntity<ProblemDetail> onConstraintViolation(ConstraintViolationException exception) {
+        String detailMessage = exception.getConstraintViolations().stream()
                 .findFirst()
-                .map(v -> v.getPropertyPath() + ": " + v.getMessage())
+                .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
                 .orElse("Validation failed");
         return ResponseEntity.badRequest()
-                .body(ProblemDetailFactory.create(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", detail));
+                .body(ProblemDetailFactory.create(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", detailMessage));
     }
 
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ProblemDetail> onUnhandled(Exception ex) {
-        log.error("Unhandled scheduling error", ex);
+    ResponseEntity<ProblemDetail> onUnhandled(Exception exception) {
+        log.error("Unhandled scheduling error", exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ProblemDetailFactory.create(
                         HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "An unexpected error occurred"));

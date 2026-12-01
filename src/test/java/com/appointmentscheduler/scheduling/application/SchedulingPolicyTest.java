@@ -91,10 +91,10 @@ class SchedulingPolicyTest {
     void requireResourcesTogetherOrNeither_rejectsPartialPair() {
         UUID tech = TECH_A;
         assertThrows(
-                IllegalArgumentException.class,
+                SchedulingProblemException.class,
                 () -> policy.requireResourcesTogetherOrNeither(tech, null));
         assertThrows(
-                IllegalArgumentException.class,
+                SchedulingProblemException.class,
                 () -> policy.requireResourcesTogetherOrNeither(null, BAY_1));
     }
 

@@ -21,4 +21,24 @@ public class SchedulingProblemException extends RuntimeException {
     public String getCode() {
         return code;
     }
+
+    public static SchedulingProblemException validationError(String detail) {
+        return new SchedulingProblemException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", detail);
+    }
+
+    public static SchedulingProblemException resourceUnavailable(String detail) {
+        return new SchedulingProblemException(HttpStatus.CONFLICT, "RESOURCE_UNAVAILABLE", detail);
+    }
+
+    public static SchedulingProblemException bookingConflict(String detail) {
+        return new SchedulingProblemException(HttpStatus.CONFLICT, "BOOKING_CONFLICT", detail);
+    }
+
+    public static SchedulingProblemException idempotencyKeyReused(String detail) {
+        return new SchedulingProblemException(HttpStatus.BAD_REQUEST, "IDEMPOTENCY_KEY_REUSED", detail);
+    }
+
+    public static SchedulingProblemException rangeTooWide(String detail) {
+        return new SchedulingProblemException(HttpStatus.BAD_REQUEST, "RANGE_TOO_WIDE", detail);
+    }
 }

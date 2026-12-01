@@ -121,4 +121,24 @@ class BookingValidationIT extends AbstractIntegrationTest {
 
         AppointmentAssertions.assertNoExtraAppointmentRows(jdbcTemplate, before);
     }
+
+    @Test
+    void startTimeInPastReturns400AndNoRow() throws Exception {
+        long before = AppointmentAssertions.appointmentCount(jdbcTemplate);
+        String body =
+                BookingTestSupport.autoAssignJson(
+                        DemoIds.VEHICLE,
+                        DemoIds.SERVICE_TYPE_OIL,
+                        DemoIds.DEALERSHIP,
+                        "2000-01-01T10:00:00Z");
+
+        mockMvc.perform(
+                        post(BookingTestSupport.bookingPath())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        AppointmentAssertions.assertNoExtraAppointmentRows(jdbcTemplate, before);
+    }
 }

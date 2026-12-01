@@ -1,0 +1,78 @@
+package com.appointmentscheduler.scheduling.application;
+
+import com.appointmentscheduler.scheduling.domain.IntervalOverlap;
+import com.appointmentscheduler.scheduling.domain.ServiceInterval;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/** In-memory confirmed bookings for technicians and bays over one time window (availability hot path). */
+public final class ConfirmedResourceSchedule {
+
+    private static final ConfirmedResourceSchedule EMPTY =
+            new ConfirmedResourceSchedule(Map.of(), Map.of());
+
+    private final Map<UUID, List<ServiceInterval>> intervalsByTechnicianId;
+    private final Map<UUID, List<ServiceInterval>> intervalsByServiceBayId;
+
+    ConfirmedResourceSchedule(
+            Map<UUID, List<ServiceInterval>> intervalsByTechnicianId,
+            Map<UUID, List<ServiceInterval>> intervalsByServiceBayId) {
+        this.intervalsByTechnicianId = copyIntervalMap(intervalsByTechnicianId);
+        this.intervalsByServiceBayId = copyIntervalMap(intervalsByServiceBayId);
+    }
+
+    private static Map<UUID, List<ServiceInterval>> copyIntervalMap(Map<UUID, List<ServiceInterval>> source) {
+        return source.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
+    }
+
+    static ConfirmedResourceSchedule empty() {
+        return EMPTY;
+    }
+
+    static ConfirmedResourceSchedule index(List<ConfirmedBookingInterval> confirmedBookings) {
+        Objects.requireNonNull(confirmedBookings, "confirmedBookings");
+        if (confirmedBookings.isEmpty()) {
+            return empty();
+        }
+
+        Map<UUID, List<ServiceInterval>> byTechnician = new HashMap<>();
+        Map<UUID, List<ServiceInterval>> byBay = new HashMap<>();
+        for (ConfirmedBookingInterval booking : confirmedBookings) {
+            ServiceInterval interval = booking.interval();
+            byTechnician
+                    .computeIfAbsent(booking.technicianId(), ignored -> new ArrayList<>())
+                    .add(interval);
+            byBay.computeIfAbsent(booking.serviceBayId(), ignored -> new ArrayList<>()).add(interval);
+        }
+        return new ConfirmedResourceSchedule(byTechnician, byBay);
+    }
+
+    boolean technicianOccupied(UUID technicianId, Instant startAt, Instant endAt) {
+        return resourceOccupied(intervalsByTechnicianId.get(technicianId), startAt, endAt);
+    }
+
+    boolean serviceBayOccupied(UUID serviceBayId, Instant startAt, Instant endAt) {
+        return resourceOccupied(intervalsByServiceBayId.get(serviceBayId), startAt, endAt);
+    }
+
+    private static boolean resourceOccupied(List<ServiceInterval> booked, Instant startAt, Instant endAt) {
+        if (booked == null || booked.isEmpty()) {
+            return false;
+        }
+        for (ServiceInterval interval : booked) {
+            if (IntervalOverlap.overlaps(startAt, endAt, interval.start(), interval.end())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    record ConfirmedBookingInterval(UUID technicianId, UUID serviceBayId, ServiceInterval interval) {}
+}

@@ -31,7 +31,7 @@
 ## Phase 0: SDLC gates (before code)
 
 - [x] T086 [GATE] Checklists [api-booking.md](./checklists/api-booking.md), [persistence.md](./checklists/persistence.md), [idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md) — **before T023**
-- [ ] T115 [GATE] [security-auth.md](./checklists/security-auth.md), [deliverables.md](./checklists/deliverables.md), [project-readiness.md](./checklists/project-readiness.md) — **before T056**
+- [x] T115 [GATE] [security-auth.md](./checklists/security-auth.md), [deliverables.md](./checklists/deliverables.md), [project-readiness.md](./checklists/project-readiness.md) — **before T056**
 
 ---
 
@@ -72,14 +72,14 @@
 - [x] T019 [IMPL] [P] `src/main/java/com/appointmentscheduler/scheduling/domain/EligibilityRules.java`
 - [x] T020 [IMPL] `SchedulingPolicy.java` in `.../application/SchedulingPolicy.java` — **after T117**; FR-010a; book + availability query paths
 - [X] T021 [IMPL] `SchedulingExceptionHandler` (`@ControllerAdvice`) + `ProblemDetailFactory` in `src/main/java/com/appointmentscheduler/scheduling/adapter/in/web/problem/`
-- [X] T022 [IMPL] `src/main/java/com/appointmentscheduler/scheduling/config/SecurityConfig.java` (optional JWT, 401, mockJwt)
+- [x] T022 [IMPL] `src/main/java/com/appointmentscheduler/config/SecurityConfig.java` (optional JWT, 401, mockJwt)
 
 ### Tests (after T018–T020)
 
 - [x] T023 [TEST] [P] `src/test/java/com/appointmentscheduler/scheduling/domain/IntervalOverlapTest.java`
 - [x] T024 [TEST] [P] `src/test/java/com/appointmentscheduler/scheduling/application/SchedulingPolicyTest.java` — **SK-02**: qualified tech + skill-gated `serviceTypeId`; tech missing one skill → no pair
 - [x] T112 [TEST] [P] `src/test/java/com/appointmentscheduler/scheduling/domain/EligibilityRulesTest.java` — **SK-01**: `hasAllSkills` / technician–service_type skill matrix (no Spring)
-- [x] T025 [TEST] `src/test/java/com/appointmentscheduler/scheduling/FlywayMigrationIT.java` — **SK-08**: seed has ≥2 techs, skill-gated service type, `service_type_skill` + `technician_skill` rows
+- [x] T025 [TEST] `src/test/java/com/appointmentscheduler/scheduling/persistence/FlywayMigrationIT.java` — **SK-08**: seed has ≥2 techs, skill-gated service type, `service_type_skill` + `technician_skill` rows
 
 **Checkpoint**: `./gradlew bootRun`; Flyway + T025 green.
 
@@ -92,7 +92,7 @@
 - [x] T026 [TEST] [P] [US1] `BookingHappyPathIT` in `src/test/java/com/appointmentscheduler/scheduling/booking/BookingHappyPathIT.java` — **SC-001**; **SK-04**: skill-gated `serviceTypeId` with qualified tech
 - [x] T027 [TEST] [P] [US1] `BookingValidationIT` — together-or-neither; **T118** row count on rejections; (**SK-07** partial; full dealer/bay in T078)
 - [x] T113 [TEST] [P] [US1] `BookingSkillRejectionIT` — **SK-03** US1 #8: skill-gated type, no qualified tech → reject
-- [ ] T028 [TEST] [P] [US1] `BookingCustomerResolutionIT` in `.../booking/BookingCustomerResolutionIT.java`
+- [x] T028 [TEST] [P] [US1] `BookingCustomerResolutionIT` in `.../booking/BookingCustomerResolutionIT.java`
 - [x] T116 [TEST] [P] [US1] `AuthJwtIT` in `.../booking/AuthJwtIT.java` — US1 #13, **FR-011a** invalid/expired Bearer → **401** (mockJwt)
 - [x] T029 [TEST] [P] [US1] `ConcurrentBookingIT` — **SC-002**, **SC-006**; use **T118** `AppointmentAssertions.assertNoExtraAppointmentRows` on loser paths
 - [x] T030 [TEST] [P] [US1] `BookingIdempotencyIT`
@@ -148,8 +148,8 @@
 - [x] T053 [IMPL] [US3] springdoc ↔ committed openapi
 - [x] T054 [DOC] [P] [US3] README cURL + quickstart
 - [x] T055 [IMPL] [US3] Actuator health/readiness only public
-- [x] T076 [TEST] [P] [US3] `ProblemDetailsIT` (SC-005) — after **T021** / **T039** IMPL; **before T056**
-- [ ] T056 [VERIFY] [US3] Full `./gradlew test` (SC-004) — requires **T115**
+- [x] T076 [TEST] [P] [US3] `src/test/java/.../scheduling/web/ProblemDetailsIT` (SC-005) — after **T021** / **T039** IMPL; **before T056**
+- [x] T056 [VERIFY] [US3] Full `./gradlew test` (SC-004) — requires **T115**
 - [ ] T057 [DOC] [US3] Optional `docs/video-outline.md`
 
 ---
@@ -356,6 +356,8 @@ T086 → P1 → P2 (IMPL→TEST) → P3 TEST (incl. T077,T078,T113) → P3 IMPL 
 ## Phase 14: Convergence
 
 _Appended by `/speckit-converge` (2026-11-30; context: post-SEQ-001 / **T086**)._
+
+**T115 gate (2026-12-01):** [security-auth.md](./checklists/security-auth.md), [deliverables.md](./checklists/deliverables.md), [project-readiness.md](./checklists/project-readiness.md) — reviewer pass; IT smoke before **T056**.
 
 - [x] T119 [INFRA] Set `scheduling.turnover-minutes: 0` in `src/main/resources/application.yml` for Keyloop baseline; reserve **15** for Phase 13 / `quickstart` 11 profile only per **FR-025** (partial)
 - [x] T120 [DOC] Update [implementation-sequence.md](./implementation-sequence.md) SEQ-001 to list [idempotency-scheduling-policy.md](./checklists/idempotency-scheduling-policy.md) with **T086** (missing)

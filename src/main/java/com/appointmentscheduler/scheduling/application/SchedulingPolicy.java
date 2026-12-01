@@ -19,11 +19,15 @@ import org.springframework.stereotype.Service;
 @Service
 public class SchedulingPolicy {
 
+    public static final Comparator<TechnicianBayPair> LOWEST_PAIR_ORDER =
+            Comparator.comparing(TechnicianBayPair::technicianId)
+                    .thenComparing(TechnicianBayPair::serviceBayId);
+
     public void requireResourcesTogetherOrNeither(UUID technicianId, UUID serviceBayId) {
         boolean hasTechnician = technicianId != null;
         boolean hasBay = serviceBayId != null;
         if (hasTechnician != hasBay) {
-            throw new IllegalArgumentException(
+            throw SchedulingProblemException.validationError(
                     "technicianId and serviceBayId must be provided together or not at all");
         }
     }
@@ -53,8 +57,6 @@ public class SchedulingPolicy {
     }
 
     public Optional<TechnicianBayPair> selectLowestEligiblePair(List<TechnicianBayPair> eligiblePairs) {
-        return eligiblePairs.stream()
-                .min(Comparator.comparing(TechnicianBayPair::technicianId)
-                        .thenComparing(TechnicianBayPair::serviceBayId));
+        return eligiblePairs.stream().min(LOWEST_PAIR_ORDER);
     }
 }

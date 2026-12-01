@@ -1,34 +1,34 @@
-package com.appointmentscheduler.scheduling.application;
+package com.appointmentscheduler.scheduling.adapter.out.persistence;
 
-import com.appointmentscheduler.scheduling.adapter.out.persistence.BookingIdempotencyRepository;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.BookingIdempotencyEntity;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
-class IdempotencyPersistence {
+/** Persists idempotency rows in the booking transaction so locked followers can replay before a second row. */
+@Component
+public class BookingIdempotencyWriter {
 
     private final BookingIdempotencyRepository bookingIdempotencyRepository;
 
-    IdempotencyPersistence(BookingIdempotencyRepository bookingIdempotencyRepository) {
+    public BookingIdempotencyWriter(BookingIdempotencyRepository bookingIdempotencyRepository) {
         this.bookingIdempotencyRepository = bookingIdempotencyRepository;
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    void saveNew(
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void insertRecord(
             String idempotencyKey,
             String requestFingerprint,
             UUID appointmentId,
-            String responseBody,
-            Instant now) {
+            String responseBodyJson,
+            Instant recordedAt) {
         try {
             bookingIdempotencyRepository.save(
                     BookingIdempotencyEntity.create(
-                            idempotencyKey, requestFingerprint, appointmentId, responseBody, now));
+                            idempotencyKey, requestFingerprint, appointmentId, responseBodyJson, recordedAt));
         } catch (DataIntegrityViolationException duplicateKey) {
             // Concurrent POSTs with the same key: one row wins; others read the stored replay.
         }

@@ -42,7 +42,7 @@ temp/
 node_modules/
 dist/
 build/
-out/
+/out/
 coverage/
 bin/
 obj/

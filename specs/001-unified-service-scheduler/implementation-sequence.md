@@ -59,7 +59,7 @@
 | **020** | P5-DOC-B | DOC | T052 | 019 | S41 | SDD complete; link T098 doc |
 | **021** | P5-IMPL-OPS | IMPL | T053,T055 | 018 | S42 | actuator public only |
 | **022** | P5-TEST-SC005 | TEST | T076 | 014,021 | S90 | `./gradlew test --tests '*ProblemDetails*'` |
-| **023** | P0-GATE-B | GATE | T115 | 019–022 | S43 gate | deliverables + security-auth checklists |
+| **023** | P0-GATE-B | GATE | T115 | 019–022 | S43 gate | ✓ checklists + IT smoke 2026-12-01 |
 | **024** | P5-VERIFY-SHIP | VERIFY | T056 | 023 | S43 | `./gradlew test` (SC-004) |
 | **025** | P6-POLISH | MIXED | T058–T061 | 024 | S95 partial | T060 quickstart 1–11 |
 | **026** | P7-US6-TEST | TEST | T062–T063 | 024 | S60–S61 | `./gradlew testClasses` |
@@ -203,7 +203,7 @@ Next seq: ___
 | Field | Value |
 |-------|--------|
 | **Track** | IMPL |
-| **Outputs** | `SchedulingExceptionHandler`, `ProblemDetailFactory`, `SecurityConfig` (optional JWT) |
+| **Outputs** | `SchedulingExceptionHandler`, `ProblemDetailFactory`, `com.appointmentscheduler.config.SecurityConfig` (optional JWT) |
 | **Flow** | [user-flows](./user-flows-and-edge-cases.md) E1–E2 |
 
 ### SEQ-007 — P2-IMPL-DOMAIN (T018–T020)
@@ -326,7 +326,8 @@ Next seq: ___
 | Field | Value |
 |-------|--------|
 | **Track** | GATE |
-| **Read** | [checklists/deliverables.md](./checklists/deliverables.md), [checklists/security-auth.md](./checklists/security-auth.md) |
+| **Read** | [checklists/deliverables.md](./checklists/deliverables.md), [checklists/security-auth.md](./checklists/security-auth.md), [checklists/project-readiness.md](./checklists/project-readiness.md) |
+| **Verify (2026-12-01)** | Checklists all `[x]`; `./gradlew test --tests '*booking*'`, `*availability*`, `*ProblemDetails*`, `actuatorPublicOnly` green |
 | **Blocks** | **T056** |
 
 ### SEQ-024 — P5-VERIFY-SHIP (T056)

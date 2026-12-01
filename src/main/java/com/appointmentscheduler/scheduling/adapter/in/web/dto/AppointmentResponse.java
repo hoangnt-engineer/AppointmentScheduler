@@ -2,6 +2,7 @@ package com.appointmentscheduler.scheduling.adapter.in.web.dto;
 
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.AppointmentEntity;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.AppointmentStatus;
+import com.appointmentscheduler.scheduling.application.BookedAppointment;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -18,16 +19,20 @@ public record AppointmentResponse(
         AppointmentStatus status) {
 
     public static AppointmentResponse fromEntity(AppointmentEntity entity) {
+        return from(BookedAppointment.fromEntity(entity));
+    }
+
+    public static AppointmentResponse from(BookedAppointment booked) {
         return new AppointmentResponse(
-                entity.getId(),
-                entity.getCustomerId(),
-                entity.getVehicleId(),
-                entity.getDealershipId(),
-                entity.getServiceTypeId(),
-                entity.getTechnicianId(),
-                entity.getServiceBayId(),
-                entity.getStartAt(),
-                entity.getEndAt(),
-                entity.getStatus());
+                booked.id(),
+                booked.customerId(),
+                booked.vehicleId(),
+                booked.dealershipId(),
+                booked.serviceTypeId(),
+                booked.technicianId(),
+                booked.serviceBayId(),
+                booked.startTime(),
+                booked.endTime(),
+                booked.status());
     }
 }

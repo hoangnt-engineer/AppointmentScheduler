@@ -8,6 +8,7 @@ import com.nimbusds.jwt.SignedJWT;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
 /** Signed JWTs for integration tests (matches {@link TestJwtConfig} HS256 secret). */
 public final class TestJwtTokens {
@@ -15,6 +16,34 @@ public final class TestJwtTokens {
     static final String TEST_SECRET = "integration-test-secret-key-32b!!";
 
     private TestJwtTokens() {}
+
+    public static String validBearerWithCustomerId(UUID customerId) throws Exception {
+        Instant now = Instant.now();
+        JWTClaimsSet claims =
+                new JWTClaimsSet.Builder()
+                        .subject("integration-test")
+                        .claim("customer_id", customerId.toString())
+                        .expirationTime(Date.from(now.plusSeconds(3600)))
+                        .issueTime(Date.from(now))
+                        .build();
+        SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
+        jwt.sign(new MACSigner(TEST_SECRET.getBytes(StandardCharsets.UTF_8)));
+        return jwt.serialize();
+    }
+
+    public static String validBearerWithMalformedCustomerIdClaim() throws Exception {
+        Instant now = Instant.now();
+        JWTClaimsSet claims =
+                new JWTClaimsSet.Builder()
+                        .subject("integration-test")
+                        .claim("customer_id", "not-a-valid-uuid")
+                        .expirationTime(Date.from(now.plusSeconds(3600)))
+                        .issueTime(Date.from(now))
+                        .build();
+        SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
+        jwt.sign(new MACSigner(TEST_SECRET.getBytes(StandardCharsets.UTF_8)));
+        return jwt.serialize();
+    }
 
     public static String expiredBearerToken() throws Exception {
         Instant expiredAt = Instant.now().minusSeconds(120);

@@ -3,9 +3,9 @@ package com.appointmentscheduler.scheduling.adapter.in.web;
 import com.appointmentscheduler.scheduling.adapter.in.web.dto.AvailabilityCheckResponse;
 import com.appointmentscheduler.scheduling.adapter.in.web.dto.AvailabilityRangeResponse;
 import com.appointmentscheduler.scheduling.adapter.in.web.dto.AvailabilitySlot;
+import com.appointmentscheduler.scheduling.application.AvailabilityCheckResult;
+import com.appointmentscheduler.scheduling.application.BookableSlot;
 import com.appointmentscheduler.scheduling.application.FindAvailabilityService;
-import com.appointmentscheduler.scheduling.application.FindAvailabilityService.AvailabilityCheckOutcome;
-import com.appointmentscheduler.scheduling.application.FindAvailabilityService.BookableSlot;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +33,7 @@ public class AvailabilityController {
             @RequestParam Instant to) {
         List<AvailabilitySlot> slots =
                 findAvailabilityService.listBookableSlots(dealershipId, serviceTypeId, from, to).stream()
-                        .map(AvailabilityController::toSlot)
+                        .map(AvailabilityController::toApiSlot)
                         .toList();
         return new AvailabilityRangeResponse(slots);
     }
@@ -43,24 +43,23 @@ public class AvailabilityController {
             @PathVariable UUID dealershipId,
             @RequestParam UUID serviceTypeId,
             @RequestParam Instant startTime) {
-        AvailabilityCheckOutcome outcome =
-                findAvailabilityService.checkSlot(dealershipId, serviceTypeId, startTime);
-        if (!outcome.bookable()) {
+        AvailabilityCheckResult result = findAvailabilityService.checkSlot(dealershipId, serviceTypeId, startTime);
+        if (!result.bookable()) {
             return new AvailabilityCheckResponse(false, null, null, null, null);
         }
         return new AvailabilityCheckResponse(
                 true,
-                outcome.startTime(),
-                outcome.endTime(),
-                outcome.technicianId(),
-                outcome.serviceBayId());
+                result.startTime(),
+                result.endTime(),
+                result.technicianId(),
+                result.serviceBayId());
     }
 
-    private static AvailabilitySlot toSlot(BookableSlot bookable) {
+    private static AvailabilitySlot toApiSlot(BookableSlot bookableSlot) {
         return new AvailabilitySlot(
-                bookable.interval().start(),
-                bookable.interval().end(),
-                bookable.pair().technicianId(),
-                bookable.pair().serviceBayId());
+                bookableSlot.interval().start(),
+                bookableSlot.interval().end(),
+                bookableSlot.resourcePair().technicianId(),
+                bookableSlot.resourcePair().serviceBayId());
     }
 }

@@ -6,6 +6,7 @@ import com.appointmentscheduler.scheduling.adapter.out.persistence.ServiceBayRep
 import com.appointmentscheduler.scheduling.adapter.out.persistence.ServiceTypeSkillRepository;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.TechnicianRepository;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.TechnicianSkillRepository;
+import com.appointmentscheduler.scheduling.adapter.out.persistence.ConfirmedAppointmentIntervalView;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.ServiceBayEntity;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.ServiceTypeSkillEntity;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.TechnicianEntity;
@@ -14,12 +15,14 @@ import com.appointmentscheduler.scheduling.domain.ServiceInterval;
 import com.appointmentscheduler.scheduling.domain.TechnicianBayPair;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -65,9 +68,78 @@ public class ResourcePairResolver {
 
         boolean autoAssign = technicianId == null && serviceBayId == null;
         if (!autoAssign) {
+            Objects.requireNonNull(technicianId, "technicianId");
+            Objects.requireNonNull(serviceBayId, "serviceBayId");
             return resolveExplicit(dealershipId, serviceTypeId, technicianId, serviceBayId);
         }
-        return resolveAutoAssign(dealershipId, serviceTypeId, interval);
+        return loadAutoAssignCatalog(dealershipId, serviceTypeId, interval.start(), interval.end())
+                .resolveLowestFreePair(interval);
+    }
+
+    /** Preloads dealership resources and confirmed bookings for {@code [windowStart, windowEnd)}. */
+    public AutoAssignCatalog loadAutoAssignCatalog(
+            UUID dealershipId, UUID serviceTypeId, Instant windowStart, Instant windowEnd) {
+        List<TechnicianEntity> technicians = technicianRepository.findByDealershipIdOrderByIdAsc(dealershipId);
+        List<ServiceBayEntity> bays = serviceBayRepository.findByDealershipIdOrderByIdAsc(dealershipId);
+        Set<UUID> dealershipBayIds =
+                bays.stream().map(ServiceBayEntity::getId).collect(Collectors.toUnmodifiableSet());
+        Set<UUID> bayIdsSupportingServiceType =
+                bayServiceTypeRepository.findByServiceTypeId(serviceTypeId).stream()
+                        .map(link -> link.getServiceBayId())
+                        .filter(dealershipBayIds::contains)
+                        .collect(Collectors.toUnmodifiableSet());
+
+        List<UUID> technicianIds = technicians.stream().map(TechnicianEntity::getId).toList();
+        Map<UUID, Set<UUID>> skillIdsByTechnicianId = new HashMap<>();
+        if (!technicianIds.isEmpty()) {
+            for (TechnicianSkillEntity link : technicianSkillRepository.findByTechnicianIdIn(technicianIds)) {
+                skillIdsByTechnicianId
+                        .computeIfAbsent(link.getTechnicianId(), ignored -> new HashSet<>())
+                        .add(link.getSkillId());
+            }
+        }
+        for (TechnicianEntity technician : technicians) {
+            skillIdsByTechnicianId.putIfAbsent(technician.getId(), Set.of());
+        }
+
+        Set<UUID> technicianIdSet = technicians.stream().map(TechnicianEntity::getId).collect(Collectors.toSet());
+        Set<UUID> serviceBayIdSet = bays.stream().map(ServiceBayEntity::getId).collect(Collectors.toSet());
+        ConfirmedResourceSchedule confirmedBookings =
+                buildConfirmedSchedule(dealershipId, windowStart, windowEnd, technicianIdSet, serviceBayIdSet);
+
+        return new AutoAssignCatalog(
+                dealershipId,
+                serviceTypeId,
+                loadRequiredSkillIds(serviceTypeId),
+                technicians,
+                bays,
+                bayIdsSupportingServiceType,
+                skillIdsByTechnicianId,
+                schedulingPolicy,
+                confirmedBookings);
+    }
+
+    private ConfirmedResourceSchedule buildConfirmedSchedule(
+            UUID dealershipId,
+            Instant windowStart,
+            Instant windowEnd,
+            Set<UUID> technicianIds,
+            Set<UUID> serviceBayIds) {
+        if (technicianIds.isEmpty() && serviceBayIds.isEmpty()) {
+            return ConfirmedResourceSchedule.empty();
+        }
+        List<ConfirmedAppointmentIntervalView> rows =
+                appointmentRepository.findConfirmedIntervalsByDealershipOverlapping(
+                        dealershipId, windowStart, windowEnd);
+        List<ConfirmedResourceSchedule.ConfirmedBookingInterval> intervals = new ArrayList<>(rows.size());
+        for (ConfirmedAppointmentIntervalView row : rows) {
+            intervals.add(
+                    new ConfirmedResourceSchedule.ConfirmedBookingInterval(
+                            row.getTechnicianId(),
+                            row.getServiceBayId(),
+                            new ServiceInterval(row.getStartAt(), row.getEndAt())));
+        }
+        return ConfirmedResourceSchedule.index(intervals);
     }
 
     private TechnicianBayPair resolveExplicit(
@@ -75,18 +147,19 @@ public class ResourcePairResolver {
         TechnicianEntity technician =
                 technicianRepository
                         .findById(technicianId)
-                        .orElseThrow(() -> validationError("Unknown technicianId"));
+                        .orElseThrow(() -> SchedulingProblemException.validationError("Unknown technicianId"));
         ServiceBayEntity bay =
                 serviceBayRepository
                         .findById(serviceBayId)
-                        .orElseThrow(() -> validationError("Unknown serviceBayId"));
+                        .orElseThrow(() -> SchedulingProblemException.validationError("Unknown serviceBayId"));
 
         if (!technician.getDealershipId().equals(dealershipId) || !bay.getDealershipId().equals(dealershipId)) {
-            throw validationError("Technician or bay is not at the requested dealership");
+            throw SchedulingProblemException.validationError(
+                    "Technician or bay is not at the requested dealership");
         }
 
         if (!bayServiceTypeRepository.existsByServiceBayIdAndServiceTypeId(serviceBayId, serviceTypeId)) {
-            throw validationError("Service bay does not support the service type");
+            throw SchedulingProblemException.validationError("Service bay does not support the service type");
         }
 
         Set<UUID> requiredSkills = loadRequiredSkillIds(serviceTypeId);
@@ -102,55 +175,11 @@ public class ResourcePairResolver {
                         Set.of(serviceTypeId));
 
         if (!eligible) {
-            throw validationError("Technician and bay pair is not eligible for this service type");
+            throw SchedulingProblemException.validationError(
+                    "Technician and bay pair is not eligible for this service type");
         }
 
         return new TechnicianBayPair(technicianId, serviceBayId);
-    }
-
-    private TechnicianBayPair resolveAutoAssign(UUID dealershipId, UUID serviceTypeId, ServiceInterval interval) {
-        Set<UUID> requiredSkills = loadRequiredSkillIds(serviceTypeId);
-        Instant startAt = interval.start();
-        Instant endAt = interval.end();
-
-        List<TechnicianBayPair> eligibleFree = new ArrayList<>();
-        List<TechnicianEntity> technicians = technicianRepository.findByDealershipIdOrderByIdAsc(dealershipId);
-        List<ServiceBayEntity> bays = serviceBayRepository.findByDealershipIdOrderByIdAsc(dealershipId);
-
-        for (TechnicianEntity technician : technicians) {
-            Set<UUID> technicianSkills = loadTechnicianSkillIds(technician.getId());
-            for (ServiceBayEntity bay : bays) {
-                if (!bayServiceTypeRepository.existsByServiceBayIdAndServiceTypeId(bay.getId(), serviceTypeId)) {
-                    continue;
-                }
-                boolean eligible =
-                        schedulingPolicy.isPairEligible(
-                                dealershipId,
-                                serviceTypeId,
-                                technician.getDealershipId(),
-                                technicianSkills,
-                                requiredSkills,
-                                bay.getDealershipId(),
-                                Set.of(serviceTypeId));
-                if (!eligible) {
-                    continue;
-                }
-                if (appointmentRepository.hasConfirmedTechnicianOverlap(
-                                technician.getId(), startAt, endAt, null)
-                        || appointmentRepository.hasConfirmedServiceBayOverlap(bay.getId(), startAt, endAt, null)) {
-                    continue;
-                }
-                eligibleFree.add(new TechnicianBayPair(technician.getId(), bay.getId()));
-            }
-        }
-
-        return schedulingPolicy
-                .selectLowestEligiblePair(eligibleFree)
-                .orElseThrow(
-                        () -> new SchedulingProblemException(
-                                HttpStatus.CONFLICT,
-                                "RESOURCE_UNAVAILABLE",
-                                "No technician and bay are available for the requested time"));
     }
 
     private Set<UUID> loadRequiredSkillIds(UUID serviceTypeId) {
@@ -169,7 +198,4 @@ public class ResourcePairResolver {
         return ids;
     }
 
-    private static SchedulingProblemException validationError(String detail) {
-        return new SchedulingProblemException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", detail);
-    }
 }

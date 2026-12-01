@@ -5,7 +5,6 @@ import com.appointmentscheduler.scheduling.adapter.out.persistence.ServiceBayRep
 import com.appointmentscheduler.scheduling.adapter.out.persistence.ServiceTypeRepository;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.TechnicianRepository;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.VehicleRepository;
-import com.appointmentscheduler.scheduling.adapter.in.web.dto.AppointmentResponse;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.AppointmentEntity;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.ServiceTypeEntity;
 import com.appointmentscheduler.scheduling.adapter.out.persistence.entity.VehicleEntity;
@@ -13,15 +12,20 @@ import com.appointmentscheduler.scheduling.domain.ServiceInterval;
 import com.appointmentscheduler.scheduling.domain.TechnicianBayPair;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BookAppointmentService {
 
+    private static final Duration START_TIME_CLOCK_SKEW = Duration.ofMinutes(1);
+
+    private final Clock clock;
     private final SchedulingPolicy schedulingPolicy;
     private final CustomerResolver customerResolver;
     private final ResourcePairResolver resourcePairResolver;
@@ -34,6 +38,7 @@ public class BookAppointmentService {
     private final Counter bookingConflicts;
 
     public BookAppointmentService(
+            Clock clock,
             SchedulingPolicy schedulingPolicy,
             CustomerResolver customerResolver,
             ResourcePairResolver resourcePairResolver,
@@ -44,6 +49,7 @@ public class BookAppointmentService {
             AppointmentRepository appointmentRepository,
             IdempotencyService idempotencyService,
             MeterRegistry meterRegistry) {
+        this.clock = clock;
         this.schedulingPolicy = schedulingPolicy;
         this.customerResolver = customerResolver;
         this.resourcePairResolver = resourcePairResolver;
@@ -57,28 +63,40 @@ public class BookAppointmentService {
     }
 
     @Transactional
-    public AppointmentEntity book(BookAppointmentCommand command) {
+    public BookAppointmentResult book(BookAppointmentCommand command) {
         return book(command, null);
     }
 
     @Transactional
-    public AppointmentEntity book(BookAppointmentCommand command, PendingIdempotencyRecord idempotencyRecord) {
+    public BookAppointmentResult book(BookAppointmentCommand command, BookingIdempotencyContext idempotencyContext) {
+        if (idempotencyContext != null) {
+            Optional<String> replay =
+                    idempotencyService.claimOrGetReplay(
+                            idempotencyContext.idempotencyKey(), idempotencyContext.requestFingerprint());
+            if (replay.isPresent()) {
+                return BookAppointmentResult.replay(replay.get());
+            }
+        }
+
         schedulingPolicy.requireResourcesTogetherOrNeither(command.technicianId(), command.serviceBayId());
+        rejectStartTimeTooFarInPast(command.startTime());
 
         VehicleEntity vehicle =
                 vehicleRepository
                         .findById(command.vehicleId())
-                        .orElseThrow(() -> validationError("Unknown vehicleId"));
+                        .orElseThrow(() -> SchedulingProblemException.validationError("Unknown vehicleId"));
         if (!vehicle.getDealershipId().equals(command.dealershipId())) {
-            throw validationError("Vehicle is not registered at the requested dealership");
+            throw SchedulingProblemException.validationError(
+                    "Vehicle is not registered at the requested dealership");
         }
 
         ServiceTypeEntity serviceType =
                 serviceTypeRepository
                         .findById(command.serviceTypeId())
-                        .orElseThrow(() -> validationError("Unknown serviceTypeId"));
+                        .orElseThrow(() -> SchedulingProblemException.validationError("Unknown serviceTypeId"));
         if (!serviceType.getDealershipId().equals(command.dealershipId())) {
-            throw validationError("Service type is not offered at the requested dealership");
+            throw SchedulingProblemException.validationError(
+                    "Service type is not offered at the requested dealership");
         }
 
         UUID customerId = customerResolver.resolve(command.customerId(), vehicle.getCustomerId());
@@ -101,10 +119,10 @@ public class BookAppointmentService {
                 || appointmentRepository.hasConfirmedServiceBayOverlap(
                         pair.serviceBayId(), interval.start(), interval.end(), null)) {
             bookingConflicts.increment();
-            throw new SchedulingProblemException(
-                    HttpStatus.CONFLICT, "BOOKING_CONFLICT", "The requested slot is no longer available");
+            throw SchedulingProblemException.bookingConflict("The requested slot is no longer available");
         }
 
+        Instant bookedAt = clock.instant();
         AppointmentEntity saved =
                 appointmentRepository.save(
                         AppointmentEntity.createConfirmed(
@@ -115,17 +133,18 @@ public class BookAppointmentService {
                                 pair.technicianId(),
                                 pair.serviceBayId(),
                                 interval.start(),
-                                interval.end()));
-        if (idempotencyRecord != null) {
-            String responseJson =
-                    idempotencyService.serializeResponse(AppointmentResponse.fromEntity(saved));
-            idempotencyService.registerRecordAfterCommit(
-                    idempotencyRecord.idempotencyKey(),
-                    idempotencyRecord.requestFingerprint(),
-                    saved,
+                                interval.end(),
+                                bookedAt));
+        BookedAppointment booked = BookedAppointment.fromEntity(saved);
+        String responseJson = idempotencyService.serializeResponse(booked);
+        if (idempotencyContext != null) {
+            idempotencyService.persistSuccessRecord(
+                    idempotencyContext.idempotencyKey(),
+                    idempotencyContext.requestFingerprint(),
+                    booked.id(),
                     responseJson);
         }
-        return saved;
+        return BookAppointmentResult.created(booked, responseJson);
     }
 
     private void lockResourcesInAscendingOrder(UUID technicianId, UUID serviceBayId) {
@@ -133,21 +152,24 @@ public class BookAppointmentService {
         if (first.equals(technicianId)) {
             technicianRepository
                     .findByIdForUpdate(technicianId)
-                    .orElseThrow(() -> validationError("Unknown technicianId"));
+                    .orElseThrow(() -> SchedulingProblemException.validationError("Unknown technicianId"));
             serviceBayRepository
                     .findByIdForUpdate(serviceBayId)
-                    .orElseThrow(() -> validationError("Unknown serviceBayId"));
+                    .orElseThrow(() -> SchedulingProblemException.validationError("Unknown serviceBayId"));
         } else {
             serviceBayRepository
                     .findByIdForUpdate(serviceBayId)
-                    .orElseThrow(() -> validationError("Unknown serviceBayId"));
+                    .orElseThrow(() -> SchedulingProblemException.validationError("Unknown serviceBayId"));
             technicianRepository
                     .findByIdForUpdate(technicianId)
-                    .orElseThrow(() -> validationError("Unknown technicianId"));
+                    .orElseThrow(() -> SchedulingProblemException.validationError("Unknown technicianId"));
         }
     }
 
-    private static SchedulingProblemException validationError(String detail) {
-        return new SchedulingProblemException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", detail);
+    private void rejectStartTimeTooFarInPast(Instant startTime) {
+        Instant earliestAllowed = clock.instant().minus(START_TIME_CLOCK_SKEW);
+        if (startTime.isBefore(earliestAllowed)) {
+            throw SchedulingProblemException.validationError("startTime must not be in the past");
+        }
     }
 }
