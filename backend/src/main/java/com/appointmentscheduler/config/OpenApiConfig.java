@@ -46,6 +46,7 @@ public class OpenApiConfig {
                                                         .tokenUrl(
                                                                 "http://localhost:8081/realms/appointment-scheduler/protocol/openid-connect/token")
                                                         .scopes(new Scopes()
+                                                                .addString("openid", "OpenID Connect")
                                                                 .addString(
                                                                         OAuthSecuritySupport.BOOKING_SCOPE,
                                                                         "Book appointments"))))))

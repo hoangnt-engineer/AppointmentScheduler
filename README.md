@@ -135,8 +135,8 @@ These IDs are loaded by Flyway `V2__demo_seed.sql` and mirrored in tests as [`De
 | Entity | ID | Notes |
 |--------|-----|--------|
 | Dealership | `550e8400-e29b-41d4-a716-446655440010` | Keyloop Demo Dealership · `Europe/London` |
-| Customer (Alex) | `550e8400-e29b-41d4-a716-446655440021` | `external_id`: `demo-alex` |
-| Customer (Blair) | `550e8400-e29b-41d4-a716-446655440022` | `external_id`: `demo-blair` |
+| Customer (Alex) | `550e8400-e29b-41d4-a716-446655440021` | `external_id`: `demo-alex` · contact: `+447700900021` (V6, not API id) |
+| Customer (Blair) | `550e8400-e29b-41d4-a716-446655440022` | `external_id`: `demo-blair` · contact: `+447700900022` |
 | Vehicle (Alex) | `550e8400-e29b-41d4-a716-446655440031` | VIN `1HGCM82633A004352` |
 | Vehicle (Blair) | `550e8400-e29b-41d4-a716-446655440032` | VIN `1FTFW1ET5DFC10312` |
 | Service type · Oil change | `550e8400-e29b-41d4-a716-446655440041` | 60 minutes |

@@ -241,9 +241,13 @@ Production-style default **`least_loaded`** among eligible free pairs (`scheduli
 
 Weekly **local** open/close per dealership (`dealership_opening_hours`). A candidate slot is valid only if **entire** `[start, end)` lies within open windows when expressed in `dealership.timezone` (handles DST via `ZonedDateTime`).
 
-### 4.5 Customer resolution (FR-006a)
+### 4.5 Customer identity and resolution (FR-006a)
 
-JWT `customer_id` → optional body `customerId` → vehicle owner. Mismatch → reject. Anonymous booking allowed for assessment; production path in [production-hardening.md](./production-hardening.md).
+**Party id (integrator model):** REST `customerId` and JWT claim `customer_id` are the **customer UUID** (opaque party id), aligned with DMS/CDP and spec P-2 — not phone or email.
+
+**Contact attributes:** `customer.phone_number` and `customer.email` (Flyway V6) hold demo contact data for SMS/email channels. They are **not** exposed as `customerId` on appointments; lookup by phone remains a future customer-service API if needed.
+
+**Resolution order:** JWT `customer_id` → optional body `customerId` (UUID) → vehicle owner. Mismatch → reject. Anonymous booking allowed for assessment; stricter production path in [production-hardening.md](./production-hardening.md).
 
 ---
 
@@ -259,7 +263,7 @@ JWT `customer_id` → optional body `customerId` → vehicle owner. Mismatch →
 
 PostgreSQL 16, Flyway, UUID PKs. See [data-model.md](../specs/001-unified-service-scheduler/data-model.md).
 
-**Migrations**: `V1` schema, `V2` demo seed, `V3` opening hours seed *(implement T099)*.
+**Migrations**: `V1` schema, `V2` demo seed, `V3` opening hours, `V4` exclusion constraints, `V5` indexes, `V6` customer contact attributes.
 
 Partial indexes on `appointment` **WHERE status = 'CONFIRMED'`** for overlap probes.
 

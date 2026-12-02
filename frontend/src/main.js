@@ -7,7 +7,14 @@ import {
   listPath,
   rescheduleAppointment,
 } from "./api.js";
-import { clearSession, getAccessToken, getSessionUser, isSessionExpired, startLogin } from "./auth.js";
+import {
+  clearSession,
+  getAccessToken,
+  getSessionUser,
+  isSessionExpired,
+  logout,
+  startLogin,
+} from "./auth.js";
 
 function formatInstant(iso) {
   if (!iso) {
@@ -337,14 +344,7 @@ document.getElementById("refreshList").addEventListener("click", () => {
   refreshAppointments().catch((e) => showFlash(String(e), "error"));
 });
 document.getElementById("loginBtn").addEventListener("click", () => startLogin(OIDC));
-document.getElementById("logoutBtn").addEventListener("click", () => {
-  clearSession();
-  document.getElementById("welcomeBanner").hidden = true;
-  document.getElementById("bookResult").hidden = true;
-  updateAuthUi();
-  showFlash("Signed out.", "info");
-  activateTab("book");
-});
+document.getElementById("logoutBtn").addEventListener("click", () => logout(OIDC));
 document.getElementById("guestCustomerId")?.addEventListener("change", () => {
   if (!getAccessToken()) {
     refreshAppointments().catch(() => {});

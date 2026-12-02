@@ -20,6 +20,12 @@ public class CustomerEntity {
     @Column(name = "display_name", nullable = false)
     private String displayName;
 
+    @Column(name = "phone_number", length = 20)
+    private String phoneNumber;
+
+    @Column(name = "email", length = 254)
+    private String email;
+
     protected CustomerEntity() {
     }
 
@@ -33,5 +39,13 @@ public class CustomerEntity {
 
     public String getDisplayName() {
         return displayName;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
+    public String getEmail() {
+        return email;
     }
 }

@@ -10,7 +10,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Service;
 
 /**
- * Resolves the appointment customer per FR-006a: JWT, optional body customerId, else vehicle owner.
+ * Resolves the appointment customer per FR-006a: JWT party id, optional body {@code customerId}, else vehicle owner.
  */
 @Service
 public class CustomerResolver {

@@ -15,6 +15,7 @@ public final class DemoIds {
     public static final UUID CUSTOMER = UUID.fromString("550e8400-e29b-41d4-a716-446655440021");
     public static final UUID CUSTOMER_2 = UUID.fromString("550e8400-e29b-41d4-a716-446655440022");
 
+
     public static final UUID VEHICLE = UUID.fromString("550e8400-e29b-41d4-a716-446655440031");
     public static final UUID VEHICLE_2 = UUID.fromString("550e8400-e29b-41d4-a716-446655440032");
 

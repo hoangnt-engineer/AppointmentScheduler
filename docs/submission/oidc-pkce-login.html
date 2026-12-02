@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OIDC login with PKCE — support guide</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <p class="eyebrow">Optional authentication · FR-011a</p>
+      <h1>Login support — authorization code + PKCE</h1>
+      <p class="meta">
+        Keycloak :8081 · API resource server :8080 · Demo UI :5173 · Password grant for scripts only
+      </p>
+    </header>
+    <nav class="top-nav">
+      <a href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a class="current" href="oidc-pkce-login.html">PKCE login</a>
+      <a href="system-design.html">System design</a>
+      <a href="keyloop-submission.html">Artifacts</a>
+      <a href="../../README.md">README</a>
+    </nav>
+
+    <main class="content">
+      <div class="callout callout-success">
+        <p>
+          <strong>Keyloop baseline:</strong> booking and availability work <em>without</em> login (guest/cURL).
+          PKCE login is an <strong>optional</strong> path to obtain a JWT with <code>customer_id</code> for
+          signed-in demos (J4, U2, video).
+        </p>
+      </div>
+
+      <p class="lead">
+        The scheduler API does <strong>not</strong> accept username/password on REST routes. Login happens at
+        <strong>Keycloak</strong> (OIDC). Public clients use <strong>authorization code + PKCE (S256)</strong> so
+        secrets never live in the browser. The API only validates <code>Authorization: Bearer</code> JWTs.
+      </p>
+
+      <h2>Architecture</h2>
+      <table>
+        <thead>
+          <tr><th>Component</th><th>Port</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Keycloak</td><td>8081</td><td>Authorization server — login page, <code>/token</code></td></tr>
+          <tr><td>Spring Boot API</td><td>8080</td><td>Resource server — JWKS validation when profile <code>keycloak</code></td></tr>
+          <tr><td>Demo UI (Vite)</td><td>5173</td><td>PKCE in <code>frontend/src/auth.js</code></td></tr>
+          <tr><td>Swagger UI</td><td>8080/swagger-ui.html</td><td>OAuth2 PKCE authorize (springdoc)</td></tr>
+        </tbody>
+      </table>
+      <p>
+        Sequence diagram:
+        <a href="../architecture/demo-login-sequence.html">demo-login-sequence.html</a> ·
+        <a href="../../authorization-server/README.md">authorization-server/README.md</a>
+      </p>
+
+      <h2>OAuth 2.0 + OIDC flow (normative for browser clients)</h2>
+      <ol class="logic-steps">
+        <li><strong>Authorize</strong> — <code>GET /protocol/openid-connect/auth</code> with <code>response_type=code</code>, <code>code_challenge</code> (S256), <code>state</code>, <code>nonce</code>, scopes <code>openid scheduling:book</code></li>
+        <li><strong>User authenticates</strong> at Keycloak (username/password only on IdP — not sent to the scheduling API)</li>
+        <li><strong>Redirect</strong> — <code>callback.html?code=…&amp;state=…</code>; app checks <code>state</code></li>
+        <li><strong>Token</strong> — <code>POST /token</code> with <code>grant_type=authorization_code</code>, <code>code_verifier</code>, <code>redirect_uri</code> (no client secret)</li>
+        <li><strong>API</strong> — Demo UI sends <code>access_token</code> as Bearer; resource server validates issuer + audience</li>
+        <li><strong>Logout</strong> — <code>GET /protocol/openid-connect/logout</code> with <code>post_logout_redirect_uri</code></li>
+      </ol>
+      <p>Not supported in the SPA: resource-owner <code>grant_type=password</code> (dev/cURL/E2E only).</p>
+
+      <h2>Prerequisites</h2>
+      <pre><code>docker compose --profile keycloak up -d
+# PowerShell — JWT validation on API:
+$env:SPRING_PROFILES_ACTIVE="keycloak"
+.\gradlew bootRun</code></pre>
+      <p>Realm import: <code>authorization-server/realm/appointment-scheduler.json</code> (client <code>appointment-scheduler-api</code>, PKCE S256).</p>
+
+      <h2>Option A — Demo UI (recommended for browser)</h2>
+      <ol class="logic-steps">
+        <li><code>cd frontend && npm install && npm run dev</code> → open <strong>http://localhost:5173</strong></li>
+        <li>Click <strong>Sign in</strong> → redirect to Keycloak</li>
+        <li>Log in: <code>demo-alex</code> / <code>demo</code> (or <code>demo-blair</code> / <code>demo</code>)</li>
+        <li><code>callback.html</code> exchanges code + <code>code_verifier</code> for tokens; UI stores access token in <code>sessionStorage</code></li>
+        <li>Book and list appointments — API receives <code>Authorization: Bearer …</code> with claim <code>customer_id</code></li>
+      </ol>
+      <table>
+        <thead>
+          <tr><th>PKCE step</th><th>Implementation</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Verifier</td><td>64-char random string → <code>sessionStorage</code></td></tr>
+          <tr><td>Challenge</td><td>SHA-256(verifier), base64url → <code>code_challenge</code></td></tr>
+          <tr><td>Authorize</td><td><code>GET …/auth?response_type=code&amp;code_challenge_method=S256</code></td></tr>
+          <tr><td>Token</td><td><code>POST …/token</code> with <code>grant_type=authorization_code</code> + <code>code_verifier</code></td></tr>
+          <tr><td>State (OAuth 2.0)</td><td>Random <code>state</code> on authorize; must match callback (CSRF)</td></tr>
+          <tr><td>Nonce (OIDC)</td><td><code>nonce</code> on authorize; verified in <code>id_token</code> when returned</td></tr>
+          <tr><td>Logout</td><td>OIDC end-session → <code>GET …/logout</code> + <code>post_logout_redirect_uri</code></td></tr>
+        </tbody>
+      </table>
+      <p>Config: <code>frontend/src/config.js</code> (<code>authority</code>, <code>clientId</code>, <code>redirectUri</code>, <code>scopes: openid scheduling:book</code>).</p>
+
+      <h2>Option B — Swagger UI (integrator / API explorer)</h2>
+      <ol class="logic-steps">
+        <li>With Keycloak + <code>keycloak</code> profile running, open <strong>http://localhost:8080/swagger-ui.html</strong></li>
+        <li>Click <strong>Authorize</strong> → scheme <strong>oauth2Pkce</strong> (authorization code + PKCE enabled in <code>application-keycloak.yml</code>)</li>
+        <li>Complete Keycloak login; Swagger attaches the access token to try-out requests</li>
+      </ol>
+      <p>OpenAPI security: <code>OpenApiConfig.OAUTH2_PKCE_SCHEME</code> — auth URL and token URL point at realm <code>appointment-scheduler</code>.</p>
+
+      <h2>Option C — Password grant (local scripts only, not SPA)</h2>
+      <div class="callout callout-warn">
+        <p>
+          <strong>Dev / cURL / E2E automation only.</strong> Do not use resource-owner password from a browser app.
+          Realm enables <code>directAccessGrantsEnabled</code> for convenience; production integrators should use PKCE or
+          confidential server-side clients.
+        </p>
+      </div>
+      <pre><code>curl -s -X POST "http://localhost:8081/realms/appointment-scheduler/protocol/openid-connect/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=password" \
+  -d "client_id=appointment-scheduler-api" \
+  -d "username=demo-alex" \
+  -d "password=demo"</code></pre>
+      <p>Use <code>access_token</code> as Bearer on <code>POST /api/v1/appointments</code> (vehicle must belong to that customer). See <a href="../../README.md">README.md</a>.</p>
+
+      <h2>Demo users &amp; claims</h2>
+      <table>
+        <thead>
+          <tr><th>User</th><th>Password</th><th><code>customer_id</code> claim</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>demo-alex</code></td><td><code>demo</code></td><td><code>550e8400-e29b-41d4-a716-446655440021</code></td></tr>
+          <tr><td><code>demo-blair</code></td><td><code>demo</code></td><td><code>550e8400-e29b-41d4-a716-446655440022</code></td></tr>
+        </tbody>
+      </table>
+
+      <h2>API behaviour after login</h2>
+      <ul>
+        <li>Valid JWT → <code>CustomerResolver</code> / <code>AppointmentCallerPolicy</code> use <code>customer_id</code> (FR-006a, FR-018a).</li>
+        <li>Guest (no header) → still allowed to book if vehicle implies owner (J1, J4 step 1).</li>
+        <li>Invalid or expired Bearer → <strong>401</strong> (FR-011a).</li>
+        <li>Wrong customer for vehicle → <strong>403</strong> / validation per spec path.</li>
+      </ul>
+
+      <h2>Tests &amp; E2E</h2>
+      <ul>
+        <li><code>AuthJwtIT</code>, <code>JwtResourceServerIT</code> — mock JWT without Keycloak.</li>
+        <li><code>e2e/api/j4-optional-jwt.spec.ts</code>, <code>oauth-after-login-flows.spec.ts</code> — real HTTP with tokens.</li>
+        <li>E2E may use password grant via <code>e2e/support/auth.ts</code> (dev realm flag).</li>
+      </ul>
+
+      <h2>Troubleshooting</h2>
+      <table>
+        <thead>
+          <tr><th>Symptom</th><th>Check</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>401 on API after login</td><td><code>SPRING_PROFILES_ACTIVE=keycloak</code>; issuer <code>http://localhost:8081/realms/appointment-scheduler</code></td></tr>
+          <tr><td>Redirect URI mismatch</td><td>Keycloak client allows <code>http://localhost:5173/*</code> and callback URL</td></tr>
+          <tr><td>Missing PKCE verifier</td><td>Start login from same tab/session; do not clear storage mid-flow</td></tr>
+          <tr><td>CORS from UI</td><td><code>webOrigins</code> in realm JSON include :5173</td></tr>
+        </tbody>
+      </table>
+    </main>
+  </body>
+</html>

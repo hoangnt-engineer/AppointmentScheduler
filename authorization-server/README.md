@@ -40,7 +40,14 @@ Uses `backend/src/main/resources/application-keycloak.yml` (`issuer-uri`, audien
 |-------|---------|
 | [`realm/appointment-scheduler.json`](realm/appointment-scheduler.json) | Realm import: client `appointment-scheduler-api`, scopes `scheduling:book` / `scheduling:admin`, demo user `demo-alex` |
 
-Redirect URIs include Swagger (`:8080`) and the Vite UI (`:5173`). Clients obtain tokens via **authorization code + PKCE** (see [`frontend/README.md`](../frontend/README.md)).
+Redirect URIs include Swagger (`:8080`) and the Vite UI (`:5173`). Supported login flows (OAuth 2.0 / OIDC):
+
+| Flow | Client | Notes |
+|------|--------|--------|
+| **Authorization code + PKCE (S256)** | Demo UI, Swagger | Required for public clients (`pkce.code.challenge.required`) |
+| **Resource owner password** | cURL, E2E only | `directAccessGrantsEnabled` — not for browsers |
+
+See [`docs/oidc-pkce-login.md`](../docs/oidc-pkce-login.md) and [`frontend/README.md`](../frontend/README.md).
 
 **E2E automation (dev only):** realm import sets `directAccessGrantsEnabled` on `appointment-scheduler-api` and user `demo-blair` so [`e2e/support/auth.ts`](../e2e/support/auth.ts) can fetch tokens. Recreate Keycloak after realm edits (`docker compose --profile keycloak up -d --force-recreate keycloak`).
 

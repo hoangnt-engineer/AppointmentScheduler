@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Submission page template — copy &amp; rename</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <!-- Optional cover band: add class doc-header--cover -->
+    <header class="doc-header doc-header--cover">
+      <p class="eyebrow">Keyloop technical assessment · Scenario A</p>
+      <h1>Document title — replace me</h1>
+      <p class="meta">Author · Role · Date · Brief v1.0 (01/01/25)</p>
+    </header>
+
+    <nav class="top-nav no-print">
+      <a href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a class="current" href="page-template.html">Template</a>
+    </nav>
+
+  <div class="layout-sdd">
+    <nav class="toc no-print" aria-label="On this page">
+      <p><strong>On this page</strong></p>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#components">Components</a></li>
+        <li><a href="#tables">Tables</a></li>
+        <li><a href="#references">References</a></li>
+      </ul>
+    </nav>
+
+    <main class="content">
+      <div class="callout callout-success">
+        <p><strong>Status:</strong> Use <code>callout-success</code> for compliance / ready states.</p>
+      </div>
+      <div class="callout callout-warn">
+        <p><strong>Action:</strong> Use <code>callout-warn</code> for candidate follow-ups (video, form URL).</p>
+      </div>
+
+      <p class="lead">
+        <strong>Lead paragraph</strong> — one sentence on audience and outcome. Keep under ~40 words.
+      </p>
+
+      <div class="executive" id="overview">
+        <p>
+          <strong>Executive summary</strong> — three sentences: problem, solution shape, evidence (tests, SDD section).
+          Reviewers skim this before tables.
+        </p>
+      </div>
+
+      <div class="kpi-strip" aria-label="At a glance">
+        <div class="kpi">
+          <span class="value">25</span>
+          <span class="label">Functional requirements mapped</span>
+        </div>
+        <div class="kpi">
+          <span class="value">3</span>
+          <span class="label">Core Scenario A proofs</span>
+        </div>
+        <div class="kpi">
+          <span class="value">~15m</span>
+          <span class="label">Reviewer verify path</span>
+        </div>
+        <div class="kpi">
+          <span class="value">A4</span>
+          <span class="label">Print / PDF ready</span>
+        </div>
+      </div>
+
+      <h2 id="components">Component gallery</h2>
+      <div class="card-grid">
+        <div class="card">
+          <h3>Card title</h3>
+          <p>Hub links and grouped topics — see <a href="index.html">index.html</a>.</p>
+        </div>
+        <div class="card">
+          <h3>Second card</h3>
+          <p>Prefer <code>card-grid</code> over long bullet lists on landing pages.</p>
+        </div>
+      </div>
+
+      <div class="endpoint-card">
+        <h3>API block</h3>
+        <p class="route"><span class="method post">POST</span> /api/v1/appointments</p>
+        <ol class="logic-steps">
+          <li>Numbered logic for technical reference pages.</li>
+        </ol>
+      </div>
+
+      <div class="segment">
+        <p class="time">0:00 – 1:30</p>
+        <p>Video script segment — use on <a href="video-outline.html">video-outline.html</a>.</p>
+      </div>
+
+      <h2 id="tables">Tables &amp; compliance</h2>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Status</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Met requirement</td><td class="met">Met</td><td><code>td.met</code></td></tr>
+          <tr><td>Your action</td><td class="action">Action</td><td><code>td.action</code></td></tr>
+        </tbody>
+      </table>
+
+      <table class="req-table">
+        <thead>
+          <tr><th>ID</th><th>Requirement</th><th>Evidence</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="req-id">FR-001</td>
+            <td>Dense traceability row</td>
+            <td><code>ClassName</code> · <code>TestName</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul class="checklist">
+        <li>Pre-submit checklist item one</li>
+        <li>Checklist item two</li>
+      </ul>
+
+      <pre><code>git clone &lt;repo&gt; &amp;&amp; ./gradlew test</code></pre>
+
+      <h2 id="references">External templates collected</h2>
+      <p>
+        Borrowed patterns (not vendored): Roboto Studio reports, EDIC A4 print spec, CCM standalone HTML,
+        CleanDocs hub layout, html-reports cover tokens. Full list:
+        <a href="REPORT-STYLE.md">REPORT-STYLE.md</a>.
+      </p>
+
+      <p class="meta" style="margin-top: 2rem">
+        Duplicate this file, rename, replace nav <code>class="current"</code>, delete the component gallery if not needed.
+      </p>
+    </main>
+  </div>
+  </body>
+</html>

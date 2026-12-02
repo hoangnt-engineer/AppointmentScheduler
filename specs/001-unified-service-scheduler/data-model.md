@@ -77,8 +77,10 @@ Weekly local open/close windows per dealership (FR-024).
 | id | UUID | PK |
 | external_id | VARCHAR(64) | NULL, **UNIQUE** — JWT `sub` fallback when it matches seeded customer |
 | display_name | TEXT | NOT NULL |
+| phone_number | VARCHAR(20) | NULL, **UNIQUE** partial (V6) — SMS/OTP contact; **not** API `customerId` |
+| email | VARCHAR(254) | NULL, **UNIQUE** partial (V6) — notifications; **not** API `customerId` |
 
-**JWT (P-2):** claim **`customer_id`** is the customer **`id` UUID string**; `external_id` only when documented in SDD.
+**JWT (P-2):** claim **`customer_id`** is the customer **`id` UUID string** (party id); phone/email are separate contact attributes synced from DMS/CDP in production.
 
 ### vehicle
 

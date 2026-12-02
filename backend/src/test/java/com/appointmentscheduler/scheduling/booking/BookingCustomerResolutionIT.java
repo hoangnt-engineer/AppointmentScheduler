@@ -103,7 +103,7 @@ class BookingCustomerResolutionIT extends AbstractIntegrationTest {
                                 DemoIds.SERVICE_TYPE_OIL,
                                 DemoIds.DEALERSHIP,
                                 "2032-03-10T14:00:00Z",
-                                DemoIds.CUSTOMER);
+                                DemoIds.CUSTOMER.toString());
 
         mockMvc.perform(
                         post(BookingTestSupport.bookingPath())

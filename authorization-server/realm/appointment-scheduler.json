@@ -29,7 +29,9 @@
         "http://127.0.0.1:5173"
       ],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "pkce.code.challenge.required": "true",
+        "oauth2.device.authorization.grant.enabled": "false"
       },
       "optionalClientScopes": ["scheduling:book", "scheduling:admin"],
       "protocolMappers": [
