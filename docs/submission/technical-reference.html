@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Technical reference — database, APIs, flows, architecture</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <h1>Technical reference — Unified Service Scheduler</h1>
+      <p class="meta">
+        PostgreSQL schema · REST API logic · user journeys · hexagonal architecture · Scenario A backend
+      </p>
+    </header>
+    <nav class="top-nav">
+      <a href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a href="system-design.html">System design</a>
+      <a class="current" href="technical-reference.html">Technical reference</a>
+      <a href="requirements-traceability.html">Requirements map</a>
+      <a href="keyloop-submission.html">Artifacts</a>
+      <a href="video-outline.html">Video script</a>
+      <a href="perf-report.html">k6 report</a>
+      <a href="candidate-brief.html">Candidate</a>
+      <a href="../architecture/index.html">Diagrams</a>
+    </nav>
+
+    <div class="layout-sdd">
+      <nav class="toc" aria-label="Table of contents">
+        <strong>Contents</strong>
+        <a href="#overview">1. Overview</a>
+        <a href="#architecture">2. Architecture</a>
+        <a href="#database">3. Database</a>
+        <a href="#db-columns">3.6 Column reference</a>
+        <a href="#db-invariants">3.7 Invariants &amp; SQL</a>
+        <a href="#cross-cutting">4. Cross-cutting rules</a>
+        <a href="#api-index">5. API index</a>
+        <a href="#api-discovery">6. Discovery APIs</a>
+        <a href="#api-availability">7. Availability APIs</a>
+        <a href="#api-appointments">8. Appointment APIs</a>
+        <a href="#api-admin">9. Admin stubs</a>
+        <a href="#errors">10. Problem codes</a>
+        <a href="#flows">11. User &amp; E2E flows</a>
+        <a href="#sequences">12. Sequence diagrams</a>
+        <a href="#refs">13. References</a>
+      </nav>
+
+      <article class="content">
+        <p class="lead" id="overview">
+          This page is the deepest reviewer-facing map of the implementation: how data is stored, how each HTTP
+          endpoint decides success or failure, and how documented user journeys exercise the system. Normative
+          contract: <a href="../../specs/001-unified-service-scheduler/contracts/openapi.yaml">openapi.yaml</a>.
+          Runnable stack: <a href="../../README.md">README</a>.
+        </p>
+
+        <h2 id="architecture">2. Architecture</h2>
+        <p>
+          The backend follows <strong>hexagonal (ports &amp; adapters) layering</strong> under
+          <code>com.appointmentscheduler.scheduling</code>. Inbound HTTP adapters call application services; application
+          services orchestrate domain rules and outbound JPA repositories. Shared booking invariants live in
+          <code>SchedulingPolicy</code> so availability reads and write paths cannot diverge (FR-010a).
+        </p>
+
+        <table>
+          <thead>
+            <tr><th>Layer</th><th>Package / location</th><th>Responsibility</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Adapter in (web)</td>
+              <td><code>adapter.in.web</code> — controllers, DTOs</td>
+              <td>HTTP mapping, validation, RFC 7807 errors, optional <code>Idempotency-Key</code></td>
+            </tr>
+            <tr>
+              <td>Application</td>
+              <td><code>application</code> — *Service, policies</td>
+              <td>Use cases: book, cancel, reschedule, availability, idempotency</td>
+            </tr>
+            <tr>
+              <td>Domain</td>
+              <td><code>domain</code></td>
+              <td>Intervals, overlap math, shop hours, eligibility (pure)</td>
+            </tr>
+            <tr>
+              <td>Adapter out (persistence)</td>
+              <td><code>adapter.out.persistence</code></td>
+              <td>JPA entities, repositories, overlap SQL, pessimistic locks</td>
+            </tr>
+            <tr>
+              <td>Config / security</td>
+              <td><code>config</code>, Spring Security OAuth2 resource server</td>
+              <td>Turnover, opening hours flags, optional JWT (<code>keycloak</code> profile)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <pre class="mermaid">
+flowchart TB
+  subgraph clients [Clients]
+    UI[Demo UI / Playwright]
+    INT[Integrator / k6 / cURL]
+  end
+  subgraph adapters [Inbound adapters]
+    DC[DealershipController]
+    AC[AvailabilityController]
+    APC[AppointmentController]
+    ADM[AdminResourceController hidden]
+  end
+  subgraph app [Application services]
+    FAS[FindAvailabilityService]
+    BAS[BookAppointmentService]
+    CAS[CancelAppointmentService]
+    RAS[RescheduleAppointmentService]
+    POL[SchedulingPolicy]
+    RPR[ResourcePairResolver]
+    IDEM[IdempotencyService]
+  end
+  subgraph out [Outbound]
+    PG[(PostgreSQL 16)]
+  end
+  clients --> adapters
+  DC --> app
+  AC --> FAS
+  APC --> BAS
+  APC --> CAS
+  APC --> RAS
+  FAS --> POL
+  FAS --> RPR
+  BAS --> POL
+  BAS --> RPR
+  BAS --> IDEM
+  app --> PG
+        </pre>
+
+        <h3>Runtime &amp; deployment shape</h3>
+        <ul>
+          <li><strong>API</strong>: Spring Boot 3, port 8080 (dev) or 8085 (<code>app-perf</code> compose).</li>
+          <li><strong>Database</strong>: PostgreSQL 16 via Flyway migrations <code>V1</code>–<code>V5</code>.</li>
+          <li><strong>Auth</strong>: Default profile allows anonymous book/list; <code>keycloak</code> profile validates JWT and enforces <code>customer_id</code> on mismatched owner when token present (FR-011a, FR-018a).</li>
+          <li><strong>Observability</strong>: Micrometer counter <code>booking.conflicts</code>; Actuator health.</li>
+        </ul>
+
+        <h2 id="database">3. Database</h2>
+        <p>
+          Schema is defined in Flyway scripts under
+          <code>backend/src/main/resources/db/migration/</code>. Hibernate does not auto-DDL. All instants are
+          <code>TIMESTAMPTZ</code> (UTC storage). Appointment intervals are <strong>half-open</strong>
+          <code>[start_at, end_at)</code>.
+        </p>
+
+        <h3>3.1 Entity-relationship (logical)</h3>
+        <pre class="mermaid">
+erDiagram
+  dealership ||--o{ dealership_opening_hours : hours
+  dealership ||--o{ vehicle : registers
+  dealership ||--o{ technician : employs
+  dealership ||--o{ service_bay : has
+  dealership ||--o{ service_type : offers
+  customer ||--o{ vehicle : owns
+  service_type }o--o{ skill : requires
+  technician }o--o{ skill : holds
+  service_bay }o--o{ service_type : supports
+  appointment }o--|| customer : for
+  appointment }o--|| vehicle : for
+  appointment }o--|| dealership : at
+  appointment }o--|| service_type : type
+  appointment }o--|| technician : assigned
+  appointment }o--|| service_bay : uses
+  booking_idempotency }o--|| appointment : records
+        </pre>
+
+        <h3>3.2 Tables (columns &amp; purpose)</h3>
+        <table>
+          <thead>
+            <tr><th>Table</th><th>Purpose</th><th>Key constraints</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>dealership</code></td>
+              <td>Shop identity &amp; IANA timezone</td>
+              <td>PK <code>id</code>; <code>timezone</code> for FR-024</td>
+            </tr>
+            <tr>
+              <td><code>dealership_opening_hours</code></td>
+              <td>Weekly local open/close (Mon=1 … Sun=7)</td>
+              <td>PK (<code>dealership_id</code>, <code>day_of_week</code>); <code>closes_at &gt; opens_at</code></td>
+            </tr>
+            <tr>
+              <td><code>customer</code></td>
+              <td>Service customer</td>
+              <td>Optional unique <code>external_id</code> (JWT fallback)</td>
+            </tr>
+            <tr>
+              <td><code>vehicle</code></td>
+              <td>VIN per dealership</td>
+              <td>UNIQUE (<code>dealership_id</code>, <code>vin</code>)</td>
+            </tr>
+            <tr>
+              <td><code>skill</code>, bridges</td>
+              <td>Skill catalog &amp; M:N links</td>
+              <td><code>service_type_skill</code>, <code>technician_skill</code></td>
+            </tr>
+            <tr>
+              <td><code>service_type</code></td>
+              <td>Bookable job type + duration</td>
+              <td>UNIQUE (<code>dealership_id</code>, <code>code</code>); duration 1–1440 min</td>
+            </tr>
+            <tr>
+              <td><code>technician</code>, <code>service_bay</code></td>
+              <td>Capacity resources</td>
+              <td>Scoped by <code>dealership_id</code>; bay ↔ type via <code>bay_service_type</code></td>
+            </tr>
+            <tr>
+              <td><code>appointment</code></td>
+              <td>Confirmed or cancelled booking</td>
+              <td>FK graph; <code>status IN ('CONFIRMED','CANCELLED')</code>; interval CHECK</td>
+            </tr>
+            <tr>
+              <td><code>booking_idempotency</code></td>
+              <td>Safe POST replay store</td>
+              <td>PK <code>idempotency_key</code>; JSON response body; <code>expires_at</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>3.3 Indexes &amp; overlap detection</h3>
+        <ul>
+          <li>Partial indexes <code>idx_appointment_tech_confirmed</code> and <code>idx_appointment_bay_confirmed</code> accelerate overlap probes for <code>status = 'CONFIRMED'</code>.</li>
+          <li>Application overlap predicate: existing row overlaps when <code>start_at &lt; :other_end AND end_at &gt; :other_start</code>, plus configurable <strong>turnover</strong> buffer between jobs on the same resource (FR-025).</li>
+          <li><strong>V4 (<code>resource_exclusion_constraints.sql</code>)</strong>: PostgreSQL <code>EXCLUDE USING gist</code> on technician and service bay for CONFIRMED rows — defense in depth if application checks are bypassed. Booking still uses locked transaction path first.</li>
+        </ul>
+
+        <h3>3.4 Migrations</h3>
+        <table>
+          <thead>
+            <tr><th>Version</th><th>Content</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>V1</td><td>Baseline schema, indexes, idempotency table</td></tr>
+            <tr><td>V2</td><td>Demo seed (fixed UUIDs — README “demo UUIDs”)</td></tr>
+            <tr><td>V3</td><td>Demo dealership Mon–Fri 08:00–17:00 Europe/London opening hours</td></tr>
+            <tr><td>V4</td><td>btree_gist exclusion constraints on CONFIRMED appointments</td></tr>
+            <tr><td>V5</td><td>Indexes for customer list (FR-023) and dealership availability window</td></tr>
+          </tbody>
+        </table>
+
+        <h3>3.5 Demo identifiers (frozen seed)</h3>
+        <table>
+          <thead>
+            <tr><th>Entity</th><th>UUID</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Dealership</td><td><code>550e8400-e29b-41d4-a716-446655440010</code></td></tr>
+            <tr><td>Customer Alex</td><td><code>550e8400-e29b-41d4-a716-446655440021</code></td></tr>
+            <tr><td>Vehicle (Alex)</td><td><code>550e8400-e29b-41d4-a716-446655440031</code></td></tr>
+            <tr><td>Oil change service type (60m)</td><td><code>550e8400-e29b-41d4-a716-446655440041</code></td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="db-columns">3.6 Column reference (all tables)</h3>
+        <p>Full normative detail: <a href="../../specs/001-unified-service-scheduler/data-model.md">data-model.md</a>.</p>
+
+        <h4>appointment</h4>
+        <table>
+          <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>id</td><td>UUID PK</td><td>Returned to clients as appointment id</td></tr>
+            <tr><td>customer_id, vehicle_id, dealership_id</td><td>UUID FK</td><td>Denormalized dealership for reporting/overlap filters</td></tr>
+            <tr><td>service_type_id, technician_id, service_bay_id</td><td>UUID FK</td><td>Locked on write path</td></tr>
+            <tr><td>start_at, end_at</td><td>TIMESTAMPTZ</td><td>Half-open <code>[start_at, end_at)</code>; end derived from type duration on book</td></tr>
+            <tr><td>status</td><td>VARCHAR(32)</td><td><code>CONFIRMED</code> | <code>CANCELLED</code> — only CONFIRMED participates in overlap</td></tr>
+            <tr><td>created_at</td><td>TIMESTAMPTZ</td><td>Audit default <code>now()</code></td></tr>
+          </tbody>
+        </table>
+
+        <h4>booking_idempotency</h4>
+        <table>
+          <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>idempotency_key</td><td>VARCHAR(128) PK</td><td>From <code>Idempotency-Key</code> header</td></tr>
+            <tr><td>request_fingerprint</td><td>VARCHAR(64)</td><td>SHA-256 hex of canonical booking JSON (sorted keys)</td></tr>
+            <tr><td>appointment_id</td><td>UUID FK</td><td>Winning booking for this key</td></tr>
+            <tr><td>response_body</td><td>JSONB</td><td>Exact 201 body replayed on duplicate POST</td></tr>
+            <tr><td>expires_at</td><td>TIMESTAMPTZ</td><td>Typically created_at + 24h</td></tr>
+          </tbody>
+        </table>
+
+        <h4>Resource &amp; catalog tables</h4>
+        <p>
+          <code>technician</code> / <code>service_bay</code>: <code>id</code>, <code>dealership_id</code>, display fields;
+          junction tables <code>technician_skill</code>, <code>service_type_skill</code>, <code>bay_service_type</code> encode
+          FR skill and bay eligibility. <code>service_type.duration_minutes</code> drives interval length for both
+          availability grid and book.
+        </p>
+
+        <h3 id="db-invariants">3.7 Application invariants &amp; overlap SQL</h3>
+        <table>
+          <thead><tr><th>Rule</th><th>Where enforced</th></tr></thead>
+          <tbody>
+            <tr><td>Vehicle and service type belong to booked dealership</td><td><code>BookAppointmentService</code></td></tr>
+            <tr><td>Technician has all skills required by service type</td><td><code>EligibilityRules</code> / resolver SQL</td></tr>
+            <tr><td>Bay supports service type</td><td><code>bay_service_type</code> join in resolver</td></tr>
+            <tr><td>No overlapping CONFIRMED on same tech or bay (+ turnover)</td><td>Locked TX + repository EXISTS; V4 gist exclude</td></tr>
+            <tr><td><code>end_at</code> = start + duration</td><td>Application on insert/update</td></tr>
+          </tbody>
+        </table>
+
+        <p>Canonical technician overlap probe (bay query is symmetric on <code>service_bay_id</code>):</p>
+        <pre><code>SELECT EXISTS (
+  SELECT 1 FROM appointment a
+  WHERE a.technician_id = :technicianId
+    AND a.status = 'CONFIRMED'
+    AND a.start_at &lt; :intervalEnd
+    AND a.end_at &gt; :intervalStart
+);</code></pre>
+        <p>Turnover extends the effective blocked window beyond <code>end_at</code> in application code (FR-025).</p>
+
+        <h2 id="cross-cutting">4. Cross-cutting rules</h2>
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Behavior</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>SchedulingPolicy</code></td>
+              <td>Past start guard (1 min skew); turnover padding; optional opening-hour enforcement; requires tech+bay together or neither; lowest UUID pair tie-break for auto-assign</td>
+            </tr>
+            <tr>
+              <td><code>ResourcePairResolver</code></td>
+              <td>Finds eligible technician+bay for service type, skills, bay support, and no overlap in interval (read path uses in-memory catalog snapshot)</td>
+            </tr>
+            <tr>
+              <td><code>BookAppointmentService</code></td>
+              <td>Validates FK scope → builds interval → shop hours → resolve pair → <strong>lock tech/bay rows in UUID order</strong> → overlap check → insert CONFIRMED</td>
+            </tr>
+            <tr>
+              <td><code>IdempotencyService</code></td>
+              <td>SHA fingerprint of request; claim key; replay stored JSON; on BOOKING_CONFLICT race, optional await peer success</td>
+            </tr>
+            <tr>
+              <td><code>AppointmentCallerPolicy</code></td>
+              <td>JWT <code>customer_id</code> must match appointment owner when present; optional strict mode for list/get/cancel/reschedule</td>
+            </tr>
+            <tr>
+              <td><code>CustomerResolver</code></td>
+              <td>Explicit body <code>customerId</code> or vehicle owner; JWT may override for list when signed in</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="api-index">5. API index</h2>
+        <p>Base path: <code>/api/v1</code>. JSON bodies; times as ISO-8601 instants with offset.</p>
+        <table>
+          <thead>
+            <tr><th>Method</th><th>Path</th><th>Success</th><th>Primary service</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>GET</td><td><code>/dealerships/{dealershipId}</code></td><td>200</td><td>GetDealershipService</td></tr>
+            <tr><td>GET</td><td><code>/dealerships/{dealershipId}/service-types</code></td><td>200</td><td>ListDealershipServiceTypesService</td></tr>
+            <tr><td>GET</td><td><code>/dealerships/{dealershipId}/availability</code></td><td>200</td><td>FindAvailabilityService.listBookableSlots</td></tr>
+            <tr><td>GET</td><td><code>/dealerships/{dealershipId}/availability/check</code></td><td>200</td><td>FindAvailabilityService.checkSlot</td></tr>
+            <tr><td>POST</td><td><code>/appointments</code></td><td>201</td><td>BookAppointmentService</td></tr>
+            <tr><td>GET</td><td><code>/appointments</code></td><td>200</td><td>ListAppointmentsService</td></tr>
+            <tr><td>GET</td><td><code>/appointments/{appointmentId}</code></td><td>200</td><td>GetAppointmentService</td></tr>
+            <tr><td>POST</td><td><code>/appointments/{id}/cancel</code></td><td>200</td><td>CancelAppointmentService</td></tr>
+            <tr><td>POST</td><td><code>/appointments/{id}/reschedule</code></td><td>200</td><td>RescheduleAppointmentService</td></tr>
+            <tr><td>POST</td><td><code>/admin/dealerships/{id}/service-bays</code> (hidden)</td><td>201</td><td>AdminResourceService stub</td></tr>
+            <tr><td>PATCH</td><td><code>/admin/dealerships/{id}/technicians/{technicianId}</code> (hidden)</td><td>200</td><td>AdminResourceService stub</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="api-discovery">6. Discovery APIs</h2>
+
+        <h3>Architecture note</h3>
+        <p>
+          Discovery is read-only, no locking. Failures are limited to <strong>404 NOT_FOUND</strong> when the
+          dealership UUID is unknown. Service types are filtered to the requested dealership (no cross-dealer leak).
+        </p>
+
+        <div class="endpoint-card">
+          <h3><span class="method">GET</span> <span class="route">/dealerships/{dealershipId}</span></h3>
+          <p><strong>Controller:</strong> <code>DealershipController.getDealership</code></p>
+          <ol class="logic-steps">
+            <li>Load dealership by path UUID via <code>GetDealershipService</code>.</li>
+            <li>Missing row → <code>NOT_FOUND</code> (404).</li>
+            <li>Map to JSON: <code>id</code>, <code>name</code>, <code>timeZone</code> (IANA string from DB).</li>
+          </ol>
+        </div>
+
+        <div class="endpoint-card">
+          <h3><span class="method">GET</span> <span class="route">/dealerships/{dealershipId}/service-types</span></h3>
+          <p><strong>Controller:</strong> <code>DealershipController.listServiceTypes</code></p>
+          <ol class="logic-steps">
+            <li>Verify dealership exists (same 404 semantics as above).</li>
+            <li>Query all <code>service_type</code> rows for dealership.</li>
+            <li>Return array of summaries: <code>id</code>, <code>code</code>, <code>durationMinutes</code>.</li>
+          </ol>
+        </div>
+
+        <h2 id="api-availability">7. Availability APIs</h2>
+        <p>
+          Implements FR-010 (range) and point-in-time check before book. Uses the same eligibility and overlap rules
+          as booking via <code>SchedulingPolicy</code> + <code>ResourcePairResolver</code>. Range scans step slot starts
+          on a grid derived from duration and dealership timezone (<code>SlotGrid</code>).
+        </p>
+
+        <div class="endpoint-card">
+          <h3><span class="method">GET</span> <span class="route">/dealerships/{dealershipId}/availability</span></h3>
+          <p><strong>Query:</strong> <code>serviceTypeId</code>, <code>from</code>, <code>to</code> (instants)</p>
+          <ol class="logic-steps">
+            <li>Reject null params; compute range length — if &gt; 31 days → <code>RANGE_TOO_WIDE</code> (400).</li>
+            <li>Load service type; must belong to dealership else validation error.</li>
+            <li>Load shop hours + zone; build auto-assign catalog of free pairs over range (single read snapshot).</li>
+            <li>For each candidate slot start on grid: skip if start in past; build <code>[start, start+duration)</code>.</li>
+            <li>If interval inside shop hours and a free pair exists, emit slot with <code>startTime</code>, <code>endTime</code>, <code>technicianId</code>, <code>serviceBayId</code>.</li>
+            <li>Return <code>{ "slots": [ ... ] }</code> — may be empty if fully booked or outside hours.</li>
+          </ol>
+          <p><strong>Note:</strong> Slots booked during this request may still appear until the next call (documented snapshot semantics).</p>
+        </div>
+
+        <div class="endpoint-card">
+          <h3><span class="method">GET</span> <span class="route">/dealerships/{dealershipId}/availability/check</span></h3>
+          <p><strong>Query:</strong> <code>serviceTypeId</code>, <code>startTime</code></p>
+          <ol class="logic-steps">
+            <li>If <code>startTime</code> not bookable (past) → <code>bookable: false</code> (200, not an error).</li>
+            <li>Resolve duration from service type; validate dealership ownership.</li>
+            <li>Build interval; verify shop hours when enforcement enabled.</li>
+            <li>Ask resolver for a free pair at that exact interval (no auto grid).</li>
+            <li>If pair found → <code>bookable: true</code> plus chosen resources and computed <code>endTime</code>.</li>
+            <li>Else → <code>bookable: false</code> with null resource fields.</li>
+          </ol>
+        </div>
+
+        <h2 id="api-appointments">8. Appointment APIs</h2>
+
+        <div class="endpoint-card">
+          <h3><span class="method post">POST</span> <span class="route">/appointments</span></h3>
+          <p><strong>Body:</strong> <code>vehicleId</code>, <code>serviceTypeId</code>, <code>dealershipId</code>, <code>startTime</code>; optional <code>customerId</code>, <code>technicianId</code>, <code>serviceBayId</code></p>
+          <p><strong>Header:</strong> optional <code>Idempotency-Key</code> (max length per <code>IdempotencyPolicy</code>)</p>
+          <ol class="logic-steps">
+            <li>Bean validation on request DTO.</li>
+            <li>If idempotency key present: compute request fingerprint; reject reused key with different body → <code>IDEMPOTENCY_KEY_REUSED</code>; return cached JSON if hit.</li>
+            <li><code>BookAppointmentService.book</code>:
+              <ul>
+                <li>Pair rule: both tech and bay or neither.</li>
+                <li>Start time not in past.</li>
+                <li>Vehicle &amp; service type exist and match dealership.</li>
+                <li>Resolve customer from body or vehicle owner.</li>
+                <li>Interval = start + service type duration; must fit opening hours when enabled.</li>
+                <li>Resolve resource pair (explicit or lowest UUID auto-assign).</li>
+                <li>Pessimistic lock technician and bay rows in ascending UUID order.</li>
+                <li>Overlap check with turnover; conflict → <code>BOOKING_CONFLICT</code> (409), increment metric.</li>
+                <li>Insert <code>CONFIRMED</code> appointment; persist idempotency record if keyed.</li>
+              </ul>
+            </li>
+            <li>On conflict with idempotency key, controller may await parallel winner and replay 201 body.</li>
+            <li>Response 201 JSON: full appointment record (ids, status, times, resources).</li>
+          </ol>
+        </div>
+
+        <div class="endpoint-card">
+          <h3><span class="method">GET</span> <span class="route">/appointments</span></h3>
+          <p><strong>Query:</strong> optional <code>status</code> (CONFIRMED|CANCELLED), optional <code>customerId</code></p>
+          <ol class="logic-steps">
+            <li>Parse status; invalid enum → <code>VALIDATION_ERROR</code>.</li>
+            <li><code>CustomerResolver.resolveForAppointmentList</code>: JWT customer wins when signed in; else query param; else unscoped behavior per profile.</li>
+            <li>Return appointments for customer filtered by status (all statuses if omitted).</li>
+          </ol>
+        </div>
+
+        <div class="endpoint-card">
+          <h3><span class="method">GET</span> <span class="route">/appointments/{appointmentId}</span></h3>
+          <ol class="logic-steps">
+            <li>Load by id; missing → <code>NOT_FOUND</code>.</li>
+            <li><code>AppointmentCallerPolicy.requireAccess</code> for customer ownership when JWT present.</li>
+            <li>Return serialized <code>BookedAppointment</code>.</li>
+          </ol>
+        </div>
+
+        <div class="endpoint-card">
+          <h3><span class="method post">POST</span> <span class="route">/appointments/{appointmentId}/cancel</span></h3>
+          <p><strong>Header:</strong> optional <code>Idempotency-Key</code> (same replay semantics as book)</p>
+          <ol class="logic-steps">
+            <li>Load appointment; 404 if absent.</li>
+            <li>Enforce caller access policy.</li>
+            <li>If already <code>CANCELLED</code>, return current state (idempotent cancel — J13).</li>
+            <li>Else set status <code>CANCELLED</code>, save (frees capacity for overlap checks).</li>
+            <li>Persist idempotency payload when header supplied.</li>
+            <li>200 with updated appointment JSON.</li>
+          </ol>
+        </div>
+
+        <div class="endpoint-card">
+          <h3><span class="method post">POST</span> <span class="route">/appointments/{appointmentId}/reschedule</span></h3>
+          <p><strong>Body:</strong> <code>startTime</code>; optional new <code>technicianId</code> / <code>serviceBayId</code> (partial not allowed)</p>
+          <ol class="logic-steps">
+            <li>Load appointment; 404 if absent; access check.</li>
+            <li>Only <code>CONFIRMED</code> may reschedule else <code>APPOINTMENT_NOT_CONFIRMABLE</code>.</li>
+            <li>Default missing resource ids to current assignment.</li>
+            <li>Same validation chain as book: past start, shop hours, pair resolution.</li>
+            <li>Lock resources; overlap check <strong>excluding</strong> this appointment id.</li>
+            <li>Update row times and optional resource FKs; 200 JSON.</li>
+          </ol>
+        </div>
+
+        <h2 id="api-admin">9. Admin stubs (US5 backlog)</h2>
+        <p>
+          <code>AdminResourceController</code> is <code>@Hidden</code> from OpenAPI — not part of Keyloop normative
+          contract. Exists for future manager workflows.
+        </p>
+        <ul>
+          <li><strong>POST …/service-bays</strong> — creates bay code under dealership (stub persistence).</li>
+          <li><strong>PATCH …/technicians/{id}</strong> — toggles <code>active</code> flag on technician stub.</li>
+        </ul>
+
+        <h2 id="errors">10. RFC 7807 problem codes</h2>
+        <table>
+          <thead>
+            <tr><th>HTTP</th><th><code>code</code></th><th>Typical cause</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>400</td><td><code>VALIDATION_ERROR</code></td><td>Bad params, past time, partial tech/bay, wrong dealership</td></tr>
+            <tr><td>400</td><td><code>RANGE_TOO_WIDE</code></td><td>Availability range &gt; 31 days</td></tr>
+            <tr><td>400</td><td><code>IDEMPOTENCY_KEY_REUSED</code></td><td>Same key, different request body</td></tr>
+            <tr><td>404</td><td><code>NOT_FOUND</code></td><td>Unknown dealership, appointment, etc.</td></tr>
+            <tr><td>403</td><td><code>ACCESS_DENIED</code></td><td>JWT customer_id ≠ appointment owner</td></tr>
+            <tr><td>409</td><td><code>BOOKING_CONFLICT</code></td><td>Slot taken after check (J3)</td></tr>
+            <tr><td>409</td><td><code>RESOURCE_UNAVAILABLE</code></td><td>No eligible pair (skills/bays)</td></tr>
+            <tr><td>409</td><td><code>APPOINTMENT_NOT_CONFIRMABLE</code></td><td>Reschedule when cancelled</td></tr>
+            <tr><td>401</td><td>—</td><td>Invalid Bearer token (<code>keycloak</code> profile)</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="flows">11. User &amp; E2E flows</h2>
+        <p>
+          Journey catalog source: <a href="../e2e-user-flows.md">e2e-user-flows.md</a>. Core requirement mapping:
+          <a href="../e2e-core-requirements-traceability.md">e2e-core-requirements-traceability.md</a>.
+        </p>
+
+        <h3>11.1 Keyloop gate (Tier 1) — J1–J6</h3>
+        <table>
+          <thead>
+            <tr><th>Journey</th><th>User story</th><th>API steps (summary)</th><th>Key assertion</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>J1</strong></td>
+              <td>Guest books after availability</td>
+              <td>GET types → GET range → GET check → POST book (auto pair)</td>
+              <td>201 then check false; CR1+CR2+CR3</td>
+            </tr>
+            <tr>
+              <td><strong>J2</strong></td>
+              <td>Validation visible</td>
+              <td>POST partial pair; POST duplicate slot</td>
+              <td>400; 409 BOOKING_CONFLICT</td>
+            </tr>
+            <tr>
+              <td><strong>J3</strong></td>
+              <td>Stale book / race</td>
+              <td>check true → A books → B books same start</td>
+              <td>Exactly one CONFIRMED row</td>
+            </tr>
+            <tr>
+              <td><strong>J4</strong></td>
+              <td>Optional JWT</td>
+              <td>Guest 201; bad token 401; owner JWT 201; wrong owner 403/400</td>
+              <td>FR-011a</td>
+            </tr>
+            <tr>
+              <td><strong>J5</strong></td>
+              <td>Idempotent retry</td>
+              <td>POST + key twice; same key new time</td>
+              <td>Same id; IDEMPOTENCY_KEY_REUSED</td>
+            </tr>
+            <tr>
+              <td><strong>J6</strong></td>
+              <td>Range guard</td>
+              <td>GET availability 32+ day span</td>
+              <td>RANGE_TOO_WIDE</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>11.2 Product (Tier 2) — J7–J9, J11–J15</h3>
+        <table>
+          <thead>
+            <tr><th>Journey</th><th>Flow</th><th>API touchpoints</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>J7</td><td>Cancel frees slot (F4)</td><td>POST book → POST cancel → check/book again</td></tr>
+            <tr><td>J8</td><td>Reschedule (F5)</td><td>book T1 → reschedule T2 → conflict on T1</td></tr>
+            <tr><td>J9</td><td>Customer list (F3)</td><td>GET list scoped by customer / JWT</td></tr>
+            <tr><td>J11</td><td>Discover catalog (F0)</td><td>GET dealership, types, availability; 404 unknown dealer</td></tr>
+            <tr><td>J12</td><td>Get by id (F3)</td><td>POST book → GET /{id}</td></tr>
+            <tr><td>J13</td><td>Cancel idempotent (F4-3)</td><td>double cancel → still CANCELLED</td></tr>
+            <tr><td>J14</td><td>List filters (F3-4)</td><td>status=CANCELLED vs CONFIRMED query params</td></tr>
+            <tr><td>J15</td><td>Explicit pair (F2-B)</td><td>POST with both technicianId and serviceBayId</td></tr>
+          </tbody>
+        </table>
+
+        <h3>11.3 UI (Tier 3) — U1–U3</h3>
+        <table>
+          <thead>
+            <tr><th>Journey</th><th>Actor</th><th>Path through system</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>U1</td><td>Guest</td><td>Demo UI → availability widget → book → list by customer filter</td></tr>
+            <tr><td>U2</td><td>Alex (Keycloak)</td><td>PKCE sign-in → book own vehicle → JWT-scoped list</td></tr>
+            <tr><td>U3</td><td>Alex</td><td>Book then cancel from UI; status CANCELLED in list</td></tr>
+          </tbody>
+        </table>
+
+        <h3>11.4 Scenario A core requirements ↔ journeys</h3>
+        <table>
+          <thead>
+            <tr><th>Requirement</th><th>Meaning</th><th>Primary journeys / specs</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1</strong> Resource-constrained booking</td>
+              <td>Skill, bay, tech, duration, explicit or auto pair</td>
+              <td>J1, J2, J15; <code>cr1-*.spec.ts</code></td>
+            </tr>
+            <tr>
+              <td><strong>2</strong> Real-time availability</td>
+              <td>Range + point check reflect CONFIRMED occupancy</td>
+              <td>J1, J3, J6, J7; <code>cr2-*.spec.ts</code></td>
+            </tr>
+            <tr>
+              <td><strong>3</strong> Confirmed record</td>
+              <td>Stable GET body with resources and times</td>
+              <td>J1, J12; <code>cr3-*.spec.ts</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="sequences">12. Sequence diagrams</h2>
+
+        <h3>12.1 Happy-path book (guest, auto-assign)</h3>
+        <pre class="mermaid">
+sequenceDiagram
+  participant C as Client
+  participant API as AppointmentController
+  participant AV as FindAvailabilityService
+  participant BK as BookAppointmentService
+  participant DB as PostgreSQL
+  C->>AV: GET availability/check
+  AV->>DB: read catalog snapshot
+  AV-->>C: bookable true + pair
+  C->>API: POST /appointments
+  API->>BK: book(command)
+  BK->>DB: lock technician + bay
+  BK->>DB: overlap probe
+  BK->>DB: INSERT CONFIRMED
+  BK-->>API: 201 JSON
+  API-->>C: 201 Created
+        </pre>
+
+        <h3>12.2 Concurrent double-book attempt</h3>
+        <pre class="mermaid">
+sequenceDiagram
+  participant A as Client A
+  participant B as Client B
+  participant BK as BookAppointmentService
+  participant DB as PostgreSQL
+  A->>BK: book same startTime
+  B->>BK: book same startTime
+  BK->>DB: A locks resources first
+  BK->>DB: A inserts CONFIRMED
+  BK->>DB: B locks after A
+  BK->>DB: B overlap finds A
+  BK-->>B: BOOKING_CONFLICT 409
+        </pre>
+
+        <h3>12.3 Cancel and capacity return</h3>
+        <pre class="mermaid">
+sequenceDiagram
+  participant C as Client
+  participant CN as CancelAppointmentService
+  participant DB as PostgreSQL
+  participant AV as FindAvailabilityService
+  C->>CN: POST cancel
+  CN->>DB: UPDATE status CANCELLED
+  C->>AV: GET availability/check
+  AV->>DB: read (no overlap from cancelled)
+  AV-->>C: bookable true
+        </pre>
+
+        <h2 id="refs">13. References</h2>
+        <ul>
+          <li><a href="requirements-traceability.html">requirements-traceability.html</a> — FR/SC ↔ code &amp; tests</li>
+          <li><a href="system-design.html">system-design.html</a> — Part 1 SDD, observability, assumptions</li>
+          <li><a href="perf-report.html">perf-report.html</a> — k6 business-load baselines</li>
+          <li><a href="../../specs/001-unified-service-scheduler/data-model.md">data-model.md</a> — full column reference</li>
+          <li><a href="../../specs/001-unified-service-scheduler/user-flows-and-edge-cases.md">user-flows-and-edge-cases.md</a> — F0–F5 catalog</li>
+          <li><a href="../architecture/index.html">architecture diagrams</a> — layered views</li>
+          <li>Implementation root: <code>backend/src/main/java/com/appointmentscheduler/scheduling/</code></li>
+        </ul>
+      </article>
+    </div>
+
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+    </script>
+  </body>
+</html>

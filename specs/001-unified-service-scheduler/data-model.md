@@ -211,9 +211,25 @@ Stores `Idempotency-Key` outcomes for `POST /appointments` (grill Q7). Optional 
 |---------|-----------------|
 | Overlap on technician | `idx_appointment_tech_confirmed` on `(technician_id, start_at, end_at)` **WHERE status = 'CONFIRMED'` |
 | Overlap on bay | `idx_appointment_bay_confirmed` on `(service_bay_id, start_at, end_at)` **WHERE status = 'CONFIRMED'` |
+| Customer appointment list (FR-023) | `idx_appointment_customer_start` on `(customer_id, start_at)` — **V5** |
+| Availability window by dealership | `idx_appointment_dealership_confirmed_start` on `(dealership_id, start_at, end_at)` **WHERE CONFIRMED** — **V5** |
 | Dealership-scoped resource lists | `idx_technician_dealership_id`, `idx_service_bay_dealership_id`, `idx_service_type_dealership_id` |
-| Vehicle lookup by id | PK sufficient |
+| Vehicle lookup by id | PK sufficient (`findById` on book path) |
 | Skill / bridge lookups | PK on junction tables; FK indexes on `technician_skill(skill_id)` if filtering “all techs with skill X” by dealership |
+
+### Gap review vs current solution (excluding UUID debates)
+
+| Topic | Valid for this codebase? | Action |
+|--------|---------------------------|--------|
+| Index: customer list | **Yes** — `findByCustomerIdOrderByStartAtAsc` / status variant | **V5** index |
+| Index: dealership calendar read | **Yes** — `findConfirmedIntervalsByDealershipOverlapping` | **V5** partial index |
+| `appointment.dealership_id` / `customer_id` denorm | **Yes** — documented; app + ITs enforce dealer match | **Keep** (3NF trade-off) |
+| V4 EXCLUDE vs FR-025 turnover | **Valid gap when `turnover-minutes > 0`** — DB blocks raw overlap only; app enforces turnover | **No schema change** — Keyloop default turnover **0**; shop profile relies on **app overlap SQL** (authoritative). Do not treat V4 as turnover-aware. |
+| `end_at + make_interval` in predicates | **Valid** — limits pure index-only plans on `end_at`; acceptable at dealer scale | **Defer** `blocked_until` column until measured need |
+| Composite FK (tech/bay dealership = appointment) | **Valid in enterprise** — not required when single Spring service owns writes | **Defer** — covered by `BookAppointmentService` validation |
+| `vehicle(customer_id)` index | **Low value now** — no list-by-customer on vehicle | **Defer** |
+| Partitioning / read replicas | **Valid at national scale** | **Out of scope** — stateless API + dealer-scoped queries suffice for assessment |
+| Audit columns (`updated_at`, cancel reason) | **Product** — not Scenario A | **Defer** (US6 uses status only) |
 
 UUID PKs are 16-byte fixed width — acceptable for btree FK indexes at assessment scale.
 
@@ -258,6 +274,8 @@ Set session/transaction `lock_timeout` (e.g. 5s) per [plan.md](./plan.md).
 | `V1__schema.sql` | `CREATE EXTENSION IF NOT EXISTS pgcrypto`; tables, constraints, indexes |
 | `V2__demo_seed.sql` | Frozen narrative data; **fixed UUIDs** (see below) |
 | `V3__opening_hours.sql` | `dealership_opening_hours` for demo dealership (e.g. Mon–Fri 08:00–17:00 local) |
+| `V4__resource_exclusion_constraints.sql` | Optional GiST `EXCLUDE` on CONFIRMED intervals (defense in depth; turnover-agnostic) |
+| `V5__query_path_indexes.sql` | Customer list + dealership availability window indexes |
 
 Optional: `R__views.sql` only if needed — avoid for baseline.
 

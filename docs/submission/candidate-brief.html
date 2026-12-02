@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Candidate brief — Keyloop assessment</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <h1>Keyloop technical assessment — candidate brief</h1>
+      <p class="meta">
+        Tran Nhat Hoang · Senior Java Backend Engineer · Ho Chi Minh City, Vietnam
+      </p>
+    </header>
+    <nav class="top-nav">
+      <a href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a href="system-design.html">System design</a>
+      <a href="technical-reference.html">Technical reference</a>
+      <a href="requirements-traceability.html">Requirements map</a>
+      <a href="keyloop-submission.html">Artifacts</a>
+      <a href="video-outline.html">Video script</a>
+      <a class="current" href="candidate-brief.html">Candidate</a>
+    </nav>
+    <main class="content">
+      <h2>Chosen scenario</h2>
+      <p><strong>Scenario A — The Unified Service Scheduler</strong> (Ownership domain)</p>
+      <blockquote style="border-left: 4px solid #2563eb; margin: 1rem 0; padding-left: 1rem; color: #334155;">
+        Replace manual booking with a system that books a <strong>qualified technician</strong> and
+        <strong>service bay</strong> for the <strong>full service duration</strong>, checks availability in
+        real time, and persists a confirmed appointment record.
+      </blockquote>
+
+      <h2>Implementation choice (Part 2)</h2>
+      <table>
+        <thead>
+          <tr><th>Decision</th><th>This repository</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Layer implemented</td><td><strong>Backend</strong> — RESTful API + PostgreSQL (Flyway)</td></tr>
+          <tr>
+            <td>Client layer</td>
+            <td>
+              cURL quickstart, OpenAPI 3 contract, Gradle integration tests, optional Playwright E2E and demo UI
+            </td>
+          </tr>
+          <tr>
+            <td>Build for the future</td>
+            <td>
+              Documented in <a href="system-design.html#s10">SDD §10</a> — scalability, reliability,
+              observability, maintainability
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Why this scenario fits my background</h2>
+      <table>
+        <thead>
+          <tr><th>Experience (summary)</th><th>Relevance to Scenario A</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>4+ years Java / Spring Boot REST and microservices (banking, global product engineering)</td>
+            <td>Same stack as assessment; production API design and transaction boundaries</td>
+          </tr>
+          <tr>
+            <td>PostgreSQL / Aurora — indexing, query tuning, transactions</td>
+            <td>Overlap queries, pessimistic locks, partial indexes, optional EXCLUDE constraints</td>
+          </tr>
+          <tr>
+            <td>Performance work (e.g. ms-level query improvements under large datasets)</td>
+            <td>k6 load tests + overlap SQL audit; contention metrics (<code>booking.conflicts</code>)</td>
+          </tr>
+          <tr>
+            <td>Docker, AWS, CI/CD, Kafka event-driven systems</td>
+            <td>Compose local stack; documented path to gateway rate limits and future outbox events</td>
+          </tr>
+          <tr>
+            <td><strong>Cursor and Claude Code daily</strong> — skills, task planning, test generation, review</td>
+            <td>
+              Primary Keyloop AI criterion: direct → verify → own; see
+              <a href="system-design.html#s11">SDD §11</a> and README AI narrative
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Three submission artifacts (Keyloop brief)</h2>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Artifact</th><th>Location</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>System Design Document</td>
+            <td><a href="system-design.html">system-design.html</a> (export PDF via Print)</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Working code (Git)</td>
+            <td>Repository root · <a href="../../README.md">README.md</a></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Video 5–10 minutes</td>
+            <td><a href="video-outline.html">video-outline.html</a> (script; link to recording at submit time)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Contact (submission)</h2>
+      <ul>
+        <li>Email: trannhathoang8678@gmail.com</li>
+        <li>Phone: +84 329609321</li>
+        <li>LinkedIn: (as on CV / application form)</li>
+      </ul>
+
+      <p>
+        Full requirement-to-evidence matrix:
+        <a href="keyloop-submission.html">keyloop-submission.html</a>.
+      </p>
+    </main>
+  </body>
+</html>

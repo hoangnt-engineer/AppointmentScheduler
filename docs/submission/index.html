@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Keyloop submission — AppointmentScheduler</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <h1>Keyloop technical assessment — submission package (final)</h1>
+      <p class="meta">
+        Tran Nhat Hoang · Scenario A · Unified Service Scheduler · Backend (REST + PostgreSQL)
+      </p>
+    </header>
+    <nav class="top-nav">
+      <a class="current" href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a href="system-design.html">System design (Part 1)</a>
+      <a href="technical-reference.html">Technical reference</a>
+      <a href="requirements-traceability.html">Requirements map</a>
+      <a href="keyloop-submission.html">Artifacts &amp; rubric</a>
+      <a href="video-outline.html">Video script</a>
+      <a href="perf-report.html">k6 report</a>
+      <a href="candidate-brief.html">Candidate</a>
+      <a href="../architecture/index.html">Architecture diagrams</a>
+      <a href="../../README.md">README</a>
+    </nav>
+    <main class="content">
+      <p class="lead">
+        <strong>Start here:</strong>
+        <a href="final-submission.html">final-submission.html</a> — Keyloop v1.0 compliance, deliverables, and
+        pre-submit checklist. Use <strong>Print → Save as PDF</strong> on any page for export.
+      </p>
+
+      <div class="card-grid">
+        <div class="card" style="border: 2px solid #047857">
+          <h3>Final submission (v1.0)</h3>
+          <p>Official brief compliance, three deliverables, evaluation mapping, form fields.</p>
+          <p><a href="final-submission.html">Open final-submission.html</a></p>
+        </div>
+        <div class="card">
+          <h3>1 — System Design Document</h3>
+          <p>Architecture, data flow, technology choices, observability, GenAI in design.</p>
+          <p><a href="system-design.html">Open system-design.html</a></p>
+        </div>
+        <div class="card">
+          <h3>Technical deep dive</h3>
+          <p>Database tables, per-API logic, architecture layers, and E2E journeys J1–U3.</p>
+          <p><a href="technical-reference.html">Open technical-reference.html</a></p>
+        </div>
+        <div class="card">
+          <h3>Requirements map</h3>
+          <p>Every FR-001–FR-025, SC, deliverable → implementation, tests, SDD links.</p>
+          <p><a href="requirements-traceability.html">Open requirements-traceability.html</a></p>
+        </div>
+        <div class="card">
+          <h3>2 — Working code</h3>
+          <p>Build, run, test, cURL, tests, AI narrative — see repository README.</p>
+          <p><a href="keyloop-submission.html#artifact-2">Reviewer quick path</a></p>
+        </div>
+        <div class="card">
+          <h3>3 — Video (5–10 min)</h3>
+          <p>Timed script: intro, design, demo, AI story, learnings.</p>
+          <p><a href="video-outline.html">Open video-outline.html</a></p>
+        </div>
+      </div>
+
+      <h2>Candidate &amp; official scenario</h2>
+      <p>
+        <a href="candidate-brief.html">candidate-brief.html</a> — scenario choice, Part 2 backend decision, CV
+        relevance, contact. Full FR-by-FR traceability:
+        <a href="requirements-traceability.html">requirements-traceability.html</a>. Short Scenario A summary:
+        <a href="keyloop-submission.html#scenario-a-official">keyloop-submission.html</a>.
+      </p>
+
+      <h2>Start here for reviewers</h2>
+      <p><a href="keyloop-submission.html">keyloop-submission.html</a> maps the full assessment brief to files in the repo and lists a 15-minute verification path.</p>
+
+      <h2>E2E &amp; performance (in SDD §9)</h2>
+      <div class="card-grid">
+        <div class="card">
+          <h3>Business E2E</h3>
+          <p>Playwright API journeys J1–J15 against a running stack.</p>
+          <p><a href="system-design.html#s92">SDD §9.2</a> · <a href="../e2e-run.md">e2e-run.md</a></p>
+        </div>
+        <div class="card">
+          <h3>Performance (k6)</h3>
+          <p>P2 / P4 concurrency correctness + SQL overlap audit.</p>
+          <p>
+            <a href="perf-report.html">perf-report.html</a> · <a href="../../perf/reports/index.html">live dashboard</a>
+          </p>
+        </div>
+      </div>
+
+      <h2>Interactive diagrams</h2>
+      <p><a href="../architecture/index.html">docs/architecture/index.html</a> — monorepo map and PKCE login sequence.</p>
+    </main>
+  </body>
+</html>

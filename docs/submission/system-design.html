@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>System Design — Unified Service Scheduler (Keyloop Scenario A)</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <h1>System Design Document</h1>
+      <p class="meta">
+        Author: Tran Nhat Hoang · Scenario A · Part 1 · Repo: AppointmentScheduler · Brief v1.0 (01/01/25)
+      </p>
+    </header>
+    <nav class="top-nav">
+      <a href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a class="current" href="system-design.html">System design</a>
+      <a href="technical-reference.html">Technical reference</a>
+      <a href="requirements-traceability.html">Requirements map</a>
+      <a href="keyloop-submission.html">Artifacts</a>
+      <a href="video-outline.html">Video script</a>
+      <a href="perf-report.html">k6 report</a>
+      <a href="candidate-brief.html">Candidate</a>
+      <a href="../architecture/index.html">Diagrams</a>
+    </nav>
+
+    <div class="layout-sdd">
+      <nav class="toc" aria-label="Table of contents">
+        <strong>Contents</strong>
+        <ul>
+          <li><a href="#s1">1. Problem and goals</a></li>
+          <li><a href="#s12a">1.2 Documented assumptions</a></li>
+          <li><a href="#s2">2. Context</a></li>
+          <li><a href="#s21">2.1 Architecture diagram</a></li>
+          <li><a href="#s22">2.2 Component roles</a></li>
+          <li><a href="#s3">3. Architecture</a></li>
+          <li><a href="#s34">3.4 Data flows</a></li>
+          <li><a href="#s4">4. Domain rules</a></li>
+          <li><a href="#s5">5. API and errors</a></li>
+          <li><a href="#s6">6. Data model</a></li>
+          <li><a href="#s7">7. Concurrency</a></li>
+          <li><a href="#s8">8. Shop realism</a></li>
+          <li><a href="#s9">9. Testing</a></li>
+          <li><a href="#s91">9.1 Backend (Gradle)</a></li>
+          <li><a href="#s92">9.2 E2E journeys</a></li>
+          <li><a href="#s93">9.3 Performance (k6)</a></li>
+          <li><a href="#s10">10. Build for the future</a></li>
+          <li><a href="#s102">10.2 Technology stack</a></li>
+          <li><a href="#s103">10.3 Observability</a></li>
+          <li><a href="#s11">11. GenAI in design</a></li>
+          <li><a href="#s12">12. References</a></li>
+        </ul>
+      </nav>
+
+      <article class="content">
+        <h2 id="s1">1. Problem and goals</h2>
+        <p>
+          Dealership service booking fails when <strong>technician</strong> and <strong>bay</strong> are
+          double-booked, when the tech lacks skills, or when the bay cannot run the service type. Scenario A
+          requires:
+        </p>
+        <ol>
+          <li>Resource-constrained booking for vehicle + service type + dealership + start time.</li>
+          <li><strong>Real-time availability</strong> with the <strong>same rules</strong> as booking.</li>
+          <li>
+            A <strong>persistent</strong> appointment linking customer, vehicle, technician, and bay.
+          </li>
+        </ol>
+        <p>
+          <strong>Non-goals (minimum):</strong> DMS, payments, waitlists, mandatory customer UI, statuses
+          beyond CONFIRMED / CANCELLED.
+        </p>
+
+        <h3>1.1 Keyloop Scenario A — traceability</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Requirement</th>
+              <th>API</th>
+              <th>Application</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>Resource constrained booking</td>
+              <td><code>POST /appointments</code></td>
+              <td><code>BookAppointmentService</code>, <code>SchedulingPolicy</code></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Real-time availability</td>
+              <td><code>GET …/availability</code>, <code>…/check</code></td>
+              <td><code>FindAvailabilityService</code> → <code>SchedulingPolicy</code></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Confirmed record</td>
+              <td>201 + DB</td>
+              <td><code>appointment</code> row</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 id="s12a">1.2 Documented assumptions (ambiguous requirements)</h3>
+        <p>
+          Per Keyloop brief: reasonable assumptions are recorded here when the scenario is silent. Full decisions
+          live in <code>specs/001-unified-service-scheduler/spec.md</code>.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Topic</th><th>Assumption</th><th>Rationale</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Time model</td>
+              <td>UTC instants in API/DB; half-open <code>[start, end)</code></td>
+              <td>Unambiguous overlap; adjacent slots allowed when turnover = 0</td>
+            </tr>
+            <tr>
+              <td>“User” / customer</td>
+              <td>Booking may be anonymous for assessment; JWT optional for owned vehicles</td>
+              <td>Backend-only Part 2; production auth in production-hardening doc</td>
+            </tr>
+            <tr>
+              <td>Resource assignment</td>
+              <td>Server may auto-assign eligible (technician, bay) or client may send explicit pair</td>
+              <td>Brief does not mandate UI; mirrors workshop dispatch</td>
+            </tr>
+            <tr>
+              <td>Availability vs book</td>
+              <td>GET is advisory; POST always re-validates under lock</td>
+              <td>Real-time check without claiming linearizable reads</td>
+            </tr>
+            <tr>
+              <td>Skills / bay capability</td>
+              <td>Reference data: technician skills and bay service types</td>
+              <td>“Qualified” = data-driven eligibility rules</td>
+            </tr>
+            <tr>
+              <td>Scope beyond three bullets</td>
+              <td>Cancel, reschedule, shop hours, k6, E2E are product extensions</td>
+              <td>Demonstrate senior signal without blocking Scenario A gate</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="s2">2. Context</h2>
+        <pre><code>[Client: cURL / OpenAPI / IT] --REST--> [Spring Boot API] --JPA--> [PostgreSQL]
+                              optional JWT (Keycloak in Compose)</code></pre>
+        <p>
+          Single scheduling bounded context (<code>com.appointmentscheduler.scheduling</code>). UTC in API and
+          DB; dealership IANA timezone for opening hours.
+        </p>
+
+        <h3 id="s21">2.1 Architecture diagram</h3>
+        <p>Interactive variant: <a href="../architecture/index.html">architecture/index.html</a></p>
+        <pre class="mermaid">flowchart TB
+  subgraph clients [Clients - stubbed or optional]
+    CURL[cURL / quickstart]
+    IT[Integration tests]
+    OAI[OpenAPI contract]
+    UI[Demo UI optional]
+  end
+  subgraph edge [Edge - production pattern]
+    GW[API gateway rate limit 429]
+  end
+  subgraph api [Spring Boot resource server - backend]
+    WEB[adapter.in.web REST RFC7807]
+    APP[application services]
+    POL[SchedulingPolicy]
+    DOM[domain rules]
+    WEB --> APP
+    APP --> POL
+    POL --> DOM
+  end
+  subgraph data [Persistence]
+    JPA[JPA adapters]
+    PG[(PostgreSQL 16 Flyway)]
+    JPA --> PG
+  end
+  subgraph o11y [Observability]
+    ACT[Actuator health readiness]
+    MET[Micrometer metrics]
+    LOG[Structured JSON logs]
+  end
+  subgraph auth [Optional OIDC]
+    KC[Keycloak realm]
+  end
+  CURL --> GW
+  IT --> WEB
+  OAI -.-> WEB
+  UI --> GW
+  GW --> WEB
+  APP --> JPA
+  WEB --> ACT
+  APP --> MET
+  WEB --> LOG
+  KC -. JWT .-> WEB</pre>
+
+        <h3 id="s22">2.2 Component roles</h3>
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>REST controllers</strong></td>
+              <td>HTTP boundary: DTOs, Problem Details, JWT, idempotency headers.</td>
+            </tr>
+            <tr>
+              <td><strong>FindAvailabilityService</strong></td>
+              <td>Read path: enumerate or check slots; no transaction locks.</td>
+            </tr>
+            <tr>
+              <td><strong>BookAppointmentService</strong></td>
+              <td>Write path: single TX — policy, locks, overlap, insert, metrics.</td>
+            </tr>
+            <tr>
+              <td><strong>SchedulingPolicy</strong></td>
+              <td>Single rule module for eligibility, hours, turnover, overlap (FR-010a).</td>
+            </tr>
+            <tr>
+              <td><strong>Domain</strong></td>
+              <td>Pure Java value types and rules; unit-tested without Spring.</td>
+            </tr>
+            <tr>
+              <td><strong>JPA / PostgreSQL</strong></td>
+              <td>Persistence, FOR UPDATE locks, Flyway schema, EXCLUDE on tech/bay.</td>
+            </tr>
+            <tr>
+              <td><strong>Actuator / Micrometer</strong></td>
+              <td>Health/readiness; <code>booking.conflicts</code> counter.</td>
+            </tr>
+            <tr>
+              <td><strong>Keycloak (optional)</strong></td>
+              <td>OIDC for demo JWT; anonymous path for assessment.</td>
+            </tr>
+            <tr>
+              <td><strong>cURL / tests / optional UI</strong></td>
+              <td>Client stub for Part 2 — no mandatory product frontend.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="s3">3. Architecture</h2>
+        <h3>3.1 Layering</h3>
+        <table>
+          <thead>
+            <tr><th>Layer</th><th>Responsibility</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>domain</strong></td>
+              <td>ServiceInterval, overlap, eligibility, ShopHours — no Spring</td>
+            </tr>
+            <tr>
+              <td><strong>application</strong></td>
+              <td>FindAvailabilityService, BookAppointmentService, SchedulingPolicy</td>
+            </tr>
+            <tr>
+              <td><strong>adapter.in.web</strong></td>
+              <td>REST, RFC 7807, security</td>
+            </tr>
+            <tr>
+              <td><strong>adapter.out.persistence</strong></td>
+              <td>JPA, repositories, Flyway</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>Anti-drift:</strong> availability and booking must call the same <code>SchedulingPolicy</code>.</p>
+
+        <h3>3.1a CQRS-lite</h3>
+        <ul>
+          <li><strong>Read</strong> — no locks; policy + overlap reads.</li>
+          <li>
+            <strong>Write</strong> — full transaction; re-run policy; locks; overlap; insert.
+          </li>
+        </ul>
+
+        <h3>3.2 Pessimistic locks + overlap query</h3>
+        <ul>
+          <li>Application: overlap inside TX after <code>FOR UPDATE</code> on technician and bay (UUID order).</li>
+          <li>Database: partial <code>EXCLUDE</code> on technician and bay (V4) → 409 via integrity handler.</li>
+        </ul>
+
+        <h3>3.3 Booking transaction</h3>
+        <p>
+          Validate → resolve customer → compute <code>[start,end)</code> → resolve pair → lock → overlap →
+          insert → idempotency record.
+        </p>
+
+        <h3 id="s34">3.4 Data flows</h3>
+        <h4>Availability range (read)</h4>
+        <pre class="mermaid">sequenceDiagram
+  participant C as Client
+  participant W as REST adapter
+  participant F as FindAvailabilityService
+  participant P as SchedulingPolicy
+  participant R as Repositories
+  C->>W: GET /dealerships/{id}/availability
+  W->>F: query range
+  F->>R: load reference data
+  F->>P: eligible free intervals
+  P-->>F: slot DTOs
+  F-->>W: list
+  W-->>C: 200 JSON</pre>
+        <p>No row locks; response is <strong>advisory</strong>.</p>
+
+        <h4>Book (write)</h4>
+        <pre class="mermaid">sequenceDiagram
+  participant C as Client
+  participant W as REST adapter
+  participant B as BookAppointmentService
+  participant P as SchedulingPolicy
+  participant DB as PostgreSQL
+  C->>W: POST /appointments
+  W->>B: command + Idempotency-Key
+  B->>P: validate same rules as GET
+  B->>DB: FOR UPDATE ordered
+  B->>P: overlap check
+  B->>DB: INSERT
+  B-->>W: 201 or 409
+  W-->>C: Problem Details if conflict</pre>
+
+        <h4>Concurrent books</h4>
+        <p>
+          Second transaction blocks on lock, fails overlap → <strong>409</strong> and
+          <code>booking.conflicts</code>. Idempotent retry returns original <strong>201</strong>.
+        </p>
+
+        <h2 id="s4">4. Domain rules</h2>
+        <p>Half-open <code>[start, end)</code>; interior overlap forbidden on CONFIRMED rows.</p>
+        <p>
+          <strong>Auto-assign:</strong> default <code>least_loaded</code>; <code>random</code> (seeded for stable
+          GET grids); <code>lowest</code> in tests.
+        </p>
+        <p>
+          <strong>Shop hours:</strong> entire interval within local open windows (FR-024). <strong>Turnover</strong>
+          extends busy window (FR-025; 0 in Keyloop gate tests).
+        </p>
+        <p>
+          <strong>Customer resolution:</strong> JWT → body customerId → vehicle owner; anonymous allowed for demo.
+        </p>
+
+        <h2 id="s5">5. API and errors</h2>
+        <ul>
+          <li>REST <code>/api/v1</code>, OpenAPI 3, Problem Details with stable <code>code</code>.</li>
+          <li>Idempotency-Key: 24h; SHA-256 fingerprint; 201 replay only after success.</li>
+          <li>Availability range max 31 days; stale check does not guarantee book success.</li>
+        </ul>
+
+        <h2 id="s6">6. Data model</h2>
+        <p>PostgreSQL 16, Flyway, UUID PKs. Partial indexes on CONFIRMED appointments for overlap probes.</p>
+
+        <h2 id="s7">7. Concurrency and failure modes</h2>
+        <table>
+          <thead>
+            <tr><th>Scenario</th><th>Behavior</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Two books same slot</td><td>One 201, one 409 BOOKING_CONFLICT</td></tr>
+            <tr><td>Lock timeout</td><td>503 or 409 per config</td></tr>
+            <tr><td>DB down</td><td>Readiness fails</td></tr>
+            <tr><td>Failed book</td><td>No appointment row</td></tr>
+            <tr><td>Idempotent retry</td><td>Same 201 body</td></tr>
+          </tbody>
+        </table>
+        <h3>7.1 Why not cache availability?</h3>
+        <p>
+          Caching would serve stale positives and split rule versions. Booking always re-validates under lock
+          (FR-010a).
+        </p>
+
+        <h2 id="s8">8. Shop realism vs Keyloop minimum</h2>
+        <p>
+          Opening hours, turnover, cancel/reschedule, OAuth, admin stubs, and gateway rate limits are
+          <strong>extensions</strong> — not required for the three core bullets.
+        </p>
+
+        <h2 id="s9">9. Testing strategy</h2>
+        <p>
+          Three layers: <strong>in-process integration tests</strong> (primary Keyloop gate),
+          <strong>black-box E2E journeys</strong> (running API), and <strong>k6 load tests</strong> (concurrency
+          invariants at scale). E2E and perf are optional differentiators for reviewers; they do not replace
+          <code>./gradlew test</code>.
+        </p>
+
+        <h3 id="s91">9.1 Backend — unit and integration (Gradle)</h3>
+        <table>
+          <thead>
+            <tr><th>Type</th><th>Examples</th><th>Proves</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Unit</td>
+              <td>Overlap, eligibility, shop hours, turnover</td>
+              <td>Domain rules without Spring</td>
+            </tr>
+            <tr>
+              <td>Integration</td>
+              <td><code>ConcurrentBookingIT</code>, <code>BookingIdempotencyConcurrentIT</code>, availability ITs</td>
+              <td>FR-009, SC-006, idempotency, Problem Details</td>
+            </tr>
+            <tr>
+              <td>CI</td>
+              <td><code>./gradlew test</code> + OpenAPI contract (T084)</td>
+              <td>SC-004 clean-clone path with Testcontainers</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 id="s92">9.2 Business E2E — Playwright (black-box HTTP + optional UI)</h3>
+        <p>
+          Catalog: <a href="../e2e-user-flows.md">e2e-user-flows.md</a> · Runbook:
+          <a href="../e2e-run.md">e2e-run.md</a> · Code: <code>e2e/</code>
+        </p>
+        <table>
+          <thead>
+            <tr><th>Tier</th><th>Journeys</th><th>What it exercises</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>API (J1–J15)</td>
+              <td>Guest book, stale check, race, idempotency, cancel/reschedule, JWT</td>
+              <td>Full Scenario A flows over HTTP vs <code>localhost:8080</code> — no Mockito</td>
+            </tr>
+            <tr>
+              <td>UI (U1–U4)</td>
+              <td>Demo Vite UI + optional Keycloak PKCE</td>
+              <td>Product slice; not required for Scenario A gate</td>
+            </tr>
+          </tbody>
+        </table>
+        <pre><code>docker compose up -d
+./gradlew bootRun
+cd e2e &amp;&amp; npm ci &amp;&amp; npm run test:api</code></pre>
+        <p>
+          Env: <code>E2E_API_BASE</code> if API not on :8080; <code>E2E_RUN_ID</code> for unique slots /
+          idempotency keys. Traceability: <a href="../e2e-core-requirements-traceability.md">e2e-core-requirements-traceability.md</a>.
+        </p>
+
+        <h3 id="s93">9.3 Performance — k6 (correctness under load)</h3>
+        <p>
+          Design: <a href="../api-performance-test-plan.md">api-performance-test-plan.md</a> · Matrix:
+          <a href="../perf-test-matrix.md">perf-test-matrix.md</a> · Runbook:
+          <a href="../perf-run.md">perf-run.md</a> · Suite: <code>run-perf-suite.ps1</code>
+        </p>
+        <table>
+          <thead>
+            <tr><th>Scenario</th><th>Intent</th><th>Pass criteria</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>P2</strong> hot-slot storm</td>
+              <td>N parallel POSTs on same technician + bay + start</td>
+              <td>Exactly <strong>1×201</strong>, rest <strong>409</strong>; overlap audit <strong>0 rows</strong></td>
+            </tr>
+            <tr>
+              <td><strong>P4</strong> idempotency</td>
+              <td>Parallel POSTs with same <code>Idempotency-Key</code></td>
+              <td>Single appointment id; safe replay</td>
+            </tr>
+            <tr>
+              <td><strong>P1 / P3</strong></td>
+              <td>Availability soak / steady book</td>
+              <td>No 5xx; optional thresholds</td>
+            </tr>
+            <tr>
+              <td><strong>stress-max-local</strong></td>
+              <td>Mixed read/write (realistic traffic)</td>
+              <td><code>booking.conflicts</code> + overlap audit; documented in results snippet</td>
+            </tr>
+          </tbody>
+        </table>
+        <pre><code># API up; JDBC host :5433; often SERVER_PORT=8081 if :8080 busy
+$env:SCHEDULING_RATE_LIMIT_ENABLED = "false"
+.\perf\scripts\run-p2.ps1
+# overlap audit via script; see perf/sql/overlap-audit-exit.sql</code></pre>
+        <p>
+          <strong>Prep:</strong> <code>perf/sql/perf-prep.sql</code> cleans demo appointments and seeds extra
+          techs/bays for fleet-sized stress. <strong>Not a latency vanity gate</strong> — focus is FR-009 / no
+          double-book under load.           Latest dashboard: <a href="perf-report.html">perf-report.html</a> ·
+          <a href="../../perf/reports/index.html">perf/reports/index.html</a> ·
+          <a href="../performance-results-snippet.md">performance-results-snippet.md</a>. CI:
+          <code>.github/workflows/perf.yml</code> (workflow_dispatch, non-blocking).
+        </p>
+        <pre class="mermaid">flowchart LR
+  subgraph gate [Release gate]
+    G[gradlew test]
+  end
+  subgraph e2e [E2E optional]
+    E[npm run test:api]
+  end
+  subgraph perf [Perf optional]
+    K[k6 P2 P4]
+    A[overlap-audit.sql]
+  end
+  G --> E
+  E --> K
+  K --> A</pre>
+
+        <h2 id="s10">10. Build for the future (NFR)</h2>
+        <table>
+          <thead>
+            <tr><th>NFR</th><th>Approach</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Reliability</td><td>Single TX booking; idempotency</td></tr>
+            <tr><td>Scalability</td><td>Stateless API; DB bottleneck</td></tr>
+            <tr><td>Observability</td><td>§10.3</td></tr>
+            <tr><td>Maintainability</td><td>SchedulingPolicy + OpenAPI-first</td></tr>
+            <tr><td>Security</td><td>Optional JWT; gateway 429; production-hardening doc</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="s102">10.2 Technology stack and justifications</h3>
+        <table>
+          <thead>
+            <tr><th>Technology</th><th>Role</th><th>Why</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Java 21</td><td>Runtime</td><td>LTS; virtual threads option</td></tr>
+            <tr><td>Spring Boot 3.5</td><td>Framework</td><td>REST, security, actuator</td></tr>
+            <tr><td>Spring Data JPA</td><td>ORM</td><td>Pessimistic lock support</td></tr>
+            <tr><td>PostgreSQL 16</td><td>Database</td><td>ACID; EXCLUDE / tstzrange</td></tr>
+            <tr><td>Flyway</td><td>Migrations</td><td>Reproducible schema</td></tr>
+            <tr><td>Testcontainers</td><td>Tests</td><td>Real Postgres in CI/reviewer test run</td></tr>
+            <tr><td>OpenAPI + springdoc</td><td>Contract</td><td>Part 2 client substitute</td></tr>
+            <tr><td>Micrometer + Actuator</td><td>Observability</td><td>Standard metrics/health</td></tr>
+            <tr><td>Docker Compose</td><td>Local infra</td><td>Postgres + optional Keycloak</td></tr>
+            <tr><td>Playwright + Node</td><td>E2E</td><td>Black-box journeys vs running API (e2e/)</td></tr>
+            <tr><td>k6</td><td>Performance</td><td>Load + SQL overlap audit (perf/)</td></tr>
+            <tr><td>Gradle</td><td>Build</td><td>Wrapper at repo root</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="s103">10.3 Observability strategy</h3>
+        <table>
+          <thead>
+            <tr><th>Signal</th><th>Mechanism</th><th>Consumer</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Liveness / readiness</td><td>Actuator health (public)</td><td>Orchestrator, reviewer curl</td></tr>
+            <tr><td>Booking contention</td><td><code>booking.conflicts</code></td><td>Dashboards, k6</td></tr>
+            <tr><td>Diagnostics</td><td>JSON logs profile</td><td>Central logging</td></tr>
+            <tr><td>Security</td><td>prometheus/info not public</td><td>ActuatorPublicOnlyIT</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Distinguish gateway <strong>429</strong> from application <strong>409</strong>. Load tests:
+          <a href="../perf-run.md">perf-run.md</a>.
+        </p>
+
+        <h2 id="s11">11. GenAI assistance in the design phase</h2>
+        <p>
+          Keyloop evaluates <strong>strategic direction, validation, and ownership</strong> of AI-assisted work —
+          not whether AI was used. Tools: <strong>Cursor</strong> and Spec Kit (same daily workflow as production
+          engineering). Implementation narrative:
+          <a href="../../README.md">README.md</a> § AI Collaboration Narrative.
+        </p>
+        <p><strong>Strategy:</strong> AI proposes; specifications and automated tests dispose.</p>
+        <ul>
+          <li><strong>Direct</strong> — constitution, spec, plan, and tasks define boundaries before codegen.</li>
+          <li><strong>Validate</strong> — <code>./gradlew test</code>, OpenAPI check, concurrent ITs, optional E2E/k6.</li>
+          <li><strong>Own</strong> — trade-offs (locks, idempotency, half-open time) recorded in this SDD, not only in chat.</li>
+        </ul>
+        <table>
+          <thead>
+            <tr><th>Design activity</th><th>GenAI role</th><th>Human verification</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Scenario → requirements</td>
+              <td>Draft user stories / FRs</td>
+              <td>Spec clarify/grill; decisions in spec.md</td>
+            </tr>
+            <tr>
+              <td>Stack selection</td>
+              <td>Proposed Spring + Postgres matrix</td>
+              <td>Constitution + constraints</td>
+            </tr>
+            <tr>
+              <td>Data model / API</td>
+              <td>Entity and OpenAPI drafts</td>
+              <td>data-model.md; RFC 7807 review</td>
+            </tr>
+            <tr>
+              <td>Concurrency</td>
+              <td>Compared lock strategies</td>
+              <td>Chose pessimistic locks + overlap; research.md</td>
+            </tr>
+            <tr>
+              <td>Diagrams</td>
+              <td>Mermaid / Archify drafts</td>
+              <td>docs/architecture/</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <strong>Process:</strong> GenAI output = proposals. Invariants (FR-010a, FR-009) required spec/plan
+          updates before merge.
+        </p>
+
+        <h2 id="s12">12. References</h2>
+        <ul>
+          <li><a href="../../specs/001-unified-service-scheduler/spec.md">spec.md</a></li>
+          <li><a href="index.html">submission index</a></li>
+          <li><a href="../e2e-run.md">e2e-run.md</a> · <a href="../e2e-user-flows.md">e2e-user-flows.md</a></li>
+          <li><a href="../perf-run.md">perf-run.md</a> · <a href="../api-performance-test-plan.md">api-performance-test-plan.md</a></li>
+          <li><a href="../production-hardening.md">production-hardening.md</a></li>
+          <li><a href="../../specs/001-unified-service-scheduler/contracts/openapi.yaml">openapi.yaml</a></li>
+        </ul>
+      </article>
+    </div>
+
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>k6 performance report — submission</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <h1>k6 performance report</h1>
+      <p class="meta">
+        Business baseline <code>20261202-081742</code> · 25 VUs · 5m ·
+        <a href="https://github.com/fziviello/k6-report-html">k6-report-html</a>
+      </p>
+    </header>
+    <nav class="top-nav">
+      <a href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a href="system-design.html">System design</a>
+      <a href="technical-reference.html">Technical reference</a>
+      <a href="requirements-traceability.html">Requirements map</a>
+      <a href="keyloop-submission.html">Artifacts</a>
+      <a class="current" href="perf-report.html">Perf report</a>
+    </nav>
+    <main class="content">
+      <p class="lead">
+        Correctness gates (P2/P4) plus <strong>real-traffic</strong> WM-A — same mix as production integrators (~70%
+        reads, ~25% books), not a VU ceiling hunt.
+      </p>
+
+      <h2>Latest results</h2>
+      <table>
+        <thead>
+          <tr><th>Scenario</th><th>Pass</th><th>Key metrics</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>P2 hot-slot</td><td>PASS</td><td>1×201, 99×409 · p95 ~249 ms</td></tr>
+          <tr><td>P4 idempotency</td><td>PASS</td><td>p95 ~48 ms</td></tr>
+          <tr><td>real-traffic (25 VU, 5m)</td><td>PASS</td><td>book/read p95 <strong>~267 / ~246 ms</strong> · 0% http fail</td></tr>
+          <tr><td>Overlap SQL</td><td>PASS</td><td>0 overlapping CONFIRMED rows</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Container resources (Docker 2 CPU / 2 GiB)</h2>
+      <table>
+        <thead>
+          <tr><th>Container</th><th>CPU max</th><th>Memory max</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>app-perf</code></td><td>~205% (2 cores)</td><td>~993 MiB (~48.5% of limit)</td></tr>
+          <tr><td><code>postgres</code></td><td>~21%</td><td>~100 MiB</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Dashboards</h2>
+      <ul>
+        <li><a href="../../perf/reports/index.html">Master index</a></li>
+        <li><a href="../../perf/reports/20261202-081742-real-traffic.html">Real traffic (fziviello HTML)</a></li>
+        <li><a href="../../perf/reports/20261202-081742-docker-stats.html">CPU/RAM time series</a></li>
+      </ul>
+
+      <iframe
+        src="../../perf/reports/index.html"
+        title="k6 dashboard"
+        style="width: 100%; height: 720px; border: 1px solid #cbd5e1; border-radius: 8px"
+      ></iframe>
+
+      <h2>Reproduce</h2>
+      <pre><code>.\perf\scripts\run-real-traffic-perf.ps1 -SkipBuild
+# Optional: -RealVus 20 -RealHold 5m -ExtraPairs 64</code></pre>
+      <p><a href="../perf-run.md">perf-run.md</a> · <a href="../performance-results-snippet.md">results snippet</a></p>
+    </main>
+  </body>
+</html>

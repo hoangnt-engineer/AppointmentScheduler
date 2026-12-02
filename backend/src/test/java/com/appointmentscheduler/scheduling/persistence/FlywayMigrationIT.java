@@ -124,4 +124,28 @@ class FlywayMigrationIT extends AbstractIntegrationTest {
         assertThat(alphaSkills).isEqualTo(1);
         assertThat(betaSkills).isEqualTo(2);
     }
+
+    @Test
+    void v5AddsReadPathIndexesOnAppointment() {
+        Integer customerIndex =
+                jdbcTemplate.queryForObject(
+                        """
+                        SELECT 1 FROM pg_indexes
+                        WHERE schemaname = 'public'
+                          AND tablename = 'appointment'
+                          AND indexname = 'idx_appointment_customer_start'
+                        """,
+                        Integer.class);
+        Integer dealershipIndex =
+                jdbcTemplate.queryForObject(
+                        """
+                        SELECT 1 FROM pg_indexes
+                        WHERE schemaname = 'public'
+                          AND tablename = 'appointment'
+                          AND indexname = 'idx_appointment_dealership_confirmed_start'
+                        """,
+                        Integer.class);
+        assertThat(customerIndex).isEqualTo(1);
+        assertThat(dealershipIndex).isEqualTo(1);
+    }
 }

@@ -15,6 +15,7 @@ import {
   uniqueStartTime,
 } from '../config.js';
 import { appointmentId } from '../lib/checks.js';
+import { writeScenarioSummary } from '../lib/summary-export.js';
 
 const PARALLEL = defaultVus();
 
@@ -92,12 +93,12 @@ export default function (data) {
 }
 
 export function handleSummary(data) {
-  const text = [
-    `P4 idempotency (parallel=${PARALLEL}, run=${data.setup_data?.runId || 'n/a'})`,
-    `  http_req_duration p95: ${data.metrics.http_req_duration?.values['p(95)']?.toFixed(2) ?? 'n/a'} ms`,
-  ].join('\n');
-  return {
-    stdout: text,
-    'perf/reports/summary-p4.json': JSON.stringify(data, null, 2),
-  };
+  return writeScenarioSummary(data, {
+    title: `P4 idempotency WM-C (parallel=${PARALLEL}) — AppointmentScheduler`,
+    slug: 'p4-idempotency',
+    stdoutLines: [
+      `P4 idempotency (parallel=${PARALLEL}, run=${data.setup_data?.runId || 'n/a'})`,
+      `  http_req_duration p95: ${data.metrics.http_req_duration?.values['p(95)']?.toFixed(2) ?? 'n/a'} ms`,
+    ],
+  });
 }

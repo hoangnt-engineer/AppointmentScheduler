@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Video script — Keyloop submission</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <h1>Video script — Keyloop submission</h1>
+      <p class="meta">Tran Nhat Hoang · 5–10 minutes · Scenario A · Backend · target ~8 min</p>
+    </header>
+    <nav class="top-nav">
+      <a href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a href="system-design.html">System design</a>
+      <a href="technical-reference.html">Technical reference</a>
+      <a href="requirements-traceability.html">Requirements map</a>
+      <a href="keyloop-submission.html">Artifacts</a>
+      <a class="current" href="video-outline.html">Video script</a>
+      <a href="candidate-brief.html">Candidate</a>
+    </nav>
+    <main class="content">
+      <p class="lead">
+        Aligns with Keyloop deliverable #3: intro, design, implementation, <strong>AI story (1–2 min)</strong>,
+        demo, learnings. Record in English.
+      </p>
+
+      <div class="segment">
+        <p class="time">0:00–0:45 — Introduction (required)</p>
+        <p><strong>Suggested script:</strong></p>
+        <ul>
+          <li>
+            “I'm <strong>Tran Nhat Hoang</strong>, a senior Java backend engineer in Ho Chi Minh City. I work
+            daily on Spring Boot services, PostgreSQL, and REST APIs — recently in banking and global product
+            engineering.”
+          </li>
+          <li>
+            “I chose <strong>Scenario A, the Unified Service Scheduler</strong> — replacing manual workshop
+            booking when both a <strong>technician</strong> and <strong>service bay</strong> must be free for the
+            full job.”
+          </li>
+          <li>
+            “I implemented the <strong>backend</strong>: REST on PostgreSQL. The client is cURL, OpenAPI, and
+            automated tests — matching the assessment's backend option.”
+          </li>
+        </ul>
+      </div>
+
+      <div class="segment">
+        <p class="time">0:45–2:15 — System design walkthrough (required)</p>
+        <p>
+          Show <a href="system-design.html#s21">system-design.html</a> or
+          <a href="../architecture/index.html">architecture/index.html</a>.
+        </p>
+        <ol>
+          <li>Two resources, not a single calendar — real dealership constraint.</li>
+          <li>Clean Architecture: domain rules → <code>SchedulingPolicy</code> → book vs availability services.</li>
+          <li>Same policy on GET and POST — avoids availability/book drift (common production bug).</li>
+          <li>Concurrency: ordered pessimistic locks + overlap; optional DB EXCLUDE → 409.</li>
+          <li>Documented assumptions in SDD §1.2 where the brief was ambiguous.</li>
+        </ol>
+      </div>
+
+      <div class="segment">
+        <p class="time">2:15–4:30 — Application demo (required)</p>
+        <p>Prep: <code>docker compose up -d</code>, <code>./gradlew bootRun</code> (JDBC :5433).</p>
+        <table>
+          <thead>
+            <tr><th>Step</th><th>Action</th><th>Say</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>curl health</td><td>API + DB ready</td></tr>
+            <tr><td>2</td><td>GET availability (README UUIDs)</td><td>Real-time slots — same rules as book</td></tr>
+            <tr><td>3</td><td>GET availability/check</td><td>Pre-confirm check</td></tr>
+            <tr><td>4</td><td>POST book (auto-assign)</td><td>201 — technician, bay, appointment id persisted</td></tr>
+            <tr><td>5</td><td>POST same slot again</td><td>409 BOOKING_CONFLICT — no double book</td></tr>
+            <tr><td>6</td><td>Optional</td><td>Swagger UI or parallel POST / IT clip</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="segment">
+        <p class="time">4:30–5:30 — Testing &amp; execution (required highlights)</p>
+        <ul>
+          <li><code>./gradlew test</code> — Testcontainers Postgres; core business logic.</li>
+          <li>Call out <code>ConcurrentBookingIT</code>, booking happy path, idempotency.</li>
+          <li>Optional: E2E <code>npm run test:api</code> — black-box journeys.</li>
+          <li>Optional: k6 P2 — 1×201, N×409, overlap audit 0 rows (ties to perf work on past projects).</li>
+        </ul>
+      </div>
+
+      <div class="segment">
+        <p class="time">5:30–7:00 — AI collaboration (required 1–2 min)</p>
+        <p><strong>Suggested script:</strong></p>
+        <ul>
+          <li>
+            “Keyloop asks us to engineer <em>with</em> AI. I use <strong>Cursor</strong> daily at work for
+            implementation, refactoring, and tests — same here.”
+          </li>
+          <li>
+            “<strong>Design phase:</strong> Spec Kit turned Scenario A into spec, plan, OpenAPI. AI drafted
+            options; I locked decisions in the spec — half-open intervals, pessimistic locking, idempotency —
+            documented in SDD section 11.”
+          </li>
+          <li>
+            “<strong>Build phase:</strong> Cursor applied tasks file-by-file. I treated
+            <code>gradlew test</code> and OpenAPI as truth — if AI drifted from FR-010a or weakened concurrency
+            tests, I rejected or rewrote it.”
+          </li>
+          <li>
+            <em>“I direct and verify; I own what ships — same as reviewing 180+ PRs in production teams.”</em>
+          </li>
+        </ul>
+      </div>
+
+      <div class="segment">
+        <p class="time">7:00–8:30 — Learnings &amp; challenges (required)</p>
+        <ul>
+          <li>Choosing pessimistic locks for clear 409s vs optimistic retries — familiar from high-contention APIs.</li>
+          <li>Availability is advisory; POST must re-validate — demo stale check vs race.</li>
+          <li>Balancing Keyloop minimum vs shop realism (hours, turnover, E2E, k6).</li>
+          <li>Local Docker port 5433 and Testcontainers ergonomics for reviewers.</li>
+        </ul>
+      </div>
+
+      <div class="segment">
+        <p class="time">8:30–9:00 — Close</p>
+        <ul>
+          <li>Recap three Scenario A bullets met.</li>
+          <li>
+            Point reviewers to <a href="index.html">docs/submission/</a>,
+            <a href="candidate-brief.html">candidate-brief.html</a>, and README.
+          </li>
+          <li>Thank you.</li>
+        </ul>
+      </div>
+
+      <h2>Recording checklist</h2>
+      <ul class="checklist">
+        <li>1080p, readable terminal font (18pt+)</li>
+        <li>Mic check; quiet room</li>
+        <li>Slot times 2030+ UTC in cURL</li>
+        <li>Upload link ready for submission form</li>
+      </ul>
+    </main>
+  </body>
+</html>

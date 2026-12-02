@@ -74,6 +74,13 @@ Skip when debugging: `.\perf\scripts\run-p2.ps1 -SkipPrep` (stress-max: overlap 
 
 Reproducible container limits (default **2 CPU**, **2 GiB RAM**, API on host **8085**):
 
+**Full WM-A/B/C + CPU/RAM monitor:**
+
+```powershell
+.\perf\scripts\run-perf-docker-full.ps1
+# → perf/reports/index-perf-<stamp>.html (all metrics + integrity + iframes)
+```
+
 ```powershell
 .\perf\scripts\run-docker-perf.ps1
 # Tune:
@@ -96,22 +103,39 @@ $env:K6_BASE_URL="http://localhost:8085"
 
 Report: `perf/reports/index-docker.html`
 
-### Find max VUs (10× ladder)
+### Real traffic + CPU/RAM (recommended for submission)
+
+Shop-shaped load: **25** concurrent users, **5m** plateau, ~70/25/5 read/book/check mix. P2/P4 gates + Docker stats CSV/chart.
 
 ```powershell
-$env:K6_BASE_URL="http://localhost:8085"
-.\perf\scripts\run-stress-ceiling.ps1 -VuSteps 150,300,600,900,1200,1500,2000 -Hold 75s
+.\perf\scripts\run-real-traffic-perf.ps1 -SkipBuild
+# tune:
+.\perf\scripts\run-real-traffic-perf.ps1 -RealVus 20 -RealHold 5m -ExtraPairs 64
 ```
 
-Stops at first step over fail/mix/latency limits; writes `perf/reports/index-ceiling-<stamp>.html`.
+→ `perf/reports/index.html`, `<stamp>-docker-stats.html`, fziviello k6 HTML per scenario.
+
+## k6 HTML reports
+
+Per-scenario HTML uses vendored **[k6-report-html](https://github.com/fziviello/k6-report-html)** (`perf/k6/lib/k6-report-html/reportHtml.min.js`) via `handleSummary` in each scenario. Open `perf/reports/<stamp>-p2-hot-slot.html` in a browser (Bootstrap tabs: HTTP metrics, checks, groups).
+
+Master index (iframes + SQL audit): `Write-PerfMasterHtml.ps1` → `perf/reports/index.html`.
 
 ## Full suite + HTML report
+
+**P2 + P4 + stress-max** (matrix: [perf-test-matrix.md](./perf-test-matrix.md)):
 
 ```powershell
 $env:K6_BASE_URL = "http://localhost:8082"
 $env:SCHEDULING_RATE_LIMIT_ENABLED = "false"
+.\perf\scripts\run-perf-suite.ps1 -ExtraPairs 64 -MaxVus 150
+# → perf/reports/index.html + <stamp>-summary.md
+```
+
+Legacy (P2 + stress only):
+
+```powershell
 .\perf\scripts\run-perf-report.ps1
-# → perf/reports/index.html
 ```
 
 ## P2 — hot-slot storm (required)
@@ -153,16 +177,25 @@ docker compose exec -T postgres psql -U appointmentscheduler -d appointmentsched
 k6 run perf/k6/scenarios/p4-idempotency.js
 ```
 
-## Stress max — conflict and bottleneck demo (core requirement)
+## Real traffic — WM-A business load (P5)
+
+Script: `perf/k6/scenarios/real-traffic.js`. Thresholds: book p95 &lt; 3s, read p95 &lt; 800 ms, mix ≥ 99%.
+
+```powershell
+$env:K6_BASE_URL = "http://localhost:8085"
+k6 run -e K6_REAL_MAX_VUS=25 -e K6_REAL_HOLD=5m perf/k6/scenarios/real-traffic.js
+```
+
+## Stress max — optional high-VU soak
 
 Simulates **WM-A integrator mix** (~70% GET range, ~25% POST auto-assign on **unique** slots, ~5% check→book) with server **random auto-assign** so load spreads across tech/bay pairs. Light shared-slot POSTs produce some **409**s without a pinned explicit pair.
 
-Defaults: ramp to `K6_MAX_VUS` (80 cap in script), ~2m hold.
+Defaults: ramp to `K6_MAX_VUS` (default **150** in `config.js`), hold via `K6_STRESS_HOLD` (default **90s**).
 
 ```powershell
 .\perf\scripts\run-stress-max.ps1
-# harder local ceiling:
-$env:K6_MAX_VUS = "150"; $env:K6_PEAK_RPS = "80"; .\perf\scripts\run-stress-max.ps1
+# optional higher VUs (not business baseline):
+$env:K6_MAX_VUS = "150"; .\perf\scripts\run-stress-max.ps1
 ```
 
 ```bash

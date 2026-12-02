@@ -17,7 +17,7 @@ if ($Vus) { $env:K6_P2_VUS = $Vus }
 Remove-Item Env:K6_VUS -ErrorAction SilentlyContinue
 if (-not $env:RUN_ID) { $env:RUN_ID = [string][DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
 
-& (Join-Path $PSScriptRoot "Invoke-PerfPrep.ps1") -SkipPrep:$SkipPrep -Force -Force
+& (Join-Path $PSScriptRoot "Invoke-PerfPrep.ps1") -SkipPrep:$SkipPrep -Force
 
 Push-Location $RepoRoot
 try {

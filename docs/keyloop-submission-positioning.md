@@ -2,6 +2,8 @@
 
 **Audience**: Keyloop technical reviewers · **Scenario**: A (Unified Service Scheduler) · **Role signal**: Senior Java / Spring / PostgreSQL backend.
 
+**Start here**: [docs/submission/index.html](./submission/index.html) — maps the Keyloop brief to files in this repo.
+
 ## What reviewers should see first
 
 1. **Clone → `./gradlew test` → green** (Testcontainers, no manual DB).

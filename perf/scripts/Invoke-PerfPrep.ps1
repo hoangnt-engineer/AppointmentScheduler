@@ -14,8 +14,8 @@ if ($SkipPrep) {
     return
 }
 
-if ($ExtraPairs -lt 1 -or $ExtraPairs -gt 96) {
-    Write-Error "ExtraPairs must be 1..96 (got $ExtraPairs)."
+if ($ExtraPairs -lt 1 -or $ExtraPairs -gt 500) {
+    Write-Error "ExtraPairs must be 1..500 (got $ExtraPairs)."
     exit 1
 }
 

@@ -16,7 +16,7 @@ import {
   uniqueStartTime,
 } from '../config.js';
 import { isBookingConflict, appointmentId } from '../lib/checks.js';
-import { htmlReport } from '../lib/html-report.js';
+import { writeScenarioSummary } from '../lib/summary-export.js';
 
 http.setResponseCallback(http.expectedStatuses(201, 409));
 
@@ -88,22 +88,14 @@ export default function (data) {
 }
 
 export function handleSummary(data) {
-  const text = [
-    `P2 hot-slot (vus=${VUS}, run=${data.setup_data?.runId || 'n/a'})`,
-    `  booking_201: ${data.metrics.booking_201?.values.count ?? 0} (expect 1)`,
-    `  booking_409: ${data.metrics.booking_409?.values.count ?? 0} (expect ${VUS - 1})`,
-    `  http_req_duration p95: ${data.metrics.http_req_duration?.values['p(95)']?.toFixed(2) ?? 'n/a'} ms`,
-    '',
-    'Run overlap audit: perf/scripts/run-p2.ps1 or docs/perf-run.md',
-  ].join('\n');
-  const stamp = __ENV.PERF_REPORT_STAMP || 'latest';
-  const htmlPath = `perf/reports/${stamp}-p2-hot-slot.html`;
-  const jsonPath = `perf/reports/${stamp}-p2-hot-slot.json`;
-  return {
-    stdout: text,
-    [jsonPath]: JSON.stringify(data, null, 2),
-    [htmlPath]: htmlReport(data, `P2 hot-slot (VUs=${VUS})`, [
-      `Expected booking_201=1, booking_409=${VUS - 1}`,
-    ]),
-  };
+  return writeScenarioSummary(data, {
+    title: `P2 hot-slot WM-B (VUs=${VUS}) — AppointmentScheduler`,
+    slug: 'p2-hot-slot',
+    stdoutLines: [
+      `P2 hot-slot (vus=${VUS}, run=${data.setup_data?.runId || 'n/a'})`,
+      `  booking_201: ${data.metrics.booking_201?.values.count ?? 0} (expect 1)`,
+      `  booking_409: ${data.metrics.booking_409?.values.count ?? 0} (expect ${VUS - 1})`,
+      `  http_req_duration p95: ${data.metrics.http_req_duration?.values['p(95)']?.toFixed(2) ?? 'n/a'} ms`,
+    ],
+  });
 }

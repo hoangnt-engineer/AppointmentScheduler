@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Requirements traceability — Keyloop Scenario A</title>
+    <link rel="stylesheet" href="submission.css" />
+    <style>
+      .status-met { color: #047857; font-weight: 600; }
+      .status-p2 { color: #b45309; font-weight: 600; }
+      .status-p4 { color: #6366f1; font-weight: 600; }
+      .status-should { color: #64748b; }
+      .req-id { font-family: ui-monospace, monospace; white-space: nowrap; }
+      table.req-table td { vertical-align: top; font-size: 0.92rem; }
+      table.req-table code { font-size: 0.85rem; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-header">
+      <h1>Requirements traceability matrix</h1>
+      <p class="meta">
+        Keyloop Scenario A · spec <code>001-unified-service-scheduler/spec.md</code> · every FR / SC / deliverable →
+        code, tests, docs
+      </p>
+    </header>
+    <nav class="top-nav">
+      <a href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a href="system-design.html">System design</a>
+      <a href="technical-reference.html">Technical reference</a>
+      <a class="current" href="requirements-traceability.html">Requirements map</a>
+      <a href="keyloop-submission.html">Artifacts</a>
+      <a href="video-outline.html">Video script</a>
+      <a href="perf-report.html">k6 report</a>
+      <a href="candidate-brief.html">Candidate</a>
+    </nav>
+
+    <div class="layout-sdd">
+      <nav class="toc" aria-label="Table of contents">
+        <strong>Contents</strong>
+        <a href="#core">Scenario A core (1–3)</a>
+        <a href="#deliverables">Submission deliverables</a>
+        <a href="#us">User stories</a>
+        <a href="#fr-book">FR-001 – FR-011</a>
+        <a href="#fr-part2">FR-012 – FR-017</a>
+        <a href="#fr-lifecycle">FR-018 – FR-023</a>
+        <a href="#fr-p2">FR-024 – FR-025 (P2)</a>
+        <a href="#nfr">NFR-001 – NFR-002</a>
+        <a href="#sc">Success criteria</a>
+      </nav>
+
+      <article class="content">
+        <p class="lead">
+          Normative requirements live in
+          <a href="../../specs/001-unified-service-scheduler/spec.md">spec.md</a>. This page is the reviewer index:
+          each row names <strong>where</strong> the requirement is implemented and <strong>how</strong> it is verified.
+          Deep API logic: <a href="technical-reference.html">technical-reference.html</a>.
+        </p>
+
+        <h2 id="core">Scenario A — core requirements (official brief)</h2>
+        <table class="req-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Requirement</th>
+              <th>REST / persistence</th>
+              <th>Application logic</th>
+              <th>Verification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1</strong></td>
+              <td>Resource constrained booking — vehicle, service type, dealership, time; skills + bay eligibility</td>
+              <td><code>POST /api/v1/appointments</code></td>
+              <td>
+                <code>BookAppointmentService</code>, <code>ResourcePairResolver</code>, <code>SchedulingPolicy</code>
+              </td>
+              <td>
+                <code>BookingHappyPathIT</code>, <code>BookingValidationIT</code>, <code>BookingSkillRejectionIT</code>;
+                E2E <strong>J1</strong>, <strong>J2</strong>, <strong>J15</strong>, <code>cr1-resource-constrained-booking.spec.ts</code>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>2</strong></td>
+              <td>Real-time availability — qualified technician + suitable bay for <em>entire</em> duration</td>
+              <td>
+                <code>GET …/availability</code>, <code>GET …/availability/check</code>
+              </td>
+              <td><code>FindAvailabilityService</code> (shared policy with book — FR-010a)</td>
+              <td>
+                <code>AvailabilityRangeIT</code>, <code>AvailabilityCheckIT</code>, <code>AvailabilitySkillGatedIT</code>,
+                <code>AvailabilityStaleCheckIT</code>; E2E <strong>J1</strong>, <strong>J3</strong>, <strong>J6</strong>,
+                <code>cr2-real-time-availability.spec.ts</code>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>3</strong></td>
+              <td>Confirmed appointment record — customer, vehicle, technician, service bay</td>
+              <td>Table <code>appointment</code>; 201 JSON body</td>
+              <td><code>AppointmentEntity.createConfirmed</code>, <code>GetAppointmentService</code></td>
+              <td>
+                <code>BookingHappyPathIT</code>; E2E <strong>J12</strong>, <code>cr3-confirmed-appointment-record.spec.ts</code>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="deliverables">Submission &amp; Part 2 deliverables</h2>
+        <table class="req-table">
+          <thead>
+            <tr><th>Brief item</th><th>Spec ref</th><th>Evidence</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>System Design Document (architecture, assumptions, NFR)</td>
+              <td>Deliverable #1</td>
+              <td><a href="system-design.html">system-design.html</a> · <a href="../architecture/index.html">diagrams</a></td>
+            </tr>
+            <tr>
+              <td>Working Git repository</td>
+              <td>Deliverable #2</td>
+              <td><a href="keyloop-submission.html#artifact-2">keyloop-submission.html §artifact 2</a></td>
+            </tr>
+            <tr>
+              <td>README build / run / test</td>
+              <td>FR-015</td>
+              <td><a href="../../README.md">README.md</a></td>
+            </tr>
+            <tr>
+              <td>AI Collaboration Narrative</td>
+              <td>FR-016</td>
+              <td>README § AI Collaboration Narrative</td>
+            </tr>
+            <tr>
+              <td>Video 5–10 min (outline)</td>
+              <td>Deliverable #3</td>
+              <td><a href="video-outline.html">video-outline.html</a></td>
+            </tr>
+            <tr>
+              <td>REST + persistent DB</td>
+              <td>FR-012, FR-013</td>
+              <td><code>backend/</code>, Flyway <code>V1–V4</code>, <code>FlywayMigrationIT</code></td>
+            </tr>
+            <tr>
+              <td>OpenAPI / cURL harness</td>
+              <td>FR-017</td>
+              <td>
+                <a href="../../specs/001-unified-service-scheduler/contracts/openapi.yaml">openapi.yaml</a>,
+                <code>SpringdocOpenApiContractIT</code>, quickstart.md
+              </td>
+            </tr>
+            <tr>
+              <td>Automated core business tests</td>
+              <td>FR-014</td>
+              <td><code>./gradlew test</code> (43× <code>*IT</code> under <code>backend/src/test</code>)</td>
+            </tr>
+            <tr>
+              <td>Business E2E (journey-shaped)</td>
+              <td>US3 extension</td>
+              <td><code>e2e/api</code> J1–J15 · <a href="../e2e-user-flows.md">e2e-user-flows.md</a></td>
+            </tr>
+            <tr>
+              <td>Performance evidence</td>
+              <td>NFR / SDD §9.3</td>
+              <td><a href="perf-report.html">perf-report.html</a>, k6 P2/P4/real-traffic</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="us">User stories → journeys &amp; tasks</h2>
+        <table class="req-table">
+          <thead>
+            <tr><th>Story</th><th>Priority</th><th>Keyloop gate?</th><th>E2E journeys</th><th>Task / phase ref</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>US1 Request and confirm booking</td>
+              <td>P1</td>
+              <td class="status-met">Yes</td>
+              <td>J1–J5, J15, CR1, CR3</td>
+              <td>spec US1 · tasks T026–T041</td>
+            </tr>
+            <tr>
+              <td>US2 Real-time availability</td>
+              <td>P1</td>
+              <td class="status-met">Yes</td>
+              <td>J1, J3, J6, J7, CR2</td>
+              <td>spec US2 · tasks T042–T049</td>
+            </tr>
+            <tr>
+              <td>US3 Backend deliverable &amp; verification</td>
+              <td>P1</td>
+              <td class="status-met">Yes</td>
+              <td>— (README + gradlew)</td>
+              <td>spec US3 · T050–T056</td>
+            </tr>
+            <tr>
+              <td>US6 Cancel</td>
+              <td>P4</td>
+              <td class="status-p4">Product</td>
+              <td>J7, J13, CR lifecycle</td>
+              <td>T062–T068, T090–T094</td>
+            </tr>
+            <tr>
+              <td>US7 Reschedule</td>
+              <td>P4</td>
+              <td class="status-p4">Product</td>
+              <td>J8, CR lifecycle</td>
+              <td>T069–T075, T091–T092</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="fr-book">Functional requirements — booking, availability, errors</h2>
+        <table class="req-table">
+          <thead>
+            <tr>
+              <th class="req-id">ID</th>
+              <th>Requirement (summary)</th>
+              <th>Status</th>
+              <th>Implementation</th>
+              <th>Tests / E2E</th>
+              <th>SDD / docs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="req-id">FR-001</td>
+              <td>Accept vehicle, service type, dealership, startTime; optional tech+bay together or neither</td>
+              <td class="status-met">Met</td>
+              <td><code>CreateAppointmentRequest</code>, <code>BookAppointmentService</code></td>
+              <td><code>BookingValidationIT</code>; J2</td>
+              <td><a href="technical-reference.html#api-appointments">technical-reference §8</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-001a</td>
+              <td>Auto-assign lowest technicianId then serviceBayId among eligible free pairs</td>
+              <td class="status-met">Met</td>
+              <td><code>SchedulingPolicy.LOWEST_PAIR_ORDER</code>, <code>ResourcePairResolver</code></td>
+              <td><code>BookingHappyPathIT</code>; CR3 tie-break</td>
+              <td><a href="system-design.html#s4">SDD §4</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-001b</td>
+              <td>When both ids sent, book only that pair — no substitution</td>
+              <td class="status-met">Met</td>
+              <td><code>ResourcePairResolver.resolve</code> explicit branch</td>
+              <td>J15, CR1 explicit pair / conflict</td>
+              <td><a href="technical-reference.html#api-appointments">§8 POST book</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-001c</td>
+              <td>Exactly one of tech/bay → validation error</td>
+              <td class="status-met">Met</td>
+              <td><code>SchedulingPolicy.requireResourcesTogetherOrNeither</code></td>
+              <td><code>BookingValidationIT</code>; J2</td>
+              <td><a href="system-design.html#s5">SDD §5</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-002</td>
+              <td>Derive end time from service type duration</td>
+              <td class="status-met">Met</td>
+              <td><code>ServiceInterval.fromStartAndDurationMinutes</code></td>
+              <td><code>BookingHappyPathIT</code></td>
+              <td><a href="technical-reference.html#db-invariants">technical-reference §3.7</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-003</td>
+              <td>Qualified technician free for full interval (all skills)</td>
+              <td class="status-met">Met</td>
+              <td><code>EligibilityRules</code>, resolver catalogs</td>
+              <td><code>BookingSkillRejectionIT</code>, <code>AvailabilitySkillGatedIT</code>; CR1 diesel</td>
+              <td>spec § Qualified technician</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-004</td>
+              <td>Suitable bay free for full interval (<code>bay_service_type</code>)</td>
+              <td class="status-met">Met</td>
+              <td><code>ResourcePairResolver</code></td>
+              <td><code>BookingValidationIT</code></td>
+              <td>data-model.md</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-005</td>
+              <td>Do not confirm unless FR-003 and FR-004 pass</td>
+              <td class="status-met">Met</td>
+              <td>Unified resolver + conflict throws</td>
+              <td><code>BookingHappyPathIT</code>, skill/bay rejection ITs</td>
+              <td>SC-003</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-006</td>
+              <td>Persist appointment linking customer, vehicle, tech, bay</td>
+              <td class="status-met">Met</td>
+              <td><code>appointment</code> table, JPA</td>
+              <td>SC-001 via all happy-path ITs; CR3</td>
+              <td><a href="technical-reference.html#database">technical-reference §3</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-006a</td>
+              <td>Customer resolution: JWT → body customerId → vehicle owner; must match vehicle</td>
+              <td class="status-met">Met</td>
+              <td><code>CustomerResolver</code>, <code>AuthJwtIT</code> stack</td>
+              <td><code>BookingCustomerResolutionIT</code>, <code>JwtResourceServerIT</code>; J4</td>
+              <td><a href="system-design.html#s5">SDD §5 auth</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-006b</td>
+              <td><code>customerId</code> optional for anonymous book</td>
+              <td class="status-met">Met</td>
+              <td>Guest path in resolver</td>
+              <td>J1, J4 step 1</td>
+              <td>quickstart §1</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-007</td>
+              <td>No overlapping CONFIRMED on technician — half-open <code>[start,end)</code></td>
+              <td class="status-met">Met</td>
+              <td><code>IntervalOverlap</code>, <code>AppointmentRepository</code></td>
+              <td><code>BookingAdjacentSlotsIT</code>, <code>ConcurrentBookingIT</code></td>
+              <td><a href="system-design.html#s7">SDD §7</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-008</td>
+              <td>Same for service bay</td>
+              <td class="status-met">Met</td>
+              <td>Symmetric bay overlap SQL</td>
+              <td><code>ConcurrentBookingIT</code></td>
+              <td><a href="system-design.html#s7">SDD §7</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-009</td>
+              <td>Concurrency: one TX, <code>FOR UPDATE</code> tech+bay ascending id</td>
+              <td class="status-met">Met</td>
+              <td><code>lockResourcesInAscendingOrder</code>, JPA pessimistic</td>
+              <td><code>ConcurrentBookingIT</code>, <code>LockTimeoutIT</code>; k6 P2</td>
+              <td><a href="system-design.html#s7">SDD §7</a>, plan.md</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-009a</td>
+              <td>Overlap in locked TX via query (exclusion not required for gate)</td>
+              <td class="status-met">Met</td>
+              <td>Repository EXISTS probes</td>
+              <td><code>ConcurrentBookingIT</code></td>
+              <td>spec FR-009a</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-009b</td>
+              <td>Overlap query before insert in same TX</td>
+              <td class="status-met">Met</td>
+              <td><code>BookAppointmentService</code> ordering</td>
+              <td><code>ConcurrentBookingIT</code></td>
+              <td>plan booking steps</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-010</td>
+              <td>Range slot list + single-slot check REST operations</td>
+              <td class="status-met">Met</td>
+              <td><code>AvailabilityController</code></td>
+              <td><code>AvailabilityRangeIT</code>, <code>AvailabilityCheckIT</code></td>
+              <td><a href="technical-reference.html#api-availability">technical-reference §7</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-010a</td>
+              <td>Book re-validates under lock — stale check may 409</td>
+              <td class="status-met">Met</td>
+              <td>Book path re-runs overlap + eligibility</td>
+              <td><code>AvailabilityStaleCheckIT</code>; J3</td>
+              <td>US2 scenario 4</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-010b</td>
+              <td>Range lists only starts where full duration fits with free pair</td>
+              <td class="status-met">Met</td>
+              <td><code>SlotGrid</code> + catalog <code>findFreePair</code></td>
+              <td><code>AvailabilityRangeIT</code></td>
+              <td>spec Decisions Resolved</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-010c</td>
+              <td>Optional <code>Idempotency-Key</code>: replay 201, mismatch → 400, no row on failure</td>
+              <td class="status-met">Met</td>
+              <td><code>IdempotencyService</code>, <code>booking_idempotency</code></td>
+              <td>
+                <code>BookingIdempotencyIT</code>, <code>BookingIdempotencyConcurrentIT</code>; J5, k6 P4
+              </td>
+              <td>data-model § booking_idempotency</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-011</td>
+              <td>RFC 7807 Problem Details with stable codes</td>
+              <td class="status-met">Met</td>
+              <td>Web exception handler, <code>SchedulingProblemException</code></td>
+              <td><code>ProblemDetailsIT</code></td>
+              <td><a href="technical-reference.html#errors">technical-reference §10</a></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-011a</td>
+              <td>Anonymous + optional Bearer; invalid JWT → 401</td>
+              <td class="status-met">Met</td>
+              <td>Spring Security resource server (profile <code>keycloak</code>)</td>
+              <td><code>AuthJwtIT</code>, <code>JwtResourceServerIT</code>; J4</td>
+              <td>README Keycloak compose</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="fr-part2">Part 2 — API, persistence, documentation</h2>
+        <table class="req-table">
+          <thead>
+            <tr><th class="req-id">ID</th><th>Requirement</th><th>Evidence</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="req-id">FR-012</td><td>RESTful API</td><td>Controllers under <code>/api/v1</code>, openapi.yaml</td></tr>
+            <tr><td class="req-id">FR-013</td><td>Persistent database</td><td>PostgreSQL + Flyway; docker compose</td></tr>
+            <tr><td class="req-id">FR-014</td><td>Automated tests — core logic</td><td><code>./gradlew test</code>; packages booking, availability, cancel, reschedule</td></tr>
+            <tr><td class="req-id">FR-015</td><td>README build/run/test</td><td>README.md top sections</td></tr>
+            <tr><td class="req-id">FR-016</td><td>AI Collaboration Narrative in README</td><td>README § AI Collaboration Narrative</td></tr>
+            <tr><td class="req-id">FR-017</td><td>Tests, cURL, OpenAPI client harness</td><td>quickstart.md, openapi, e2e/api</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="fr-lifecycle">Lifecycle &amp; discovery (SHOULD / P4)</h2>
+        <table class="req-table">
+          <thead>
+            <tr>
+              <th class="req-id">ID</th>
+              <th>Requirement</th>
+              <th>Status</th>
+              <th>Implementation</th>
+              <th>Tests / E2E</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="req-id">FR-018</td>
+              <td>Cancel CONFIRMED; CANCELLED excluded from overlap</td>
+              <td class="status-p4">Met (P4)</td>
+              <td><code>CancelAppointmentService</code>, <code>POST …/cancel</code></td>
+              <td><code>CancelAppointmentIT</code>, <code>CancelAppointmentRulesIT</code>; J7, J13</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-018a</td>
+              <td>Cancel ownership same as book</td>
+              <td class="status-p4">Met</td>
+              <td><code>AppointmentCallerPolicy</code></td>
+              <td><code>CancelPolicyIT</code>, <code>CustomerScopedAccessIT</code></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-018b</td>
+              <td>Cancel optional idempotency</td>
+              <td class="status-p4">Met</td>
+              <td><code>AppointmentController.cancel</code> + idempotency</td>
+              <td><code>CancelIdempotencyIT</code></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-019</td>
+              <td>Reschedule with re-validation under lock</td>
+              <td class="status-p4">Met</td>
+              <td><code>RescheduleAppointmentService</code></td>
+              <td><code>RescheduleAppointmentIT</code>, <code>ConcurrentRescheduleIT</code>; J8</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-019a</td>
+              <td>Preserve id; failed reschedule unchanged</td>
+              <td class="status-p4">Met</td>
+              <td>Update in place; 409 on conflict</td>
+              <td><code>RescheduleConflictIT</code>, <code>RescheduleCancelledIT</code></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-020</td>
+              <td>GET appointment by id</td>
+              <td class="status-should">SHOULD met</td>
+              <td><code>GetAppointmentService</code></td>
+              <td>J12</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-021</td>
+              <td>GET dealership profile</td>
+              <td class="status-should">SHOULD met</td>
+              <td><code>DealershipController</code></td>
+              <td><code>DealershipGetIT</code>; J11</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-022</td>
+              <td>GET service-types for dealership</td>
+              <td class="status-should">SHOULD met</td>
+              <td><code>ListDealershipServiceTypesService</code></td>
+              <td><code>DealershipServiceTypesIT</code>; J11</td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-023</td>
+              <td>GET list appointments for caller / customer filter + status</td>
+              <td class="status-should">SHOULD met</td>
+              <td><code>ListAppointmentsService</code></td>
+              <td><code>AppointmentListIT</code>; J9, J14</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="fr-p2">Shop realism — FR-024 / FR-025 (post–Keyloop gate)</h2>
+        <p>
+          Spec: not required for Scenario A minimum at T056. Implemented for shop-impress profile; Keyloop/CI default
+          <code>turnover-minutes=0</code> and opening hours optional.
+        </p>
+        <table class="req-table">
+          <thead>
+            <tr><th class="req-id">ID</th><th>Requirement</th><th>Implementation</th><th>Tests</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="req-id">FR-024</td>
+              <td>Appointment interval within dealership opening hours</td>
+              <td>
+                <code>dealership_opening_hours</code>, <code>SchedulingPolicy.isIntervalWithinShopHours</code>,
+                flag <code>scheduling.enforce-opening-hours</code>
+              </td>
+              <td><code>OpeningHoursIT</code></td>
+            </tr>
+            <tr>
+              <td class="req-id">FR-025</td>
+              <td>Turnover buffer blocks <code>[start, end+turnover)</code></td>
+              <td><code>SchedulingProperties.turnoverMinutes</code>, overlap repository</td>
+              <td><code>TurnoverBufferIT</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <strong>Defense in depth (optional):</strong> V4 PostgreSQL exclusion constraints —
+          <code>ExclusionConstraintIT</code> (not a Keyloop gate requirement per FR-009a).
+        </p>
+
+        <h2 id="nfr">Non-functional — build for the future</h2>
+        <table class="req-table">
+          <thead>
+            <tr><th class="req-id">ID</th><th>Requirement</th><th>Documentation</th><th>Implementation hook</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="req-id">NFR-001</td>
+              <td>Reliability — failure modes, transactional booking</td>
+              <td><a href="system-design.html#s7">SDD §7</a>, <a href="system-design.html#s10">§10</a></td>
+              <td>Locked TX, idempotency, Flyway, health checks</td>
+            </tr>
+            <tr>
+              <td class="req-id">NFR-002</td>
+              <td>Maintainability &amp; observability</td>
+              <td><a href="system-design.html#s103">SDD §10.3</a></td>
+              <td>Actuator, <code>booking.conflicts</code> — <code>ObservabilitySmokeIT</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="sc">Success criteria</h2>
+        <table class="req-table">
+          <thead>
+            <tr><th class="req-id">ID</th><th>Criterion</th><th>How demonstrated</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="req-id">SC-001</td><td>Confirmed rows include customer, vehicle, tech, bay</td><td>Booking/CR3 assertions on 201 body and DB</td></tr>
+            <tr><td class="req-id">SC-002</td><td>No double-book under concurrency</td><td><code>ConcurrentBookingIT</code>; k6 P2 + overlap audit SQL</td></tr>
+            <tr><td class="req-id">SC-003</td><td>Reject when resource unavailable full duration</td><td>Skill/bay ITs; availability negative cases</td></tr>
+            <tr><td class="req-id">SC-004</td><td>README enables clean checkout run</td><td>README + compose; reviewer path in keyloop-submission</td></tr>
+            <tr><td class="req-id">SC-005</td><td>Rejections use RFC 7807 + stable codes</td><td><code>ProblemDetailsIT</code></td></tr>
+            <tr><td class="req-id">SC-006</td><td>Concurrent race: one 201, one 409</td><td><code>ConcurrentBookingIT</code>; J3; k6 P2</td></tr>
+            <tr><td class="req-id">SC-007</td><td>After cancel, slot bookable again</td><td><code>CancelAppointmentRulesIT</code>; J7; CR2 after-cancel</td></tr>
+            <tr><td class="req-id">SC-008</td><td>Reschedule concurrency — no double-book on new slot</td><td><code>ConcurrentRescheduleIT</code>; J8</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Quick cross-reference</h2>
+        <ul>
+          <li><a href="keyloop-submission.html#scenario-a-official">keyloop-submission.html</a> — short Scenario A table + reviewer path</li>
+          <li><a href="../e2e-core-requirements-traceability.md">e2e-core-requirements-traceability.md</a> — CR1–CR3 ↔ journeys</li>
+          <li>
+            <a href="../../specs/001-unified-service-scheduler/user-flows-and-task-traceability.md"
+              >user-flows-and-task-traceability.md</a
+            >
+            — tasks T001–T099
+          </li>
+          <li><a href="technical-reference.html#flows">technical-reference.html §11</a> — journey tables J1–U3</li>
+        </ul>
+      </article>
+    </div>
+  </body>
+</html>

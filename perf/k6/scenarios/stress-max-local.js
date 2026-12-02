@@ -19,7 +19,7 @@ import {
   uniqueStartTime,
 } from '../config.js';
 import { appointmentId, isAcceptableBookRejection } from '../lib/checks.js';
-import { htmlReport } from '../lib/html-report.js';
+import { writeScenarioSummary } from '../lib/summary-export.js';
 
 http.setResponseCallback(http.expectedStatuses(200, 201, 400, 409, 503));
 
@@ -183,16 +183,11 @@ export function handleSummary(data) {
     '',
     'Run overlap audit after sustained load.',
   ].join('\n');
-  const stamp = __ENV.PERF_REPORT_STAMP || 'latest';
-  const htmlPath = `perf/reports/${stamp}-stress-max.html`;
-  const jsonPath = `perf/reports/${stamp}-stress-max.json`;
-  return {
-    stdout: text,
-    [jsonPath]: JSON.stringify(data, null, 2),
-    [htmlPath]: htmlReport(data, 'Stress-max WM-A mix', [
-      'Fleet: run perf-prep before test (26 tech × 26 bay).',
-    ]),
-  };
+  return writeScenarioSummary(data, {
+    title: 'Stress-max WM-A mix — AppointmentScheduler',
+    slug: 'stress-max',
+    stdoutLines: text.split('\n'),
+  });
 }
 
 function fmt(v) {

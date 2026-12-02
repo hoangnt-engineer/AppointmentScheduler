@@ -12,10 +12,12 @@ Backend service for **resource-constrained** dealership appointments: every book
 | [`authorization-server/`](authorization-server/) | **OIDC / Keycloak** (realm import, standalone compose) |
 | [`frontend/`](frontend/) | Vite demo UI (PKCE login, book, list) — see [frontend/README.md](frontend/README.md) |
 | [`e2e/`](e2e/) | Business-journey E2E — [docs/e2e-user-flows.md](docs/e2e-user-flows.md), run: [docs/e2e-run.md](docs/e2e-run.md) |
-| Performance tests (planned) | [docs/api-performance-test-plan.md](docs/api-performance-test-plan.md) |
+| Performance tests (k6) | [docs/perf-run.md](docs/perf-run.md), [perf/](perf/) |
 | **New agent chat** | Paste a prompt from [docs/NEW_CHAT_HANDOFF.md](docs/NEW_CHAT_HANDOFF.md) |
 | [`specs/`](specs/) | Spec-driven design (source of truth for FR/tasks) |
-| [`docs/`](docs/) | SDD, production notes |
+| [`docs/submission/final-submission.html`](docs/submission/final-submission.html) | **Keyloop final package** (v1.0 compliance, deliverables) |
+| [`docs/submission/`](docs/submission/index.html) | Submission index (SDD, traceability, video script) |
+| [`docs/`](docs/) | SDD source, production notes |
 | [`docs/architecture/`](docs/architecture/) | **Current architecture** — open [`index.html`](docs/architecture/index.html) |
 
 Gradle wrappers at the **repo root** delegate to `backend/` (`./gradlew test`, `./gradlew bootRun`).
@@ -36,8 +38,12 @@ Implementation: after gate **T086**, work **one [business slice](specs/001-unifi
 | Document | Purpose |
 |----------|---------|
 | [Architecture viewer](docs/architecture/index.html) | Interactive system map + PKCE login (Archify) |
-| [System Design (SDD)](docs/system-design.md) | Keyloop Part 1 — architecture, concurrency, domain |
+| [System Design (HTML)](docs/submission/system-design.html) | **Keyloop Part 1** — print/PDF from browser |
+| [Final submission package](docs/submission/final-submission.html) | Keyloop v1.0 compliance, deliverables, checklist |
+| [Candidate brief (HTML)](docs/submission/candidate-brief.html) | Scenario choice, Part 2 decision, contact |
+| [System Design (source)](docs/system-design.md) | Editable markdown mirror |
 | [Submission positioning](docs/keyloop-submission-positioning.md) | What reviewers should notice |
+| [Video script (HTML)](docs/submission/video-outline.html) | 5–10 minute recording outline |
 | [User flows & edge cases](specs/001-unified-service-scheduler/user-flows-and-edge-cases.md) | Full journey catalog |
 | [OpenAPI](specs/001-unified-service-scheduler/contracts/openapi.yaml) | REST contract |
 | [Quickstart scenarios](specs/001-unified-service-scheduler/quickstart.md) | Manual acceptance (1–11) |
@@ -68,7 +74,7 @@ cd frontend && npm install && npm run dev
 # If API is not on :8080: VITE_API_TARGET=http://localhost:8082 npm run dev
 ```
 
-Defaults match [docker-compose.yml](docker-compose.yml) and [application.yml](src/main/resources/application.yml):
+Defaults match [docker-compose.yml](docker-compose.yml) and [backend/src/main/resources/application.yml](backend/src/main/resources/application.yml):
 
 | Setting | Default |
 |---------|---------|
@@ -124,7 +130,7 @@ Full manual walkthrough: [quickstart.md](specs/001-unified-service-scheduler/qui
 
 ## Demo UUIDs (frozen seed)
 
-These IDs are loaded by Flyway `V2__demo_seed.sql` and mirrored in tests as [`DemoIds`](src/test/java/com/appointmentscheduler/support/DemoIds.java). Use them in cURL and JWT scenarios.
+These IDs are loaded by Flyway `V2__demo_seed.sql` and mirrored in tests as [`DemoIds`](backend/src/test/java/com/appointmentscheduler/support/DemoIds.java). Use them in cURL and JWT scenarios.
 
 | Entity | ID | Notes |
 |--------|-----|--------|
@@ -260,6 +266,12 @@ This submission was built with **Spec Kit** and **Cursor** as paired tools: huma
 
 For reviewers: clone → `docker compose up -d` → `gradlew bootRun` → run the **cURL quickstart** above, then `gradlew test` for automated proof of core logic (**SC-004** path).
 
-## License / author
+## Author
 
-Keyloop technical assessment — private submission repository.
+**Tran Nhat Hoang** — Senior Java Backend Engineer · Keyloop Technical Assessment · Scenario A.
+
+Submission (final): [docs/submission/final-submission.html](docs/submission/final-submission.html) · [index](docs/submission/index.html)
+
+## License
+
+Private submission repository for Keyloop technical assessment.

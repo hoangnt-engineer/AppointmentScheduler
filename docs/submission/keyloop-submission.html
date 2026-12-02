@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Keyloop — artifacts &amp; rubric</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <h1>Keyloop submission — artifacts &amp; rubric</h1>
+      <p class="meta">
+        Scenario A · Part 2: Backend · Client: cURL, OpenAPI, integration tests
+      </p>
+    </header>
+    <nav class="top-nav">
+      <a href="index.html">Index</a>
+      <a href="final-submission.html">Final package</a>
+      <a href="system-design.html">System design</a>
+      <a href="technical-reference.html">Technical reference</a>
+      <a href="requirements-traceability.html">Requirements map</a>
+      <a class="current" href="keyloop-submission.html">Artifacts</a>
+      <a href="video-outline.html">Video script</a>
+      <a href="candidate-brief.html">Candidate</a>
+      <a href="../architecture/index.html">Diagrams</a>
+    </nav>
+    <main class="content">
+      <p class="lead">
+        Maps <strong>Keyloop Technical Assessment v1.0 (01/01/25)</strong> to this repository. Candidate:
+        <a href="candidate-brief.html">Tran Nhat Hoang</a>. Consolidated compliance:
+        <a href="final-submission.html">final-submission.html</a>.
+      </p>
+
+      <p class="lead">
+        <strong>Full matrix:</strong> every FR, SC, and deliverable mapped to code and tests in
+        <a href="requirements-traceability.html">requirements-traceability.html</a>.
+      </p>
+
+      <h2 id="scenario-a-official">Scenario A — official core requirements</h2>
+      <table>
+        <thead>
+          <tr><th>Keyloop #</th><th>Requirement (brief)</th><th>Implementation summary</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>
+              <strong>Resource constrained booking</strong> — vehicle, service type, dealership, desired time
+            </td>
+            <td>
+              <code>POST /api/v1/appointments</code> with eligibility, duration, auto- or explicit
+              technician+bay pair; conflicts → 409
+            </td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>
+              <strong>Real-time availability check</strong> — ServiceBay + qualified Technician for entire
+              duration
+            </td>
+            <td>
+              <code>GET …/availability</code>, <code>GET …/availability/check</code> via shared
+              <code>SchedulingPolicy</code> (same rules as book)
+            </td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td><strong>Confirmed appointment record</strong> — customer, vehicle, technician, bay</td>
+            <td>PostgreSQL <code>appointment</code> row; 201 response; Flyway schema</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Part 1 — System Design (mandatory sections)</h2>
+      <h2 id="artifact-1">Artifact 1 — deliverable: System Design Document</h2>
+      <table>
+        <thead>
+          <tr><th>Requirement</th><th>Where</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Architecture diagram</td>
+            <td><a href="system-design.html#s21">system-design.html §2.1</a> · <a href="../architecture/index.html">interactive diagrams</a></td>
+          </tr>
+          <tr><td>Component roles</td><td><a href="system-design.html#s22">§2.2</a></td></tr>
+          <tr><td>Data flow</td><td><a href="system-design.html#s34">§3.4</a></td></tr>
+          <tr><td>Technologies + justifications</td><td><a href="system-design.html#s102">§10.2</a></td></tr>
+          <tr><td>Observability</td><td><a href="system-design.html#s103">§10.3</a> · <a href="../production-hardening.md">production-hardening.md</a></td></tr>
+          <tr><td>GenAI in design phase</td><td><a href="system-design.html#s11">§11</a></td></tr>
+          <tr>
+            <td>Documented assumptions (ambiguous brief)</td>
+            <td><a href="system-design.html#s12a">§1.2</a></td>
+          </tr>
+          <tr>
+            <td>Build for the future (NFR)</td>
+            <td><a href="system-design.html#s10">§10</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        <strong>Export:</strong> Print <a href="system-design.html">system-design.html</a> to PDF (browser Print).
+      </p>
+
+      <h2>Part 2 — Service implementation</h2>
+      <p>
+        <strong>Choice: Backend.</strong> REST + persistent database. Client mocked/stubbed via cURL, OpenAPI,
+        Gradle tests, E2E harness — not a mandatory product UI.
+      </p>
+
+      <h2 id="artifact-2">Artifact 2 — deliverable: Working code (Git)</h2>
+      <table>
+        <thead>
+          <tr><th>Requirement</th><th>Where</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>REST + persistent DB</td>
+            <td><code>backend/</code> · <a href="../../specs/001-unified-service-scheduler/contracts/openapi.yaml">openapi.yaml</a></td>
+          </tr>
+          <tr><td>Build, run, test</td><td><a href="../../README.md">README.md</a></td></tr>
+          <tr><td>AI Collaboration Narrative</td><td>README § AI Collaboration Narrative</td></tr>
+          <tr><td>Core business tests</td><td><code>./gradlew test</code> (Testcontainers)</td></tr>
+          <tr>
+            <td>Manual proof</td>
+            <td><a href="../../specs/001-unified-service-scheduler/quickstart.md">quickstart.md</a> · README cURL</td>
+          </tr>
+          <tr>
+            <td>Business E2E (black-box)</td>
+            <td><code>e2e/</code> · <a href="../e2e-run.md">e2e-run.md</a> · <code>npm run test:api</code></td>
+          </tr>
+          <tr>
+            <td>Performance (k6)</td>
+            <td><code>perf/</code> · <a href="../perf-run.md">perf-run.md</a> · P2 / P4 + overlap audit</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Reviewer quick path (~15 minutes)</h3>
+      <pre><code>git clone &lt;your-remote&gt; &amp;&amp; cd AppointmentScheduler
+docker compose up -d
+./gradlew test
+./gradlew bootRun
+# README cURL: availability → check → book → second book → 409</code></pre>
+
+      <p><strong>Mocked / stubbed:</strong> No BFF; optional Keycloak; admin CRUD stubs; demo UI optional.</p>
+
+      <h2 id="extended-tests">Extended verification — E2E &amp; performance</h2>
+      <p>
+        Documented in <a href="system-design.html#s9">system-design.html §9</a>. These sit <em>above</em> the
+        Keyloop gate (<code>gradlew test</code>) and need a running API (+ k6 on PATH for perf).
+      </p>
+
+      <h3>Business E2E (<code>e2e/</code>)</h3>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Detail</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Runner</td><td>Playwright — projects <code>api</code> (J1–J15), optional <code>ui</code> (U1–U4)</td></tr>
+          <tr><td>Catalog</td><td><a href="../e2e-user-flows.md">e2e-user-flows.md</a></td></tr>
+          <tr><td>Run</td><td><code>docker compose up -d</code> → <code>gradlew bootRun</code> → <code>cd e2e &amp;&amp; npm ci &amp;&amp; npm run test:api</code></td></tr>
+          <tr><td>Proves</td><td>Journeys: guest book, availability race, idempotency, cancel/reschedule, optional JWT</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Performance (<code>perf/</code>)</h3>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Detail</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Runner</td><td>k6 — <code>perf/k6/scenarios/</code> (P2 hot-slot, P4 idempotency, stress-max)</td></tr>
+          <tr><td>Gate</td><td><strong>1×201</strong> + <strong>(N−1)×409</strong> on P2; <code>perf/sql/overlap-audit-exit.sql</code> → 0 overlaps</td></tr>
+          <tr><td>Run</td><td><a href="../perf-run.md">perf-run.md</a> — e.g. <code>.\perf\scripts\run-p2.ps1</code></td></tr>
+          <tr>
+            <td>Results</td>
+            <td>
+              <a href="perf-report.html">perf-report.html</a> ·
+              <a href="../../perf/reports/index.html">index.html</a> ·
+              <a href="../performance-results-snippet.md">snippet</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 id="artifact-3">Artifact 3 — deliverable: Video (5–10 minutes)</h2>
+      <p>Required segments: intro + scenario · design walkthrough · implementation highlights · AI story (1–2
+        min) · demo · learnings/challenges. Script: <a href="video-outline.html">video-outline.html</a>.</p>
+
+      <h2>Evaluation framework (Keyloop v1.0)</h2>
+      <table>
+        <thead>
+          <tr><th>Dimension</th><th>Evidence</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Problem solving &amp; design</td>
+            <td>Dual-resource invariant, <code>SchedulingPolicy</code>, locks, idempotency</td>
+          </tr>
+          <tr>
+            <td>Technical execution</td>
+            <td><code>gradlew test</code>, E2E <code>test:api</code>, k6 P2/P4 + overlap audit, Flyway</td>
+          </tr>
+          <tr>
+            <td>
+              AI engineering &amp; verification
+              <br /><small>Direct, validate, own AI output</small>
+            </td>
+            <td>
+              Spec Kit + <strong>Cursor</strong> (daily tooling per CV); SDD §11 design phase; README
+              implementation narrative; ITs/E2E/k6 as oracles; no unchecked agent merges
+            </td>
+          </tr>
+          <tr>
+            <td>Communication</td>
+            <td>This package, README, video</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Scenario A — three core bullets</h2>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Core</th><th>Proof</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Resource-constrained booking</td>
+            <td><code>POST /appointments</code>, <code>BookingHappyPathIT</code></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Real-time availability (same rules)</td>
+            <td><code>GET …/availability</code>, <code>SchedulingPolicy</code></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Confirmed record</td>
+            <td><code>appointment</code> table, 201 body</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Pre-submit checklist</h2>
+      <ul class="checklist">
+        <li>Remote accessible to reviewers</li>
+        <li><code>docker compose up -d</code> + <code>./gradlew test</code> green (Docker required)</li>
+        <li>README Demo UUIDs match Flyway seed</li>
+        <li>Video recorded per video-outline.html</li>
+        <li>SDD exported from system-design.html if PDF required</li>
+        <li>Optional: <code>e2e</code> API journeys green with bootRun</li>
+        <li>Optional: k6 P2 green + overlap audit 0 rows (see perf-run)</li>
+        <li>No secrets in repo</li>
+      </ul>
+
+      <h2>Optional differentiators</h2>
+      <table>
+        <thead>
+          <tr><th>Topic</th><th>Link</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>E2E runbook</td><td><a href="../e2e-run.md">e2e-run.md</a></td></tr>
+          <tr><td>Perf runbook</td><td><a href="../perf-run.md">perf-run.md</a></td></tr>
+          <tr><td>Perf plan</td><td><a href="../api-performance-test-plan.md">api-performance-test-plan.md</a></td></tr>
+        </tbody>
+      </table>
+    </main>
+  </body>
+</html>
