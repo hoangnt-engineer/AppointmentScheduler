@@ -6,10 +6,16 @@ import {
   expectStatus,
   parseJson,
 } from "../support/api-client.js";
+import { keycloakEnabled } from "../support/auth.js";
+import { ownerTokenForVehicle } from "../support/owner-token.js";
 import { bookForJourney } from "../support/journey-booking.js";
 
 test.describe("J7 — Cancel frees capacity", () => {
+  test.describe.configure({ tag: "@oauth" });
+  test.skip(!keycloakEnabled(), "cancel requires JWT (E2E_KEYCLOAK=1)");
+
   test("book cancel bookable again", async () => {
+    const token = await ownerTokenForVehicle(DEMO.vehicleAlex);
     let appointmentId: string;
     let slot: string;
 
@@ -21,7 +27,7 @@ test.describe("J7 — Cancel frees capacity", () => {
     });
 
     await test.step("step 2: cancel → CANCELLED", async () => {
-      const res = await apiFetch(`/api/v1/appointments/${appointmentId}/cancel`, { method: "POST" });
+      const res = await apiFetch(`/api/v1/appointments/${appointmentId}/cancel`, { method: "POST", token });
       await expectStatus(res, 200, "step 2 cancel");
       const body = await parseJson<{ status: string }>(res);
       expect(body.status).toBe("CANCELLED");

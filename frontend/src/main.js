@@ -109,11 +109,10 @@ function selectedVehicle() {
 }
 
 function listCustomerId() {
-  const user = getSessionUser();
-  if (user?.customerId) {
+  if (!getAccessToken()) {
     return undefined;
   }
-  return document.getElementById("guestCustomerId").value || selectedVehicle()?.customerId;
+  return undefined;
 }
 
 function updateAuthUi() {
@@ -148,9 +147,9 @@ function updateAuthUi() {
     guestBlock.hidden = false;
     signedBlock.hidden = true;
     welcome.hidden = true;
-    guestCustomerWrap.hidden = false;
-    bookHint.textContent = "Guest booking — no login required. Sign in to scope the list to your account.";
-    listHint.textContent = "Guest: list uses the customer filter below (or the selected vehicle’s customer).";
+    guestCustomerWrap.hidden = true;
+    bookHint.textContent = "Guest booking — no login required. Sign in to view, cancel, or reschedule appointments.";
+    listHint.textContent = "Sign in required — appointments are scoped to your OAuth customer_id (JWT).";
   }
   repopulateVehicleSelect();
 }
@@ -227,7 +226,7 @@ function appointmentActions(appointment) {
   const wrap = document.createElement("div");
   wrap.className = "appt-actions";
 
-  if (appointment.status !== "CANCELLED") {
+  if (appointment.status !== "CANCELLED" && getAccessToken()) {
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.className = "btn-secondary btn-sm";
@@ -288,6 +287,10 @@ function appointmentActions(appointment) {
 }
 
 async function refreshAppointments() {
+  if (!getAccessToken()) {
+    showFlash("Sign in to view your appointments.", "warn");
+    return;
+  }
   const data = await apiJson(listPath(listCustomerId()));
   const list = document.getElementById("appointmentList");
   const empty = document.getElementById("listEmpty");

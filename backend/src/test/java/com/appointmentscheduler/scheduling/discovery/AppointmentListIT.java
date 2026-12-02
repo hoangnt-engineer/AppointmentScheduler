@@ -20,7 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-/** F3-4 / FR-023: caller-scoped appointment list GET. */
+/** F3-4 / FR-023: JWT-scoped appointment list GET. */
 @AutoConfigureMockMvc
 class AppointmentListIT extends AbstractIntegrationTest {
 
@@ -31,18 +31,20 @@ class AppointmentListIT extends AbstractIntegrationTest {
     @Autowired ObjectMapper objectMapper;
 
     @Test
-    void anonymousListWithoutCustomerIdReturns400() throws Exception {
+    void anonymousListReturns403() throws Exception {
         mockMvc.perform(get(BookingTestSupport.bookingPath()))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
     }
 
     @Test
-    void listByCustomerIdIncludesBookedAppointment() throws Exception {
+    void jwtListIncludesOwnersBookedAppointment() throws Exception {
         UUID appointmentId = bookOilAt(SLOT, DemoIds.VEHICLE);
         mockMvc.perform(
                         get(BookingTestSupport.bookingPath())
-                                .param("customerId", DemoIds.CUSTOMER.toString()))
+                                .header(
+                                        "Authorization",
+                                        "Bearer " + TestJwtTokens.validBearerWithCustomerId(DemoIds.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.appointments").isArray())
                 .andExpect(jsonPath("$.appointments[*].id")
@@ -74,12 +76,17 @@ class AppointmentListIT extends AbstractIntegrationTest {
     @Test
     void cancelledStatusFilterReturnsCancelledOnly() throws Exception {
         UUID appointmentId = bookOilAt("2030-11-21T09:00:00Z", DemoIds.VEHICLE);
-        mockMvc.perform(post(BookingTestSupport.cancelPath(appointmentId))).andExpect(status().isOk());
+        mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
+                .andExpect(status().isOk());
 
         mockMvc.perform(
                         get(BookingTestSupport.bookingPath())
-                                .param("customerId", DemoIds.CUSTOMER.toString())
-                                .param("status", "CANCELLED"))
+                                .param("status", "CANCELLED")
+                                .header(
+                                        "Authorization",
+                                        "Bearer " + TestJwtTokens.validBearerWithCustomerId(DemoIds.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.appointments[*].id").value(hasItem(appointmentId.toString())))
                 .andExpect(jsonPath("$.appointments[?(@.id == '%s')].status".formatted(appointmentId))
@@ -87,8 +94,10 @@ class AppointmentListIT extends AbstractIntegrationTest {
 
         mockMvc.perform(
                         get(BookingTestSupport.bookingPath())
-                                .param("customerId", DemoIds.CUSTOMER.toString())
-                                .param("status", "CONFIRMED"))
+                                .param("status", "CONFIRMED")
+                                .header(
+                                        "Authorization",
+                                        "Bearer " + TestJwtTokens.validBearerWithCustomerId(DemoIds.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.appointments[*].id")
                         .value(not(hasItem(appointmentId.toString()))));

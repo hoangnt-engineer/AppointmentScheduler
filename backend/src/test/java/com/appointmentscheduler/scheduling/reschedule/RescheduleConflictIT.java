@@ -35,6 +35,9 @@ class RescheduleConflictIT extends AbstractIntegrationTest {
 
         mockMvc.perform(
                         post(BookingTestSupport.reschedulePath(movableId))
+                                .header(
+                                        "Authorization",
+                                        "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER_2))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         BookingTestSupport.rescheduleExplicitPairJson(
@@ -42,7 +45,11 @@ class RescheduleConflictIT extends AbstractIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("BOOKING_CONFLICT"));
 
-        mockMvc.perform(get(BookingTestSupport.appointmentPath(movableId)))
+        mockMvc.perform(
+                        get(BookingTestSupport.appointmentPath(movableId))
+                                .header(
+                                        "Authorization",
+                                        "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER_2)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.startTime").value(T2));
     }
@@ -51,10 +58,14 @@ class RescheduleConflictIT extends AbstractIntegrationTest {
     void rescheduleCancelledAppointmentReturns409() throws Exception {
         UUID appointmentId =
                 bookExplicit("2030-11-16T09:00:00Z", DemoIds.TECHNICIAN_2, DemoIds.BAY_2, DemoIds.VEHICLE);
-        mockMvc.perform(post(BookingTestSupport.cancelPath(appointmentId))).andExpect(status().isOk());
+        mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
+                .andExpect(status().isOk());
 
         mockMvc.perform(
                         post(BookingTestSupport.reschedulePath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(BookingTestSupport.rescheduleJson("2030-11-16T14:00:00Z")))
                 .andExpect(status().isConflict())

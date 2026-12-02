@@ -37,6 +37,7 @@ class CancelIdempotencyIT extends AbstractIntegrationTest {
 
         mockMvc.perform(
                         post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER))
                                 .header("Idempotency-Key", IDEM_KEY + "-first"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
@@ -52,6 +53,9 @@ class CancelIdempotencyIT extends AbstractIntegrationTest {
         MvcResult first =
                 mockMvc.perform(
                                 post(BookingTestSupport.cancelPath(appointmentId))
+                                        .header(
+                                                "Authorization",
+                                                "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER))
                                         .header("Idempotency-Key", key))
                         .andExpect(status().isOk())
                         .andReturn();
@@ -60,7 +64,10 @@ class CancelIdempotencyIT extends AbstractIntegrationTest {
         String appointmentIdJson =
                 JsonPath.read(firstBody, "$.id");
 
-        mockMvc.perform(post(BookingTestSupport.cancelPath(appointmentId)).header("Idempotency-Key", key))
+        mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER))
+                                .header("Idempotency-Key", key))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(appointmentIdJson))
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
@@ -73,11 +80,15 @@ class CancelIdempotencyIT extends AbstractIntegrationTest {
         String key = IDEM_KEY + "-mismatch";
 
         mockMvc.perform(
-                        post(BookingTestSupport.cancelPath(appointmentA)).header("Idempotency-Key", key))
+                        post(BookingTestSupport.cancelPath(appointmentA))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER))
+                                .header("Idempotency-Key", key))
                 .andExpect(status().isOk());
 
         mockMvc.perform(
-                        post(BookingTestSupport.cancelPath(appointmentB)).header("Idempotency-Key", key))
+                        post(BookingTestSupport.cancelPath(appointmentB))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER))
+                                .header("Idempotency-Key", key))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
     }

@@ -60,10 +60,17 @@ test.describe("CR2 — Real-time availability check", () => {
     expect(data.bookable).toBe(false);
   });
 
-  test("conflict F1-9: after cancel, slot bookable again", async () => {
+  test("conflict F1-9: after cancel, slot bookable again", async ({}, testInfo) => {
+    testInfo.skip(
+      process.env.E2E_KEYCLOAK !== "1",
+      "cancel requires JWT (E2E_KEYCLOAK=1)"
+    );
+    const { ownerTokenForVehicle } = await import("../support/owner-token.js");
+    const { DEMO } = await import("../support/demo-ids.js");
+    const token = await ownerTokenForVehicle(DEMO.vehicleAlex);
     const { startTime, body } = await bookForJourney("cr2-after-cancel");
     const id = String(body.id);
-    await apiFetch(`/api/v1/appointments/${id}/cancel`, { method: "POST" });
+    await apiFetch(`/api/v1/appointments/${id}/cancel`, { method: "POST", token });
 
     const check = await apiFetch(availabilityCheckPath(DEMO.serviceTypeOil, startTime));
     const data = await parseJson<{ bookable: boolean }>(check);

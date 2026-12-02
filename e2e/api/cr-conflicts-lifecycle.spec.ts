@@ -46,15 +46,19 @@ test.describe("CR — Conflicts and lifecycle", () => {
     await expectProblemCode(res, 404, "NOT_FOUND", "CR cancel unknown");
   });
 
-  test("F5-4 reschedule cancelled → APPOINTMENT_NOT_CONFIRMABLE", async () => {
+  test("F5-4 reschedule cancelled → APPOINTMENT_NOT_CONFIRMABLE", async ({}, testInfo) => {
+    testInfo.skip(process.env.E2E_KEYCLOAK !== "1", "cancel/reschedule require JWT");
+    const { ownerTokenForVehicle } = await import("../support/owner-token.js");
+    const token = await ownerTokenForVehicle(DEMO.vehicleAlex);
     const { body } = await bookForJourney("cr-resched-cancel");
     const id = String(body.id);
-    await apiFetch(`/api/v1/appointments/${id}/cancel`, { method: "POST" });
+    await apiFetch(`/api/v1/appointments/${id}/cancel`, { method: "POST", token });
 
     const dest = await firstAvailableSlot("cr-resched-dest", 1);
     const res = await apiFetch(`/api/v1/appointments/${id}/reschedule`, {
       method: "POST",
       body: { startTime: dest },
+      token,
     });
     await expectProblemCode(res, 409, "APPOINTMENT_NOT_CONFIRMABLE", "CR reschedule cancelled");
   });

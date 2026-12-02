@@ -12,6 +12,28 @@ public final class BookingTestSupport {
 
     private BookingTestSupport() {}
 
+    public static UUID customerIdForVehicle(UUID vehicleId) {
+        if (DemoIds.VEHICLE.equals(vehicleId)) {
+            return DemoIds.CUSTOMER;
+        }
+        if (DemoIds.VEHICLE_2.equals(vehicleId)) {
+            return DemoIds.CUSTOMER_2;
+        }
+        throw new IllegalArgumentException("No demo customer for vehicle " + vehicleId);
+    }
+
+    public static String bearerForCustomer(UUID customerId) {
+        try {
+            return TestJwtTokens.validBearerWithCustomerId(customerId);
+        } catch (Exception failure) {
+            throw new IllegalStateException("Failed to sign test JWT", failure);
+        }
+    }
+
+    public static String bearerForVehicle(UUID vehicleId) {
+        return bearerForCustomer(customerIdForVehicle(vehicleId));
+    }
+
     public static String bookingPath() {
         return BOOKING_PATH;
     }

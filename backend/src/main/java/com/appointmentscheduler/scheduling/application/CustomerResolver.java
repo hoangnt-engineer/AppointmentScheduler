@@ -1,12 +1,7 @@
 package com.appointmentscheduler.scheduling.application;
 
-import com.appointmentscheduler.config.SchedulingProperties;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 
 /**
@@ -16,12 +11,6 @@ import org.springframework.stereotype.Service;
 public class CustomerResolver {
 
     private static final String JWT_CUSTOMER_ID_CLAIM = "customer_id";
-
-    private final boolean enforceCustomerScopedAccess;
-
-    public CustomerResolver(SchedulingProperties schedulingProperties) {
-        this.enforceCustomerScopedAccess = schedulingProperties.enforceCustomerScopedAccess();
-    }
 
     public UUID resolve(UUID requestCustomerId, UUID vehicleOwnerCustomerId) {
         Optional<UUID> tokenCustomer = customerIdFromAccessToken();
@@ -36,42 +25,22 @@ public class CustomerResolver {
         return vehicleOwnerCustomerId;
     }
 
-    /** FR-023 / F3-5: list calls need JWT customer or explicit {@code customerId} query param. */
+    /** FR-023: list is scoped to the JWT {@code customer_id} (OAuth owner). */
     public UUID resolveForAppointmentList(UUID queryCustomerId) {
-        Optional<UUID> tokenCustomer = customerIdFromAccessToken();
-        if (tokenCustomer.isPresent()) {
-            if (queryCustomerId != null && !queryCustomerId.equals(tokenCustomer.get())) {
-                throw SchedulingProblemException.validationError(
-                        "customerId does not match the authenticated customer");
-            }
-            return tokenCustomer.get();
-        }
-        if (enforceCustomerScopedAccess) {
-            throw SchedulingProblemException.accessDenied(
-                    "Authentication with customer_id claim is required");
-        }
-        if (queryCustomerId == null) {
+        UUID tokenCustomer =
+                customerIdFromAccessToken()
+                        .orElseThrow(
+                                () -> SchedulingProblemException.accessDenied(
+                                        "Authentication with customer_id claim is required"));
+        if (queryCustomerId != null && !queryCustomerId.equals(tokenCustomer)) {
             throw SchedulingProblemException.validationError(
-                    "customerId query parameter is required when the call is unauthenticated");
+                    "customerId does not match the authenticated customer");
         }
-        return queryCustomerId;
+        return tokenCustomer;
     }
 
     private static Optional<UUID> customerIdFromAccessToken() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (!(authentication instanceof JwtAuthenticationToken jwtAuth)) {
-            return Optional.empty();
-        }
-        Jwt jwt = jwtAuth.getToken();
-        String raw = jwt.getClaimAsString(JWT_CUSTOMER_ID_CLAIM);
-        if (raw == null || raw.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(UUID.fromString(raw.trim()));
-        } catch (IllegalArgumentException invalidUuid) {
-            throw SchedulingProblemException.validationError("JWT customer_id claim must be a valid UUID");
-        }
+        return AppointmentCallerPolicy.customerIdFromAccessToken();
     }
 
     private static void requireMatchesVehicle(UUID resolvedCustomerId, UUID vehicleOwnerCustomerId) {

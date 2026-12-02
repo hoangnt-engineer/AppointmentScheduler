@@ -38,9 +38,14 @@ class CancelAppointmentRulesIT extends AbstractIntegrationTest {
     @Test
     void secondCancelIsIdempotent200() throws Exception {
         UUID appointmentId = bookOilAt(SLOT);
-        mockMvc.perform(post(BookingTestSupport.cancelPath(appointmentId))).andExpect(status().isOk());
+        mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
+                .andExpect(status().isOk());
 
-        mockMvc.perform(post(BookingTestSupport.cancelPath(appointmentId)))
+        mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"))
                 .andExpect(jsonPath("$.id").value(appointmentId.toString()));

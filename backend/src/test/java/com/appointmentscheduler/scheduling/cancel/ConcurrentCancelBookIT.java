@@ -99,7 +99,10 @@ class ConcurrentCancelBookIT extends AbstractIntegrationTest {
             throws Exception {
         ready.countDown();
         start.await(30, TimeUnit.SECONDS);
-        return mockMvc.perform(post(BookingTestSupport.cancelPath(appointmentId))).andReturn();
+        return mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
+                .andReturn();
     }
 
     private static MvcResult runParallelBook(

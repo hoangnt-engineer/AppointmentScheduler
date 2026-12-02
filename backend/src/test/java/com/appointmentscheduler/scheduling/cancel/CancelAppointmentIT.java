@@ -43,11 +43,15 @@ class CancelAppointmentIT extends AbstractIntegrationTest {
 
         String appointmentId = objectMapper.readTree(booked.getResponse().getContentAsString()).get("id").asText();
 
-        mockMvc.perform(get(BookingTestSupport.appointmentPath(java.util.UUID.fromString(appointmentId))))
+        mockMvc.perform(
+                        get(BookingTestSupport.appointmentPath(java.util.UUID.fromString(appointmentId)))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
-        mockMvc.perform(post(BookingTestSupport.cancelPath(java.util.UUID.fromString(appointmentId))))
+        mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(java.util.UUID.fromString(appointmentId)))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
 

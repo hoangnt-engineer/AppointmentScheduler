@@ -31,7 +31,9 @@ class CancelPolicyIT extends AbstractIntegrationTest {
     void cancelConfirmedAppointmentReturns200WithCancelledStatus() throws Exception {
         UUID appointmentId = bookAutoAt(SLOT);
 
-        mockMvc.perform(post(BookingTestSupport.cancelPath(appointmentId)))
+        mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(appointmentId.toString()))
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
@@ -53,7 +55,10 @@ class CancelPolicyIT extends AbstractIntegrationTest {
     @Test
     void afterCancelExplicitResourcesCanBeRebooked() throws Exception {
         UUID appointmentId = bookAutoAt(SLOT);
-        mockMvc.perform(post(BookingTestSupport.cancelPath(appointmentId))).andExpect(status().isOk());
+        mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
+                .andExpect(status().isOk());
 
         mockMvc.perform(
                         post(BookingTestSupport.bookingPath())

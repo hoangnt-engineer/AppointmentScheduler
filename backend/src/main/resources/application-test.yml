@@ -22,6 +22,7 @@ management:
 
 scheduling:
   turnover-minutes: 0
+  enforce-customer-scoped-access: true
   enforce-opening-hours: false
   auto-assign-strategy: lowest
   rate-limit-enabled: false

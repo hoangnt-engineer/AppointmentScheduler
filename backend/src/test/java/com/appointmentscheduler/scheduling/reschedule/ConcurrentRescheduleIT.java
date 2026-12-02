@@ -65,9 +65,25 @@ class ConcurrentRescheduleIT extends AbstractIntegrationTest {
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
             Future<MvcResult> first =
-                    pool.submit(() -> runParallelReschedule(mockMvc, idA, body, ready, start));
+                    pool.submit(
+                            () ->
+                                    runParallelReschedule(
+                                            mockMvc,
+                                            idA,
+                                            body,
+                                            BookingTestSupport.customerIdForVehicle(DemoIds.VEHICLE),
+                                            ready,
+                                            start));
             Future<MvcResult> second =
-                    pool.submit(() -> runParallelReschedule(mockMvc, idB, body, ready, start));
+                    pool.submit(
+                            () ->
+                                    runParallelReschedule(
+                                            mockMvc,
+                                            idB,
+                                            body,
+                                            BookingTestSupport.customerIdForVehicle(DemoIds.VEHICLE_2),
+                                            ready,
+                                            start));
             assertThat(ready.await(30, TimeUnit.SECONDS)).isTrue();
             start.countDown();
             List<MvcResult> results = new ArrayList<>();
@@ -80,12 +96,20 @@ class ConcurrentRescheduleIT extends AbstractIntegrationTest {
     }
 
     private static MvcResult runParallelReschedule(
-            MockMvc mockMvc, UUID appointmentId, String body, CountDownLatch ready, CountDownLatch start)
+            MockMvc mockMvc,
+            UUID appointmentId,
+            String body,
+            UUID ownerCustomerId,
+            CountDownLatch ready,
+            CountDownLatch start)
             throws Exception {
         ready.countDown();
         start.await(30, TimeUnit.SECONDS);
         return mockMvc.perform(
                         post(BookingTestSupport.reschedulePath(appointmentId))
+                                .header(
+                                        "Authorization",
+                                        "Bearer " + BookingTestSupport.bearerForCustomer(ownerCustomerId))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(body))
                 .andReturn();

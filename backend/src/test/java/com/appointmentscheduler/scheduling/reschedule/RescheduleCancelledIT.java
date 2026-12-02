@@ -34,7 +34,10 @@ class RescheduleCancelledIT extends AbstractIntegrationTest {
     void rescheduleCancelledWithWrongCustomerReturns403() throws Exception {
         UUID appointmentId =
                 bookExplicit(T1, DemoIds.TECHNICIAN_2, DemoIds.BAY_2, DemoIds.VEHICLE);
-        mockMvc.perform(post(BookingTestSupport.cancelPath(appointmentId))).andExpect(status().isOk());
+        mockMvc.perform(
+                        post(BookingTestSupport.cancelPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
+                .andExpect(status().isOk());
 
         mockMvc.perform(
                         post(BookingTestSupport.reschedulePath(appointmentId))

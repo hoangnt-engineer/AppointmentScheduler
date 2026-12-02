@@ -34,13 +34,16 @@ class RescheduleAppointmentIT extends AbstractIntegrationTest {
 
         mockMvc.perform(
                         post(BookingTestSupport.reschedulePath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(BookingTestSupport.rescheduleJson(T2)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.startTime").value(T2))
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
-        mockMvc.perform(get(BookingTestSupport.appointmentPath(appointmentId)))
+        mockMvc.perform(
+                        get(BookingTestSupport.appointmentPath(appointmentId))
+                                .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.startTime").value(T2));
 

@@ -47,6 +47,7 @@ springdoc:
 
 scheduling:
   turnover-minutes: 0
+  enforce-customer-scoped-access: true
   enforce-opening-hours: true
   auto-assign-strategy: least_loaded
   rate-limit-enabled: true

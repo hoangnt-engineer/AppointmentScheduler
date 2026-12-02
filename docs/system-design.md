@@ -247,7 +247,9 @@ Weekly **local** open/close per dealership (`dealership_opening_hours`). A candi
 
 **Contact attributes:** `customer.phone_number` and `customer.email` (Flyway V6) hold demo contact data for SMS/email channels. They are **not** exposed as `customerId` on appointments; lookup by phone remains a future customer-service API if needed.
 
-**Resolution order:** JWT `customer_id` → optional body `customerId` (UUID) → vehicle owner. Mismatch → reject. Anonymous booking allowed for assessment; stricter production path in [production-hardening.md](./production-hardening.md).
+**Resolution order (book):** JWT `customer_id` → optional body `customerId` (UUID) → vehicle owner. Mismatch → reject. Anonymous **POST book** remains allowed (FR-011a).
+
+**List / GET / cancel / reschedule:** require `Authorization: Bearer` with JWT claim `customer_id` equal to the appointment’s `customer_id`; otherwise **403** `ACCESS_DENIED`.
 
 ---
 
