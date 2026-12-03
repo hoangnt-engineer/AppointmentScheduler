@@ -37,6 +37,7 @@ This repo **does not vendor** those projects; `submission.css` implements a **su
 3. Enable **Background graphics** so callouts and table headers print correctly.
 4. Prefer **A4**; margins match CSS `@page` (≈18mm top, 16mm sides).
 5. For long SDD, print `system-design.html` separately from `technical-reference.html`.
+6. **Keyloop Part 1 upload:** export `system-design.html` even if the repo links HTML — portals often want a file attachment.
 
 ## CSS components (use in HTML)
 

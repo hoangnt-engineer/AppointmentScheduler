@@ -2,7 +2,7 @@
 
 **Audience**: Keyloop technical reviewers · **Scenario**: A (Unified Service Scheduler) · **Role signal**: Senior Java / Spring / PostgreSQL backend.
 
-**Start here**: [docs/submission/index.html](./submission/index.html) — maps the Keyloop brief to files in this repo.
+**Start here**: [docs/submission/final-submission.html](./submission/final-submission.html) — compliance hub, 15-min gate, form notes. Index: [docs/submission/index.html](./submission/index.html).
 
 ## What reviewers should see first
 
@@ -21,7 +21,7 @@
 | **Half-open time** | `[start, end)` + tests for adjacent vs overlap | Correct temporal logic |
 | **Shop floor** | Opening hours + turnover buffer (FR-024/025) | Shows domain beyond CRUD; still testable |
 | **Integrator safety** | Idempotency-Key, Problem Details stable codes | Production API hygiene |
-| **Security honesty** | Anonymous for demo; `production-hardening.md` | Knows assessment vs production boundary |
+| **Security honesty** | Guest book (FR-011a); JWT for list/cancel/reschedule; `production-hardening.md` | Assessment minimum vs owner-scoped lifecycle |
 | **Observability** | `booking.conflicts`, structured logs, health | NFR-002 without over-building |
 
 ## Mapping to Keyloop Scenario A
@@ -39,13 +39,15 @@ P4 cancel/reschedule and discovery APIs show **product thinking** without blocki
 
 ## Suggested 5–10 min video storyboard
 
-1. Problem: double-book tech or bay (30s).
-2. Architecture diagram: layers + `SchedulingPolicy` (1 min).
-3. Demo: GET availability → POST book → show DB row (2 min).
-4. Demo or test output: parallel POST → one 409 (1 min).
-5. Mention shop hours / turnover / idempotency (1 min).
-6. AI collaboration: Spec Kit + tasks + tests first (30s).
-7. Learnings: pessimistic locks vs exclusion; re-validate at book (1 min).
+Aligned with [video-outline.html](./submission/video-outline.html):
+
+1. Intro + Scenario A (45s).
+2. SDD / hexagonal layers + `SchedulingPolicy` (90s).
+3. **Gate demo** — guest cURL: availability → book → 409 (no Keycloak) (2 min).
+4. **Optional** — PKCE + JWT list/cancel, labeled senior extension (45s).
+5. `gradlew test` + concurrency ITs (45s).
+6. AI collaboration — direct, verify, own (1–2 min).
+7. Learnings + honest scope (BFF, gateway 429, admin stubs) (1 min).
 
 ## If time is short before submission
 

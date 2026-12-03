@@ -43,6 +43,7 @@
           <li><a href="#candidate-checklist">Checklist</a></li>
           <li><a href="#doc-map">Doc map</a></li>
           <li><a href="#form">Submission form</a></li>
+          <li><a href="#submit-day">Submit day</a></li>
         </ul>
       </nav>
 
@@ -59,7 +60,7 @@
           <p>
             <strong>Executive summary.</strong> This repository delivers Scenario&nbsp;A as a production-shaped
             <strong>Unified Service Scheduler</strong>: dual-resource booking (qualified technician + service bay for the
-            full job duration), real-time availability, optimistic concurrency with database-backed overlap prevention,
+            full job duration), real-time availability, pessimistic locking with database-backed overlap prevention,
             and a confirmed appointment record. Design and NFRs are documented in the System Design Document; behavior is
             proven by Gradle integration tests, optional Playwright E2E journeys, and k6 performance scenarios with SQL
             overlap audit. <strong>Guest booking</strong> remains for integrators (FR-011a); <strong>OAuth JWT</strong>
@@ -294,16 +295,26 @@ docker compose up -d
 
         <h2 id="candidate-checklist">Candidate pre-submit checklist</h2>
         <ul class="checklist">
-          <li>Git remote URL ready for Keyloop form (clone access verified)</li>
-          <li><code>docker compose up -d</code> + <code>./gradlew test</code> green on a clean machine</li>
-          <li>SDD exported PDF from <a href="system-design.html">system-design.html</a> if required by portal</li>
-          <li>Video recorded per <a href="video-outline.html">video-outline.html</a> (5–10 min, AI segment 1–2 min)</li>
-          <li>Video upload URL attached to submission</li>
+          <li><strong>Fresh-clone dry run</strong> — new folder, <code>git clone</code>, compose, <code>gradlew test</code>, guest cURL → <code>409</code> (15-min gate, no Keycloak)</li>
+          <li>Git remote URL on form matches the repo you cloned; reviewer access works</li>
+          <li>SDD PDF from <a href="system-design.html">system-design.html</a> (Print → PDF per <a href="REPORT-STYLE.md">REPORT-STYLE.md</a>)</li>
+          <li>Video per <a href="video-outline.html">video-outline.html</a>: <strong>gate demo first</strong>, JWT/PKCE labeled optional depth, AI 1–2 min</li>
+          <li>Video on <strong>unlisted HTTPS</strong> (e.g. YouTube); open link in <strong>incognito</strong> before submit</li>
+          <li>Honest scope mentioned (see <a href="candidate-brief.html">candidate-brief.html</a> § Honest scope)</li>
           <li>No secrets or <code>.env</code> in repository</li>
           <li>Demo cURL uses future UTC slots (README / 2030+ pattern)</li>
-          <li>Video mentions: guest book vs JWT for “my appointments” (see <a href="video-outline.html">video-outline</a>)</li>
-          <li>Keycloak realm re-imported if testing PKCE after realm JSON changes</li>
+          <li>Keycloak realm re-imported if PKCE demo fails after realm JSON changes</li>
+          <li><strong>Freeze docs</strong> after submit cutoff — only fix broken clone/tests, not polish churn</li>
         </ul>
+
+        <h2 id="submit-day">Submit day run sheet</h2>
+        <ol class="logic-steps">
+          <li>Morning: fresh-clone dry run (checklist above).</li>
+          <li>Export SDD PDF; open <code>final-submission.html</code> in browser for form field copy-paste.</li>
+          <li>Submit form: repo URL, SDD PDF, video link, <a href="#form">notes for reviewer</a> text.</li>
+          <li>If video not ready: submit repo + SDD on cutoff; add video URL within <strong>24 hours</strong> (do not hold Git).</li>
+          <li>Post-submit: record only if dry run failed — no SDD/diagram rewrites unless correcting an error.</li>
+        </ol>
 
         <h2 id="doc-map">Documentation map (final set)</h2>
         <table class="doc-map">

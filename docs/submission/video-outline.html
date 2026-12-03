@@ -23,8 +23,9 @@
     </nav>
     <main class="content">
       <p class="lead">
-        Aligns with Keyloop deliverable #3: intro, design, implementation, <strong>AI story (1–2 min)</strong>,
-        demo, learnings. Record in English.
+        Keyloop deliverable #3: intro, design, <strong>Scenario A gate demo</strong>, tests, AI story (1–2 min),
+        learnings. Record in English. Say explicitly: <strong>OAuth segment is senior extension, not required for the
+        three bullets.</strong>
       </p>
 
       <div class="segment">
@@ -33,62 +34,75 @@
         <ul>
           <li>
             “I'm <strong>Tran Nhat Hoang</strong>, a senior Java backend engineer in Ho Chi Minh City. I work
-            daily on Spring Boot services, PostgreSQL, and REST APIs — recently in banking and global product
-            engineering.”
+            daily on Spring Boot, PostgreSQL, and REST APIs.”
           </li>
           <li>
-            “I chose <strong>Scenario A, the Unified Service Scheduler</strong> — replacing manual workshop
-            booking when both a <strong>technician</strong> and <strong>service bay</strong> must be free for the
-            full job.”
+            “<strong>Scenario A — Unified Service Scheduler</strong>: both a <strong>technician</strong> and
+            <strong>service bay</strong> must be free for the <strong>full job duration</strong>.”
           </li>
           <li>
-            “I implemented the <strong>backend</strong>: REST on PostgreSQL. The client is cURL, OpenAPI, and
-            automated tests — matching the assessment's backend option.”
+            “I delivered the <strong>backend</strong> with cURL, OpenAPI, and integration tests — Part 2 backend
+            option.”
           </li>
         </ul>
       </div>
 
       <div class="segment">
-        <p class="time">0:45–2:15 — System design walkthrough (required)</p>
+        <p class="time">0:45–2:15 — System design (required)</p>
         <p>
-          Show <a href="system-design.html#s21">system-design.html</a> or
-          <a href="../architecture/index.html">architecture/index.html</a>.
+          Show <a href="system-design.html#s21">system-design.html §2.1</a> or
+          <a href="../architecture/backend-context-map.html">backend-context-map.html</a> (guest vs JWT toggle).
         </p>
         <ol>
-          <li>Two resources, not a single calendar — real dealership constraint.</li>
-          <li>Clean Architecture: domain rules → <code>SchedulingPolicy</code> → book vs availability services.</li>
-          <li>Same policy on GET and POST — avoids availability/book drift (common production bug).</li>
-          <li>Concurrency: ordered pessimistic locks + overlap; optional DB EXCLUDE → 409.</li>
-          <li>Documented assumptions in SDD §1.2 where the brief was ambiguous.</li>
+          <li>Two resources — not a single calendar.</li>
+          <li>Hexagonal layers: <code>adapter.in.web</code> → <code>application</code> → <code>domain</code> → <code>adapter.out.persistence</code>.</li>
+          <li><code>SchedulingPolicy</code> shared by availability GET and book POST (FR-010a).</li>
+          <li>Pessimistic locks + overlap → <code>409 BOOKING_CONFLICT</code>; optional PostgreSQL EXCLUDE (V4).</li>
+          <li>Assumptions documented in SDD §1.2.</li>
         </ol>
       </div>
 
       <div class="segment">
-        <p class="time">2:15–4:30 — Application demo (required)</p>
-        <p>Prep: <code>docker compose up -d</code>, <code>./gradlew bootRun</code> (JDBC :5433).</p>
+        <p class="time">2:15–4:00 — Demo: Scenario A <strong>gate</strong> (required — no login)</p>
+        <p>Prep: <code>docker compose up -d</code>, <code>./gradlew bootRun</code> (JDBC :5433). <strong>Do not</strong> start Keycloak for this block.</p>
         <table>
           <thead>
             <tr><th>Step</th><th>Action</th><th>Say</th></tr>
           </thead>
           <tbody>
             <tr><td>1</td><td>curl health</td><td>API + DB ready</td></tr>
-            <tr><td>2</td><td>GET availability (README UUIDs)</td><td>Real-time slots — same rules as book</td></tr>
+            <tr><td>2</td><td>GET availability (README UUIDs)</td><td>Same rules as book — advisory read path</td></tr>
             <tr><td>3</td><td>GET availability/check</td><td>Pre-confirm check</td></tr>
-            <tr><td>4</td><td>POST book (auto-assign)</td><td>201 — technician, bay, appointment id persisted</td></tr>
-            <tr><td>5</td><td>POST same slot again</td><td>409 BOOKING_CONFLICT — no double book</td></tr>
-            <tr><td>6</td><td>Optional</td><td>Swagger UI or parallel POST / IT clip</td></tr>
-            <tr><td>7</td><td>Optional PKCE</td><td>Demo UI sign-in → “My appointments” → cancel; guest can book without login (<a href="oidc-pkce-login.html">oidc-pkce-login.html</a>)</td></tr>
+            <tr><td>4</td><td>POST book (guest, no Bearer)</td><td>201 — persisted appointment with tech + bay</td></tr>
+            <tr><td>5</td><td>POST same slot again</td><td>409 — no double book (FR-009)</td></tr>
           </tbody>
         </table>
+        <p><strong>Say:</strong> “This satisfies the Keyloop minimum without any OAuth.”</p>
       </div>
 
       <div class="segment">
-        <p class="time">4:30–5:30 — Testing &amp; execution (required highlights)</p>
+        <p class="time">4:00–4:45 — Demo: optional senior extension (JWT / PKCE)</p>
+        <p>
+          <strong>Label on camera:</strong> “Optional — not part of Scenario A gate.”
+        </p>
+        <table>
+          <thead>
+            <tr><th>Step</th><th>Action</th><th>Say</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>6</td><td>Demo UI PKCE or dev token</td><td>List / cancel need JWT <code>customer_id</code> UUID</td></tr>
+            <tr><td>7</td><td>Contrast with step 4</td><td>Guest can still book; lifecycle is owner-scoped</td></tr>
+          </tbody>
+        </table>
+        <p>Detail: <a href="oidc-pkce-login.html">oidc-pkce-login.html</a>.</p>
+      </div>
+
+      <div class="segment">
+        <p class="time">4:45–5:30 — Testing (required highlights)</p>
         <ul>
-          <li><code>./gradlew test</code> — Testcontainers Postgres; core business logic.</li>
-          <li>Call out <code>ConcurrentBookingIT</code>, booking happy path, idempotency.</li>
-          <li>Optional: E2E <code>npm run test:api</code> — black-box journeys.</li>
-          <li>Optional: k6 P2 — 1×201, N×409, overlap audit 0 rows (ties to perf work on past projects).</li>
+          <li><code>./gradlew test</code> — Testcontainers Postgres; primary Keyloop gate.</li>
+          <li><code>ConcurrentBookingIT</code>, idempotency, <code>CustomerScopedAccessIT</code> for JWT ownership.</li>
+          <li>Optional name-drop only: E2E <code>npm run test:api</code>, k6 P2 (1×201, N×409).</li>
         </ul>
       </div>
 
@@ -97,42 +111,41 @@
         <p><strong>Suggested script:</strong></p>
         <ul>
           <li>
-            “Keyloop asks us to engineer <em>with</em> AI. I use <strong>Cursor</strong> daily at work for
-            implementation, refactoring, and tests — same here.”
+            “Keyloop asks us to engineer <em>with</em> AI. I use <strong>Cursor</strong> and <strong>Spec Kit</strong>
+            like in production.”
           </li>
           <li>
-            “<strong>Design phase:</strong> Spec Kit turned Scenario A into spec, plan, OpenAPI. AI drafted
-            options; I locked decisions in the spec — half-open intervals, pessimistic locking, idempotency —
-            documented in SDD section 11.”
+            “<strong>Design:</strong> AI proposed options; I locked half-open intervals, pessimistic locks, idempotency
+            replay rules in the spec and SDD §11.”
           </li>
           <li>
-            “<strong>Build phase:</strong> Cursor applied tasks file-by-file. I treated
-            <code>gradlew test</code> and OpenAPI as truth — if AI drifted from FR-010a or weakened concurrency
-            tests, I rejected or rewrote it.”
+            “<strong>Build:</strong> I treated <code>gradlew test</code> and OpenAPI as oracles — rejected AI drift on
+            FR-010a, concurrency, and JWT ownership.”
           </li>
+          <li><em>“I direct and verify; I own what ships.”</em></li>
+        </ul>
+      </div>
+
+      <div class="segment">
+        <p class="time">7:00–8:15 — Learnings &amp; honest scope (required)</p>
+        <ul>
+          <li>Pessimistic locks for clear 409s vs opaque serializable failures.</li>
+          <li>Availability is advisory; POST re-validates under lock.</li>
+          <li>Balancing Keyloop minimum vs extensions (hours, turnover, E2E, k6).</li>
           <li>
-            <em>“I direct and verify; I own what ships — same as reviewing 180+ PRs in production teams.”</em>
+            <strong>Not claiming prod-ready:</strong> no BFF, gateway 429 at edge not in-app, admin stubs —
+            <a href="candidate-brief.html">candidate-brief.html</a>.
           </li>
         </ul>
       </div>
 
       <div class="segment">
-        <p class="time">7:00–8:30 — Learnings &amp; challenges (required)</p>
+        <p class="time">8:15–8:45 — Close</p>
         <ul>
-          <li>Choosing pessimistic locks for clear 409s vs optimistic retries — familiar from high-contention APIs.</li>
-          <li>Availability is advisory; POST must re-validate — demo stale check vs race.</li>
-          <li>Balancing Keyloop minimum vs shop realism (hours, turnover, E2E, k6).</li>
-          <li>Local Docker port 5433 and Testcontainers ergonomics for reviewers.</li>
-        </ul>
-      </div>
-
-      <div class="segment">
-        <p class="time">8:30–9:00 — Close</p>
-        <ul>
-          <li>Recap three Scenario A bullets met.</li>
+          <li>Recap three Scenario A bullets (book, availability, record).</li>
           <li>
-            Point reviewers to <a href="index.html">docs/submission/</a>,
-            <a href="candidate-brief.html">candidate-brief.html</a>, and README.
+            Reviewers start at <a href="final-submission.html">final-submission.html</a> — 15-min gate, then optional
+            depth.
           </li>
           <li>Thank you.</li>
         </ul>
@@ -140,10 +153,12 @@
 
       <h2>Recording checklist</h2>
       <ul class="checklist">
-        <li>1080p, readable terminal font (18pt+)</li>
+        <li>1080p, terminal font 18pt+</li>
         <li>Mic check; quiet room</li>
-        <li>Slot times 2030+ UTC in cURL</li>
-        <li>Upload link ready for submission form</li>
+        <li>cURL slots 2030+ UTC (README pattern)</li>
+        <li>Gate demo (steps 1–5) before JWT segment</li>
+        <li>Upload <strong>unlisted</strong> YouTube (or HTTPS); test link in <strong>incognito</strong></li>
+        <li>Paste video URL on Keyloop form; repo already on <code>main</code></li>
       </ul>
     </main>
   </body>
