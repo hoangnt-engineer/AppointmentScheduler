@@ -37,6 +37,7 @@
           <li><a href="#scenario">Scenario A</a></li>
           <li><a href="#part1">Part 1 SDD</a></li>
           <li><a href="#part2">Part 2 code</a></li>
+          <li><a href="#auth">Auth &amp; customer</a></li>
           <li><a href="#evaluation">Evaluation</a></li>
           <li><a href="#reviewer">Quick path</a></li>
           <li><a href="#candidate-checklist">Checklist</a></li>
@@ -61,7 +62,9 @@
             full job duration), real-time availability, optimistic concurrency with database-backed overlap prevention,
             and a confirmed appointment record. Design and NFRs are documented in the System Design Document; behavior is
             proven by Gradle integration tests, optional Playwright E2E journeys, and k6 performance scenarios with SQL
-            overlap audit.
+            overlap audit. <strong>Guest booking</strong> remains for integrators (FR-011a); <strong>OAuth JWT</strong>
+            (<code>customer_id</code> = customer UUID) is required to list, view, cancel, or reschedule appointments
+            (<code>CustomerScopedAccessIT</code>, demo UI PKCE).
           </p>
         </div>
 
@@ -75,8 +78,12 @@
             <span class="label">Requirements traceability</span>
           </div>
           <div class="kpi">
-            <span class="value">V1–V5</span>
-            <span class="label">Flyway schema &amp; indexes</span>
+            <span class="value">V1–V6</span>
+            <span class="label">Flyway schema &amp; contacts</span>
+          </div>
+          <div class="kpi">
+            <span class="value">JWT</span>
+            <span class="label">List / get / cancel / reschedule</span>
           </div>
           <div class="kpi">
             <span class="value">~15&nbsp;min</span>
@@ -188,7 +195,7 @@
             <tr><td>Observability strategy</td><td class="met">Met</td><td><a href="system-design.html#s103">§10.3</a> (health, metrics, logging; tracing noted as future)</td></tr>
             <tr><td>GenAI in design phase</td><td class="met">Met</td><td><a href="system-design.html#s11">§11</a></td></tr>
             <tr><td>Build for the future (NFR)</td><td class="met">Met</td><td><a href="system-design.html#s10">§10</a>, <a href="system-design.html#s93">§9.3 perf</a></td></tr>
-            <tr><td>Documented assumptions</td><td class="met">Met</td><td><a href="system-design.html#s12a">§1.2</a></td></tr>
+            <tr><td>Documented assumptions</td><td class="met">Met</td><td><a href="system-design.html#s12a">§1.2</a> · <a href="system-design.html#s0e">executive summary</a></td></tr>
           </tbody>
         </table>
 
@@ -199,11 +206,41 @@
           </thead>
           <tbody>
             <tr><td>RESTful API</td><td class="met">Met</td><td><code>/api/v1</code> · openapi.yaml · springdoc</td></tr>
-            <tr><td>Persistent database</td><td class="met">Met</td><td>PostgreSQL 16 · Flyway V1–V5</td></tr>
+            <tr><td>Persistent database</td><td class="met">Met</td><td>PostgreSQL 16 · Flyway V1–V6 (V6 customer contact attrs)</td></tr>
+            <tr><td>Customer ownership (OAuth)</td><td class="met">Met</td><td>JWT <code>customer_id</code> · <code>AppointmentCallerPolicy</code> · <a href="oidc-pkce-login.html">PKCE doc</a></td></tr>
             <tr><td>Mock/stub client layer</td><td class="met">Met</td><td>README cURL · ITs · optional e2e/</td></tr>
             <tr><td>README build / run / test</td><td class="met">Met</td><td><a href="../../README.md">README.md</a></td></tr>
             <tr><td>README AI Collaboration Narrative</td><td class="met">Met</td><td>README § AI Collaboration Narrative</td></tr>
             <tr><td>Tests — core business logic</td><td class="met">Met</td><td><code>./gradlew test</code> (booking, availability, concurrency, idempotency)</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="auth">Authentication &amp; customer model</h2>
+        <table>
+          <thead>
+            <tr><th>Surface</th><th>Rule</th><th>Evidence</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Book + availability</td>
+              <td><strong>Anonymous allowed</strong> (optional Bearer for vehicle-owner match, FR-006a)</td>
+              <td>README cURL · <code>BookingCustomerResolutionIT</code> · J1</td>
+            </tr>
+            <tr>
+              <td>List / GET one / cancel / reschedule</td>
+              <td><strong>JWT required</strong> — claim <code>customer_id</code> (UUID) must equal appointment owner</td>
+              <td><code>CustomerScopedAccessIT</code> · <code>AppointmentListIT</code> · E2E @oauth</td>
+            </tr>
+            <tr>
+              <td>API <code>customerId</code></td>
+              <td>Opaque <strong>party UUID</strong> (not phone/email); contacts in DB V6 only</td>
+              <td><a href="system-design.html">SDD §4.5</a> · <a href="../production-hardening.md">production-hardening.md</a></td>
+            </tr>
+            <tr>
+              <td>Demo login</td>
+              <td>Keycloak OIDC <strong>code + PKCE</strong>; realm maps user → customer UUID</td>
+              <td><a href="oidc-pkce-login.html">oidc-pkce-login.html</a> · demo UI · Swagger Authorize</td>
+            </tr>
           </tbody>
         </table>
 
@@ -233,12 +270,27 @@
         </table>
 
         <h2 id="reviewer">Reviewer quick path (~15 minutes)</h2>
+        <p>
+          <strong>Scenario A gate (no Keycloak required):</strong> prove dual-resource booking, advisory
+          availability, and <code>409</code> on conflict. OAuth is <em>optional senior depth</em>, not part of this
+          timer.
+        </p>
         <pre><code>git clone &lt;repository-url&gt; &amp;&amp; cd AppointmentScheduler
 docker compose up -d
 ./gradlew test
 ./gradlew bootRun
-# README: GET availability → check → POST book → duplicate POST → 409</code></pre>
-        <p>Optional: <code>cd e2e &amp;&amp; npm ci &amp;&amp; npm run test:api</code> · k6 via <a href="../perf-run.md">perf-run.md</a>.</p>
+# GATE — guest, no Bearer:
+#   GET availability → check → POST book → duplicate POST → 409
+# (exact UUIDs and cURL in README quickstart)</code></pre>
+        <h3>Optional — JWT lifecycle (~+10 min)</h3>
+        <pre><code>docker compose --profile keycloak up -d
+# SPRING_PROFILES_ACTIVE=keycloak · PKCE UI or dev token
+# GET list · POST cancel — customer_id claim must match owner</code></pre>
+        <p>
+          Walkthrough: <a href="oidc-pkce-login.html">oidc-pkce-login.html</a>.
+          E2E: <code>E2E_KEYCLOAK=1 npm run test:oauth</code> in <code>e2e/</code>.
+          Load tests: <a href="../perf-run.md">perf-run.md</a>.
+        </p>
 
         <h2 id="candidate-checklist">Candidate pre-submit checklist</h2>
         <ul class="checklist">
@@ -249,6 +301,8 @@ docker compose up -d
           <li>Video upload URL attached to submission</li>
           <li>No secrets or <code>.env</code> in repository</li>
           <li>Demo cURL uses future UTC slots (README / 2030+ pattern)</li>
+          <li>Video mentions: guest book vs JWT for “my appointments” (see <a href="video-outline.html">video-outline</a>)</li>
+          <li>Keycloak realm re-imported if testing PKCE after realm JSON changes</li>
         </ul>
 
         <h2 id="doc-map">Documentation map (final set)</h2>
@@ -304,8 +358,8 @@ docker compose up -d
             </tr>
             <tr>
               <td><a href="oidc-pkce-login.html">oidc-pkce-login.html</a></td>
-              <td>Optional JWT</td>
-              <td>OAuth 2.0 code + PKCE (UI &amp; Swagger); password grant dev-only</td>
+              <td>OAuth / JWT</td>
+              <td>PKCE demo UI; lifecycle APIs need <code>customer_id</code> claim (UUID); password grant dev-only</td>
             </tr>
             <tr>
               <td><a href="page-template.html">page-template.html</a></td>
@@ -326,12 +380,12 @@ docker compose up -d
             <tr><td>Repository URL</td><td><em>Your git remote</em></td></tr>
             <tr><td>System design</td><td>Link or PDF from <code>docs/submission/system-design.html</code></td></tr>
             <tr><td>Video</td><td><em>Your hosted video URL</em></td></tr>
-            <tr><td>Notes for reviewer</td><td>Start: <code>docs/submission/final-submission.html</code> or README</td></tr>
+            <tr><td>Notes for reviewer</td><td>Start <code>docs/submission/final-submission.html</code> → guest book + availability without login; list/GET/cancel/reschedule need Keycloak profile + JWT <code>customer_id</code> (UUID). Gate: <code>gradlew test</code>.</td></tr>
           </tbody>
         </table>
 
         <p class="meta" style="margin-top: 2rem">
-          Package version: final · Keyloop brief 01/01/25 V1.0 · Tran Nhat Hoang · Style:
+          Package version: final (Dec 2026, JWT ownership + V6 contacts) · Keyloop brief 01/01/25 V1.0 · Tran Nhat Hoang · Style:
           <a href="REPORT-STYLE.md">REPORT-STYLE.md</a> · Template: <a href="page-template.html">page-template.html</a>
         </p>
       </main>

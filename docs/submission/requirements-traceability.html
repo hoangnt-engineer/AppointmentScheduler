@@ -290,11 +290,11 @@
             </tr>
             <tr>
               <td class="req-id">FR-006a</td>
-              <td>Customer resolution: JWT → body customerId → vehicle owner; must match vehicle</td>
+              <td>Party UUID in JWT/body; book resolution order; list/GET/cancel/reschedule JWT-only owner check</td>
               <td class="status-met">Met</td>
-              <td><code>CustomerResolver</code>, <code>AuthJwtIT</code> stack</td>
-              <td><code>BookingCustomerResolutionIT</code>, <code>JwtResourceServerIT</code>; J4</td>
-              <td><a href="system-design.html#s5">SDD §5 auth</a></td>
+              <td><code>CustomerResolver</code>, <code>AppointmentCallerPolicy</code></td>
+              <td><code>BookingCustomerResolutionIT</code>, <code>CustomerScopedAccessIT</code>; J4, J9 @oauth</td>
+              <td><a href="system-design.html#s4">SDD §4 customer</a></td>
             </tr>
             <tr>
               <td class="req-id">FR-006b</td>
@@ -433,7 +433,7 @@
             </tr>
             <tr>
               <td class="req-id">FR-018a</td>
-              <td>Cancel ownership same as book</td>
+              <td>Cancel requires JWT <code>customer_id</code> matching owner (same policy as GET/list/reschedule)</td>
               <td class="status-p4">Met</td>
               <td><code>AppointmentCallerPolicy</code></td>
               <td><code>CancelPolicyIT</code>, <code>CustomerScopedAccessIT</code></td>
@@ -482,10 +482,10 @@
             </tr>
             <tr>
               <td class="req-id">FR-023</td>
-              <td>GET list appointments for caller / customer filter + status</td>
+              <td>GET list appointments for JWT-scoped customer + status</td>
               <td class="status-should">SHOULD met</td>
-              <td><code>ListAppointmentsService</code></td>
-              <td><code>AppointmentListIT</code>; J9, J14</td>
+              <td><code>ListAppointmentsService</code>, <code>CustomerResolver</code></td>
+              <td><code>AppointmentListIT</code>; J9 @oauth, J14</td>
             </tr>
           </tbody>
         </table>

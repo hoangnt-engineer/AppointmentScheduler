@@ -111,6 +111,25 @@
         </tbody>
       </table>
 
+      <h2>Honest scope (not claimed as production-ready)</h2>
+      <ul>
+        <li>
+          <strong>No BFF</strong> — integrators call the API directly; demo UI is optional, not a mandated product
+          frontend.
+        </li>
+        <li>
+          <strong>Rate limiting</strong> — <code>429</code> is documented at the <strong>API gateway</strong>, not
+          enforced in Spring for the assessment gate.
+        </li>
+        <li>
+          <strong>Admin resource APIs</strong> — stub controllers without full persistence (beyond Scenario A scope).
+        </li>
+        <li>
+          <strong>JWT lifecycle</strong> — list/cancel/reschedule require owner token by design; guest book remains
+          anonymous for the Keyloop minimum path.
+        </li>
+      </ul>
+
       <h2>Contact (submission)</h2>
       <ul>
         <li>Email: trannhathoang8678@gmail.com</li>

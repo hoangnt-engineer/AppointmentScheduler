@@ -128,6 +128,34 @@ header.doc-header.doc-header--cover .eyebrow {
   margin-bottom: 0;
 }
 
+.sdd-meta {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.sdd-meta th {
+  text-align: left;
+  width: 11rem;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 0.35rem 0.6rem 0.35rem 0;
+  vertical-align: top;
+}
+
+.sdd-meta td {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.doc-purpose {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  max-width: var(--measure);
+}
+
 main.content h2 {
   margin-top: 2rem;
   padding-top: 0.5rem;
@@ -425,6 +453,29 @@ ul.checklist li::before {
   overflow-x: auto;
 }
 
+.arch-embed {
+  margin: 1rem 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b1220;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+}
+
+.arch-embed iframe {
+  display: block;
+  width: 100%;
+  height: min(68vh, 640px);
+  min-height: 420px;
+  border: 0;
+}
+
+p.arch-embed-hint {
+  margin: 0.35rem 0 0.5rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
 .segment {
   background: var(--card);
   border: 1px solid var(--border);
@@ -503,6 +554,10 @@ ul.checklist li::before {
 
   nav.top-nav,
   nav.toc {
+    display: none;
+  }
+
+  .arch-embed {
     display: none;
   }
 

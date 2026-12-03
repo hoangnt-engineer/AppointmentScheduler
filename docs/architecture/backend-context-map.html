@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Scheduler backend — interactive context map</title>
+    <style>
+      :root {
+        --bg: #0b1220;
+        --surface: #121a2e;
+        --surface-2: #1a2540;
+        --border: #2d3a5c;
+        --text: #e8eef9;
+        --muted: #94a3b8;
+        --accent: #60a5fa;
+        --guest: #34d399;
+        --jwt: #fbbf24;
+        --zone-client: rgba(59, 130, 246, 0.12);
+        --zone-edge: rgba(251, 191, 36, 0.1);
+        --zone-api: rgba(16, 185, 129, 0.12);
+        --zone-data: rgba(139, 92, 246, 0.12);
+        --zone-o11y: rgba(148, 163, 184, 0.1);
+        --zone-auth: rgba(249, 115, 22, 0.12);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      [data-theme="light"] {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #64748b;
+        --accent: #2563eb;
+        --guest: #047857;
+        --jwt: #b45309;
+        --zone-client: rgba(37, 99, 235, 0.08);
+        --zone-edge: rgba(245, 158, 11, 0.08);
+        --zone-api: rgba(5, 150, 105, 0.08);
+        --zone-data: rgba(124, 58, 237, 0.08);
+        --zone-o11y: rgba(100, 116, 139, 0.08);
+        --zone-auth: rgba(234, 88, 12, 0.08);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html[data-embed="true"] header.toolbar {
+        padding: 0.5rem 0.75rem;
+      }
+      html[data-embed="true"] .subtitle {
+        display: none;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(1200px 600px at 20% -10%, rgba(37, 99, 235, 0.15), transparent 55%),
+          radial-gradient(900px 500px at 90% 0%, rgba(16, 185, 129, 0.12), transparent 50%), var(--bg);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+      }
+      header.toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1rem;
+        padding: 0.85rem 1.1rem;
+        border-bottom: 1px solid var(--border);
+        background: color-mix(in srgb, var(--surface) 92%, transparent);
+        backdrop-filter: blur(8px);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .subtitle {
+        margin: 0;
+        font-size: 0.82rem;
+        color: var(--muted);
+        flex: 1 1 100%;
+      }
+      .mode-group {
+        display: flex;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px;
+        background: var(--surface-2);
+      }
+      .mode-group button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 0.4rem 0.85rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+      }
+      .mode-group button.active[data-mode="guest"] {
+        background: color-mix(in srgb, var(--guest) 22%, var(--surface));
+        color: var(--guest);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--guest) 45%, transparent);
+      }
+      .mode-group button.active[data-mode="jwt"] {
+        background: color-mix(in srgb, var(--jwt) 22%, var(--surface));
+        color: var(--jwt);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--jwt) 45%, transparent);
+      }
+      .mode-group button.active[data-mode="layers"] {
+        background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+        color: var(--accent);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+      }
+      .toolbar-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-left: auto;
+      }
+      .toolbar-actions button,
+      .toolbar-actions a {
+        font-size: 0.84rem;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        padding: 0.38rem 0.7rem;
+        border-radius: 8px;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      main.layout {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+        gap: 0;
+        min-height: 0;
+      }
+      @media (max-width: 960px) {
+        main.layout {
+          grid-template-columns: 1fr;
+        }
+        aside.inspector {
+          border-left: 0;
+          border-top: 1px solid var(--border);
+          max-height: 280px;
+        }
+      }
+      .canvas-wrap {
+        position: relative;
+        padding: 1rem 1.1rem 1.25rem;
+        min-height: 620px;
+        overflow: auto;
+      }
+      svg.wires {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+      svg.wires path {
+        fill: none;
+        stroke: var(--border);
+        stroke-width: 2;
+        opacity: 0.35;
+        transition: opacity 0.35s, stroke 0.35s, stroke-width 0.35s;
+      }
+      svg.wires path.active-guest {
+        stroke: var(--guest);
+        opacity: 0.95;
+        stroke-width: 2.5;
+        stroke-dasharray: 8 10;
+        animation: flow 1.1s linear infinite;
+      }
+      svg.wires path.active-jwt {
+        stroke: var(--jwt);
+        opacity: 0.95;
+        stroke-width: 2.5;
+        stroke-dasharray: 6 8;
+        animation: flow 0.9s linear infinite;
+      }
+      svg.wires path.active-layer {
+        stroke: var(--accent);
+        opacity: 0.7;
+      }
+      @keyframes flow {
+        to {
+          stroke-dashoffset: -36;
+        }
+      }
+      .zones {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        grid-template-rows: auto auto auto auto auto auto;
+        gap: 0.65rem;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .zone {
+        border: 1px dashed color-mix(in srgb, var(--border) 85%, transparent);
+        border-radius: 14px;
+        padding: 0.65rem;
+        position: relative;
+      }
+      .zone > .zone-label {
+        position: absolute;
+        top: -0.55rem;
+        left: 0.75rem;
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+        color: var(--muted);
+        background: var(--bg);
+        padding: 0 0.35rem;
+      }
+      .zone.clients {
+        grid-column: 1 / 8;
+        grid-row: 1;
+        background: var(--zone-client);
+      }
+      .zone.auth {
+        grid-column: 8 / 13;
+        grid-row: 1;
+        background: var(--zone-auth);
+      }
+      .zone.edge {
+        grid-column: 1 / 13;
+        grid-row: 2;
+        background: var(--zone-edge);
+      }
+      .zone.inbound {
+        grid-column: 1 / 9;
+        grid-row: 3;
+        background: color-mix(in srgb, var(--zone-api) 70%, var(--surface));
+      }
+      .zone.application {
+        grid-column: 1 / 9;
+        grid-row: 4;
+        background: var(--zone-api);
+      }
+      .zone.domain {
+        grid-column: 1 / 9;
+        grid-row: 5;
+        background: color-mix(in srgb, var(--zone-api) 55%, var(--zone-data));
+      }
+      .zone.outbound {
+        grid-column: 1 / 9;
+        grid-row: 6;
+        background: var(--zone-data);
+      }
+      .zone.o11y {
+        grid-column: 9 / 13;
+        grid-row: 3 / 7;
+        background: var(--zone-o11y);
+      }
+      .nodes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: stretch;
+        justify-content: flex-start;
+      }
+      .zone.application .nodes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+      }
+      @media (max-width: 720px) {
+        .zone.application .nodes {
+          grid-template-columns: 1fr;
+        }
+      }
+      .node {
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+        border-radius: 10px;
+        padding: 0.55rem 0.7rem;
+        min-width: 7.5rem;
+        cursor: pointer;
+        text-align: left;
+        color: inherit;
+        font: inherit;
+        transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+        position: relative;
+      }
+      .node:hover,
+      .node:focus-visible {
+        outline: none;
+        transform: translateY(-2px);
+        border-color: var(--accent);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      }
+      .node.selected {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+      }
+      .node .title {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 650;
+        line-height: 1.25;
+      }
+      .node .tag {
+        display: inline-block;
+        margin-top: 0.25rem;
+        font-size: 0.68rem;
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      .node.stack {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.45rem;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: default;
+      }
+      .node.stack .layer {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.55rem 0.5rem;
+        background: var(--surface);
+        cursor: pointer;
+        transition: transform 0.15s, border-color 0.2s;
+      }
+      .node.stack .layer:hover,
+      .node.stack .layer.selected {
+        border-color: var(--accent);
+        transform: translateY(-2px);
+      }
+      .node.stack .layer .title {
+        font-size: 0.78rem;
+      }
+      .node.db {
+        min-width: 10rem;
+      }
+      aside.inspector {
+        border-left: 1px solid var(--border);
+        background: color-mix(in srgb, var(--surface) 96%, transparent);
+        padding: 1rem 1.1rem;
+        overflow-y: auto;
+      }
+      aside.inspector h2 {
+        margin: 0 0 0.35rem;
+        font-size: 1rem;
+      }
+      aside.inspector .role {
+        margin: 0 0 0.75rem;
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+      aside.inspector ul {
+        margin: 0.5rem 0 0;
+        padding-left: 1.1rem;
+        font-size: 0.88rem;
+      }
+      aside.inspector li {
+        margin-bottom: 0.35rem;
+      }
+      aside.inspector code {
+        font-size: 0.8rem;
+        background: color-mix(in srgb, var(--border) 35%, transparent);
+        padding: 0.1rem 0.35rem;
+        border-radius: 4px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        margin-top: 0.75rem;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+      .legend .swatch {
+        width: 22px;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--border);
+      }
+      .legend .swatch.guest {
+        background: var(--guest);
+      }
+      .legend .swatch.jwt {
+        background: var(--jwt);
+      }
+      .pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--guest);
+        display: inline-block;
+        animation: pulse 1.4s ease infinite;
+      }
+      html[data-mode="jwt"] .pulse-dot {
+        background: var(--jwt);
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.35;
+          transform: scale(0.85);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.15);
+        }
+      }
+      html[data-embed="true"] footer {
+        display: none;
+      }
+      html:not([data-embed="true"]) footer {
+        padding: 0.6rem 1.1rem;
+        font-size: 0.8rem;
+        color: var(--muted);
+        border-top: 1px solid var(--border);
+      }
+      html:not([data-embed="true"]) footer a {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div>
+        <h1>Spring Boot scheduling context</h1>
+        <p class="subtitle">SDD §2.1 — hexagonal boundaries, guest book vs JWT lifecycle APIs</p>
+      </div>
+      <div class="mode-group" role="tablist" aria-label="Traffic highlight mode">
+        <button type="button" class="active" data-mode="guest" role="tab" aria-selected="true">Guest book</button>
+        <button type="button" data-mode="jwt" role="tab" aria-selected="false">JWT lifecycle</button>
+        <button type="button" data-mode="layers" role="tab" aria-selected="false">Clean layers</button>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" id="theme-toggle" title="Toggle light/dark">Theme</button>
+        <a id="fullscreen-link" href="backend-context-map.html" target="_blank" rel="noreferrer">Open full ↗</a>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="canvas-wrap" aria-label="Architecture map">
+        <svg class="wires" aria-hidden="true"></svg>
+        <div class="zones">
+          <section class="zone clients" data-zone="clients">
+            <span class="zone-label">Clients (stub / optional)</span>
+            <div class="nodes">
+              <button type="button" class="node" data-id="curl" data-anchor>
+                <span class="title">cURL / quickstart</span>
+                <span class="tag">Part 2 gate</span>
+              </button>
+              <button type="button" class="node" data-id="it" data-anchor>
+                <span class="title">Integration tests</span>
+                <span class="tag">Testcontainers</span>
+              </button>
+              <button type="button" class="node" data-id="oai" data-anchor>
+                <span class="title">OpenAPI contract</span>
+                <span class="tag">spec-first</span>
+              </button>
+              <button type="button" class="node" data-id="ui" data-anchor>
+                <span class="title">Demo UI</span>
+                <span class="tag">PKCE · Vite</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="zone auth" data-zone="auth">
+            <span class="zone-label">OIDC (Keycloak profile)</span>
+            <div class="nodes">
+              <button type="button" class="node" data-id="kc" data-anchor>
+                <span class="title">Keycloak realm</span>
+                <span class="tag">customer_id UUID</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="zone edge" data-zone="edge">
+            <span class="zone-label">Edge — production pattern</span>
+            <div class="nodes">
+              <button type="button" class="node" data-id="gw" data-anchor>
+                <span class="title">API gateway</span>
+                <span class="tag">rate limit → 429</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="zone inbound" data-zone="inbound">
+            <span class="zone-label">adapter.in.web — inbound</span>
+            <div class="nodes">
+              <button type="button" class="node" data-id="web" data-anchor>
+                <span class="title">REST controllers</span>
+                <span class="tag">RFC 7807 · DTOs</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="zone application" data-zone="application">
+            <span class="zone-label">application — use cases</span>
+            <div class="nodes">
+              <button type="button" class="node" data-id="app" data-anchor>
+                <span class="title">*AppointmentService</span>
+                <span class="tag">Book · Cancel · Availability</span>
+              </button>
+              <button type="button" class="node" data-id="pol" data-anchor>
+                <span class="title">SchedulingPolicy</span>
+                <span class="tag">FR-010a</span>
+              </button>
+              <button type="button" class="node" data-id="caller" data-anchor>
+                <span class="title">AppointmentCallerPolicy</span>
+                <span class="tag">JWT owner</span>
+              </button>
+              <button type="button" class="node" data-id="cr" data-anchor>
+                <span class="title">CustomerResolver</span>
+                <span class="tag">FR-006a</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="zone domain" data-zone="domain">
+            <span class="zone-label">domain — pure rules</span>
+            <div class="nodes">
+              <button type="button" class="node" data-id="dom" data-anchor>
+                <span class="title">domain</span>
+                <span class="tag">Overlap · Eligibility · ShopHours</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="zone o11y" data-zone="o11y">
+            <span class="zone-label">Observability</span>
+            <div class="nodes">
+              <button type="button" class="node" data-id="act" data-anchor>
+                <span class="title">Actuator</span>
+                <span class="tag">health / ready</span>
+              </button>
+              <button type="button" class="node" data-id="met" data-anchor>
+                <span class="title">Micrometer</span>
+                <span class="tag">booking.conflicts</span>
+              </button>
+              <button type="button" class="node" data-id="log" data-anchor>
+                <span class="title">JSON logs</span>
+                <span class="tag">structured</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="zone outbound" data-zone="outbound">
+            <span class="zone-label">adapter.out.persistence + database</span>
+            <div class="nodes">
+              <button type="button" class="node" data-id="jpa" data-anchor>
+                <span class="title">adapter.out.persistence</span>
+                <span class="tag">JPA · FOR UPDATE</span>
+              </button>
+              <button type="button" class="node db" data-id="pg" data-anchor>
+                <span class="title">PostgreSQL 16</span>
+                <span class="tag">Flyway V1–V6 · EXCLUDE</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div class="legend">
+          <span><span class="pulse-dot"></span> Live path for selected mode</span>
+          <span><span class="swatch guest"></span> Guest book &amp; availability</span>
+          <span><span class="swatch jwt"></span> Bearer JWT (list · GET · cancel · reschedule)</span>
+          <span>Click any block for implementation notes</span>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-live="polite">
+        <h2 id="inspector-title">adapter.in.web</h2>
+        <p class="role" id="inspector-role">HTTP boundary — DTO validation, Problem Details, idempotency headers.</p>
+        <ul id="inspector-bullets">
+          <li>Guest: <code>POST /appointments</code>, availability GETs without Bearer.</li>
+          <li>JWT: resource server validates <code>customer_id</code> before lifecycle handlers.</li>
+          <li><code>AppointmentCallerPolicy</code> enforces owner match → 403 <code>ACCESS_DENIED</code>.</li>
+        </ul>
+      </aside>
+    </main>
+
+    <footer>
+      Monorepo map: <a href="index.html">architecture/index.html</a> · PKCE sequence:
+      <a href="demo-login-sequence.html">demo-login-sequence.html</a>
+    </footer>
+
+    <script>
+      (function () {
+        const params = new URLSearchParams(location.search);
+        if (params.get("embed") === "1") {
+          document.documentElement.setAttribute("data-embed", "true");
+          const full = document.getElementById("fullscreen-link");
+          if (full) full.style.display = "none";
+        }
+
+        const storedTheme = (() => {
+          try {
+            return localStorage.getItem("sdd-arch-theme");
+          } catch (_) {
+            return null;
+          }
+        })();
+        const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+        document.documentElement.setAttribute("data-theme", storedTheme || (prefersLight ? "light" : "dark"));
+
+        const INSPECTOR = {
+          curl: {
+            title: "cURL / quickstart",
+            role: "Assessment Part 2 client stub — no product frontend required.",
+            bullets: [
+              "README flow: availability → check → POST book → duplicate → 409.",
+              "Traffics through gateway in production pattern; may hit API directly in dev.",
+            ],
+          },
+          it: {
+            title: "Integration tests",
+            role: "Primary Keyloop gate — in-process Spring tests with Testcontainers Postgres.",
+            bullets: [
+              "<code>CustomerScopedAccessIT</code>, <code>ConcurrentBookingIT</code>, idempotency ITs.",
+              "Bypass gateway; exercise <code>adapter.in.web</code> directly.",
+            ],
+          },
+          oai: {
+            title: "OpenAPI contract",
+            role: "Contract-first boundary — springdoc exposes live spec from controllers.",
+            bullets: [
+              "Dashed link: spec documents the HTTP port, not a separate runtime.",
+              "Stable Problem Details <code>code</code> fields for integrators.",
+            ],
+          },
+          ui: {
+            title: "Demo UI",
+            role: "Optional Vite SPA — PKCE against Keycloak, proxies /api to Spring.",
+            bullets: [
+              "Guest: book without sign-in.",
+              "Signed-in: list / cancel / reschedule with Bearer token.",
+              '<a href="demo-login-sequence.html">Interactive login sequence diagram</a>.',
+            ],
+          },
+          gw: {
+            title: "API gateway",
+            role: "Edge concern — rate limiting returns 429 before JVM work.",
+            bullets: [
+              "Documented in production-hardening; not mandatory for local <code>gradlew test</code>.",
+              "Demo UI and cURL represent external integrators.",
+            ],
+          },
+          kc: {
+            title: "Keycloak realm",
+            role: "Optional Compose profile — issues JWT with <code>customer_id</code> user attribute (UUID).",
+            bullets: [
+              "Not required to pass guest book path (FR-011a).",
+              "Required for lifecycle APIs and @oauth E2E journeys.",
+            ],
+          },
+          web: {
+            title: "adapter.in.web",
+            role: "Inbound adapter — controllers, DTOs, RFC 7807 exception mapping.",
+            bullets: [
+              "Guest: POST book + availability endpoints.",
+              "JWT: list, GET by id, cancel, reschedule require Bearer.",
+              "<code>AppointmentCallerPolicy</code> + <code>CustomerResolver</code>.",
+            ],
+          },
+          app: {
+            title: "application services",
+            role: "Use cases orchestrate transactions — book, cancel, reschedule, availability.",
+            bullets: [
+              "<code>BookAppointmentService</code>: single TX, locks, overlap, insert.",
+              "<code>FindAvailabilityService</code>: read-only, no locks.",
+            ],
+          },
+          pol: {
+            title: "SchedulingPolicy",
+            role: "Single rule module shared by check and book (FR-010a).",
+            bullets: [
+              "Eligibility, shop hours, turnover, half-open overlap.",
+              "Prevents availability/book drift — common production bug class.",
+            ],
+          },
+          dom: {
+            title: "domain",
+            role: "Pure Java — unit tested without Spring.",
+            bullets: [
+              "<code>IntervalOverlap</code>, eligibility, <code>ShopHours</code> value types.",
+              "No Spring or JPA in <code>scheduling.domain</code>.",
+            ],
+          },
+          cr: {
+            title: "CustomerResolver",
+            role: "Resolves booking customer: JWT → body UUID → vehicle owner.",
+            bullets: [
+              "List endpoints use JWT claim only (no guest query list).",
+              "Mismatch with vehicle owner → reject at book time.",
+            ],
+          },
+          caller: {
+            title: "AppointmentCallerPolicy",
+            role: "JWT ownership gate for lifecycle operations.",
+            bullets: [
+              "Claim <code>customer_id</code> must equal <code>appointment.customer_id</code>.",
+              "Invoked from cancel, reschedule, list, and GET-by-id paths.",
+            ],
+          },
+          jpa: {
+            title: "adapter.out.persistence",
+            role: "Outbound adapter — JPA repositories, entities, pessimistic locks.",
+            bullets: [
+              "Ordered <code>FOR UPDATE</code> on technician + bay before insert.",
+              "Idempotency fingerprint store (24h).",
+            ],
+          },
+          pg: {
+            title: "PostgreSQL 16",
+            role: "System of record — Flyway migrations, partial indexes, EXCLUDE constraints.",
+            bullets: [
+              "V4: btree_gist exclusion on CONFIRMED rows (defense in depth).",
+              "V6: customer contact columns (not API party id).",
+            ],
+          },
+          act: {
+            title: "Actuator",
+            role: "Health and readiness for orchestration.",
+            bullets: ["Fails readiness when DB unavailable.", "Standard Spring Boot actuator endpoints."],
+          },
+          met: {
+            title: "Micrometer",
+            role: "Metrics — contention signal for operators.",
+            bullets: ["<code>booking.conflicts</code> counter incremented on 409 BOOKING_CONFLICT."],
+          },
+          log: {
+            title: "Structured JSON logs",
+            role: "Request correlation at the web boundary.",
+            bullets: ["Production pattern: ship to centralized logging.", "Local dev: console JSON."],
+          },
+        };
+
+        const EDGES = [
+          { id: "curl-gw", from: "curl", to: "gw" },
+          { id: "ui-gw", from: "ui", to: "gw" },
+          { id: "gw-web", from: "gw", to: "web" },
+          { id: "it-web", from: "it", to: "web", dashed: true },
+          { id: "oai-web", from: "oai", to: "web", dashed: true },
+          { id: "kc-web", from: "kc", to: "web", dashed: true },
+          { id: "web-app", from: "web", to: "app" },
+          { id: "app-pol", from: "app", to: "pol" },
+          { id: "app-caller", from: "app", to: "caller", jwtOnly: true },
+          { id: "app-cr", from: "app", to: "cr" },
+          { id: "pol-dom", from: "pol", to: "dom" },
+          { id: "app-jpa", from: "app", to: "jpa" },
+          { id: "jpa-pg", from: "jpa", to: "pg" },
+          { id: "web-act", from: "web", to: "act", faint: true },
+          { id: "app-met", from: "app", to: "met", faint: true },
+          { id: "web-log", from: "web", to: "log", faint: true },
+          { id: "ui-kc", from: "ui", to: "kc", dashed: true, jwtOnly: true },
+        ];
+
+        const MODE_PATHS = {
+          guest: ["curl-gw", "gw-web", "ui-gw", "web-app", "app-pol", "pol-dom", "app-cr", "app-jpa", "jpa-pg", "it-web"],
+          jwt: ["ui-kc", "kc-web", "ui-gw", "gw-web", "web-app", "app-caller", "app-jpa", "jpa-pg"],
+          layers: ["web-app", "app-pol", "app-caller", "app-cr", "pol-dom", "app-jpa", "jpa-pg"],
+        };
+
+        let mode = "guest";
+        let selectedId = "web";
+
+        const svg = document.querySelector("svg.wires");
+        const canvas = document.querySelector(".canvas-wrap");
+
+        function anchorCenter(el) {
+          const c = canvas.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2 - c.left, y: r.top + r.height / 2 - c.top };
+        }
+
+        function drawWires() {
+          const byId = {};
+          document.querySelectorAll("[data-id][data-anchor]").forEach((el) => {
+            byId[el.dataset.id] = el;
+          });
+          const activeSet = new Set(MODE_PATHS[mode] || []);
+          if (mode === "jwt") activeSet.add("web-app");
+
+          svg.innerHTML = "";
+          EDGES.forEach((edge) => {
+            const a = byId[edge.from];
+            const b = byId[edge.to];
+            if (!a || !b) return;
+            const p1 = anchorCenter(a);
+            const p2 = anchorCenter(b);
+            const midY = (p1.y + p2.y) / 2;
+            const d = `M ${p1.x} ${p1.y} C ${p1.x} ${midY}, ${p2.x} ${midY}, ${p2.x} ${p2.y}`;
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", d);
+            path.dataset.edge = edge.id;
+            if (edge.dashed) path.style.strokeDasharray = "6 8";
+            if (edge.faint) path.style.opacity = "0.22";
+
+            const isActive = activeSet.has(edge.id);
+            if (isActive) {
+              path.classList.add(mode === "jwt" ? "active-jwt" : mode === "guest" ? "active-guest" : "active-layer");
+            }
+            svg.appendChild(path);
+          });
+        }
+
+        function renderInspector(id) {
+          const data = INSPECTOR[id] || INSPECTOR.web;
+          document.getElementById("inspector-title").textContent = data.title;
+          document.getElementById("inspector-role").textContent = data.role;
+          const ul = document.getElementById("inspector-bullets");
+          ul.innerHTML = data.bullets.map((b) => `<li>${b}</li>`).join("");
+        }
+
+        function selectNode(id) {
+          selectedId = id;
+          document.querySelectorAll("[data-id].selected, .layer.selected").forEach((el) => el.classList.remove("selected"));
+          const el = document.querySelector(`[data-id="${id}"]`);
+          if (el) el.classList.add("selected");
+          renderInspector(id);
+        }
+
+        function setMode(next) {
+          mode = next;
+          document.documentElement.setAttribute("data-mode", mode);
+          document.querySelectorAll(".mode-group button").forEach((btn) => {
+            const on = btn.dataset.mode === mode;
+            btn.classList.toggle("active", on);
+            btn.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          if (mode === "jwt" && !["kc", "ui", "web", "caller"].includes(selectedId)) selectNode("web");
+          if (mode === "guest" && selectedId === "caller") selectNode("web");
+          drawWires();
+        }
+
+        document.querySelectorAll(".mode-group button").forEach((btn) => {
+          btn.addEventListener("click", () => setMode(btn.dataset.mode));
+        });
+
+        document.querySelectorAll("[data-id][data-anchor]").forEach((el) => {
+          el.addEventListener("click", () => selectNode(el.dataset.id));
+        });
+
+        document.getElementById("theme-toggle").addEventListener("click", () => {
+          const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+          document.documentElement.setAttribute("data-theme", next);
+          try {
+            localStorage.setItem("sdd-arch-theme", next);
+          } catch (_) {}
+        });
+
+        const ro = new ResizeObserver(() => drawWires());
+        ro.observe(canvas);
+        window.addEventListener("load", () => {
+          selectNode("web");
+          drawWires();
+        });
+        window.addEventListener("resize", drawWires);
+      })();
+    </script>
+  </body>
+</html>

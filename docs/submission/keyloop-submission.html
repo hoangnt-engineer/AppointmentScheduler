@@ -136,13 +136,20 @@
       </table>
 
       <h3>Reviewer quick path (~15 minutes)</h3>
+      <p>
+        <strong>Gate only</strong> — no Keycloak required: <code>gradlew test</code> + README guest cURL →
+        <code>409</code> on double book.
+      </p>
       <pre><code>git clone &lt;your-remote&gt; &amp;&amp; cd AppointmentScheduler
 docker compose up -d
 ./gradlew test
 ./gradlew bootRun
-# README cURL: availability → check → book → second book → 409</code></pre>
-
-      <p><strong>Mocked / stubbed:</strong> No BFF; optional Keycloak; admin CRUD stubs; demo UI optional.</p>
+# README: availability → check → book (guest) → second book → 409</code></pre>
+      <p>
+        <strong>Optional depth:</strong> Keycloak profile + JWT for list/cancel —
+        <a href="final-submission.html#reviewer">final-submission.html § reviewer</a> ·
+        <a href="oidc-pkce-login.html">PKCE doc</a>. No product BFF; admin CRUD stubs.
+      </p>
 
       <h2 id="extended-tests">Extended verification — E2E &amp; performance</h2>
       <p>
@@ -159,7 +166,7 @@ docker compose up -d
           <tr><td>Runner</td><td>Playwright — projects <code>api</code> (J1–J15), optional <code>ui</code> (U1–U4)</td></tr>
           <tr><td>Catalog</td><td><a href="../e2e-user-flows.md">e2e-user-flows.md</a></td></tr>
           <tr><td>Run</td><td><code>docker compose up -d</code> → <code>gradlew bootRun</code> → <code>cd e2e &amp;&amp; npm ci &amp;&amp; npm run test:api</code></td></tr>
-          <tr><td>Proves</td><td>Journeys: guest book, availability race, idempotency, cancel/reschedule, optional JWT</td></tr>
+          <tr><td>Proves</td><td>Guest book + availability; cancel/list/reschedule with <code>E2E_KEYCLOAK=1</code> (@oauth); J4 PKCE</td></tr>
         </tbody>
       </table>
 

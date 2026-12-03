@@ -74,8 +74,8 @@
             </tr>
             <tr>
               <td>Application</td>
-              <td><code>application</code> — *Service, policies</td>
-              <td>Use cases: book, cancel, reschedule, availability, idempotency</td>
+              <td><code>application</code> — *Service, <code>SchedulingPolicy</code>, <code>AppointmentCallerPolicy</code>, <code>CustomerResolver</code></td>
+              <td>Use cases: book, cancel, reschedule, availability, idempotency, JWT ownership</td>
             </tr>
             <tr>
               <td>Domain</td>
@@ -89,55 +89,69 @@
             </tr>
             <tr>
               <td>Config / security</td>
-              <td><code>config</code>, Spring Security OAuth2 resource server</td>
-              <td>Turnover, opening hours flags, optional JWT (<code>keycloak</code> profile)</td>
+              <td><code>config</code> — Spring Security OAuth2 resource server</td>
+              <td>JWT validation (<code>keycloak</code> profile), CORS, rate-limit filter, actuator exposure</td>
             </tr>
           </tbody>
         </table>
 
         <pre class="mermaid">
 flowchart TB
-  subgraph clients [Clients]
+  subgraph clients [Clients — external]
     UI[Demo UI / Playwright]
-    INT[Integrator / k6 / cURL]
+    INT[Integrator · k6 · cURL · IT]
   end
-  subgraph adapters [Inbound adapters]
+  subgraph inbound [adapter.in.web]
     DC[DealershipController]
     AC[AvailabilityController]
     APC[AppointmentController]
-    ADM[AdminResourceController hidden]
+    ADM[AdminResourceController]
   end
-  subgraph app [Application services]
+  subgraph application [application]
     FAS[FindAvailabilityService]
     BAS[BookAppointmentService]
     CAS[CancelAppointmentService]
     RAS[RescheduleAppointmentService]
     POL[SchedulingPolicy]
+    ACP[AppointmentCallerPolicy]
+    CR[CustomerResolver]
     RPR[ResourcePairResolver]
     IDEM[IdempotencyService]
   end
-  subgraph out [Outbound]
-    PG[(PostgreSQL 16)]
+  subgraph domain [domain]
+    DOM[Overlap · Eligibility · ShopHours]
   end
-  clients --> adapters
-  DC --> app
+  subgraph outbound [adapter.out.persistence]
+    REPO[JPA repositories]
+  end
+  subgraph database [Database]
+    PG[(PostgreSQL 16 · Flyway)]
+  end
+  clients --> inbound
+  DC --> FAS
   AC --> FAS
   APC --> BAS
   APC --> CAS
   APC --> RAS
+  APC --> ACP
   FAS --> POL
-  FAS --> RPR
   BAS --> POL
+  BAS --> CR
   BAS --> RPR
   BAS --> IDEM
-  app --> PG
+  POL --> DOM
+  FAS --> REPO
+  BAS --> REPO
+  CAS --> REPO
+  RAS --> REPO
+  REPO --> PG
         </pre>
 
         <h3>Runtime &amp; deployment shape</h3>
         <ul>
           <li><strong>API</strong>: Spring Boot 3, port 8080 (dev) or 8085 (<code>app-perf</code> compose).</li>
-          <li><strong>Database</strong>: PostgreSQL 16 via Flyway migrations <code>V1</code>–<code>V5</code>.</li>
-          <li><strong>Auth</strong>: Default profile allows anonymous book/list; <code>keycloak</code> profile validates JWT and enforces <code>customer_id</code> on mismatched owner when token present (FR-011a, FR-018a).</li>
+          <li><strong>Database</strong>: PostgreSQL 16 via Flyway migrations <code>V1</code>–<code>V6</code> (V6 customer contact attributes).</li>
+          <li><strong>Auth</strong>: Anonymous <strong>book</strong> and availability (FR-011a). List, GET by id, cancel, and reschedule require Bearer JWT with <code>customer_id</code> matching the appointment owner (<code>AppointmentCallerPolicy</code>, <code>CustomerResolver</code>). Keycloak profile + PKCE demo: <a href="oidc-pkce-login.html">oidc-pkce-login.html</a>.</li>
           <li><strong>Observability</strong>: Micrometer counter <code>booking.conflicts</code>; Actuator health.</li>
         </ul>
 
@@ -242,6 +256,7 @@ erDiagram
             <tr><td>V3</td><td>Demo dealership Mon–Fri 08:00–17:00 Europe/London opening hours</td></tr>
             <tr><td>V4</td><td>btree_gist exclusion constraints on CONFIRMED appointments</td></tr>
             <tr><td>V5</td><td>Indexes for customer list (FR-023) and dealership availability window</td></tr>
+            <tr><td>V6</td><td>Nullable unique <code>phone_number</code> / <code>email</code> on <code>customer</code> (contacts only — not API <code>customerId</code>)</td></tr>
           </tbody>
         </table>
 
@@ -564,8 +579,8 @@ erDiagram
             </tr>
             <tr>
               <td><strong>J4</strong></td>
-              <td>Optional JWT</td>
-              <td>Guest 201; bad token 401; owner JWT 201; wrong owner 403/400</td>
+              <td>JWT on book (FR-011a)</td>
+              <td>Guest book 201; bad token 401; owner JWT book 201; wrong owner 403</td>
               <td>FR-011a</td>
             </tr>
             <tr>
@@ -591,9 +606,9 @@ erDiagram
           <tbody>
             <tr><td>J7</td><td>Cancel frees slot (F4)</td><td>POST book → POST cancel → check/book again</td></tr>
             <tr><td>J8</td><td>Reschedule (F5)</td><td>book T1 → reschedule T2 → conflict on T1</td></tr>
-            <tr><td>J9</td><td>Customer list (F3)</td><td>GET list scoped by customer / JWT</td></tr>
+            <tr><td>J9</td><td>Customer list (F3)</td><td>GET list — JWT <code>customer_id</code> only (@oauth)</td></tr>
             <tr><td>J11</td><td>Discover catalog (F0)</td><td>GET dealership, types, availability; 404 unknown dealer</td></tr>
-            <tr><td>J12</td><td>Get by id (F3)</td><td>POST book → GET /{id}</td></tr>
+            <tr><td>J12</td><td>Get by id (F3)</td><td>POST book → GET /{id} with owner JWT (@oauth)</td></tr>
             <tr><td>J13</td><td>Cancel idempotent (F4-3)</td><td>double cancel → still CANCELLED</td></tr>
             <tr><td>J14</td><td>List filters (F3-4)</td><td>status=CANCELLED vs CONFIRMED query params</td></tr>
             <tr><td>J15</td><td>Explicit pair (F2-B)</td><td>POST with both technicianId and serviceBayId</td></tr>
@@ -606,7 +621,7 @@ erDiagram
             <tr><th>Journey</th><th>Actor</th><th>Path through system</th></tr>
           </thead>
           <tbody>
-            <tr><td>U1</td><td>Guest</td><td>Demo UI → availability widget → book → list by customer filter</td></tr>
+            <tr><td>U1</td><td>Guest</td><td>Demo UI → availability widget → book (no list until sign-in)</td></tr>
             <tr><td>U2</td><td>Alex (Keycloak)</td><td>PKCE sign-in → book own vehicle → JWT-scoped list</td></tr>
             <tr><td>U3</td><td>Alex</td><td>Book then cancel from UI; status CANCELLED in list</td></tr>
           </tbody>
@@ -645,15 +660,21 @@ sequenceDiagram
   participant API as AppointmentController
   participant AV as FindAvailabilityService
   participant BK as BookAppointmentService
+  participant POL as SchedulingPolicy
+  participant JPA as adapter.out.persistence
   participant DB as PostgreSQL
   C->>AV: GET availability/check
-  AV->>DB: read catalog snapshot
+  AV->>JPA: read catalog
+  AV->>POL: eligible + free slot
+  JPA->>DB: SELECT
   AV-->>C: bookable true + pair
   C->>API: POST /appointments
   API->>BK: book(command)
-  BK->>DB: lock technician + bay
-  BK->>DB: overlap probe
-  BK->>DB: INSERT CONFIRMED
+  BK->>POL: validate same rules as GET
+  BK->>JPA: lock technician + bay
+  BK->>POL: overlap check
+  BK->>JPA: INSERT CONFIRMED
+  JPA->>DB: FOR UPDATE + INSERT
   BK-->>API: 201 JSON
   API-->>C: 201 Created
         </pre>
@@ -664,13 +685,16 @@ sequenceDiagram
   participant A as Client A
   participant B as Client B
   participant BK as BookAppointmentService
+  participant POL as SchedulingPolicy
+  participant JPA as adapter.out.persistence
   participant DB as PostgreSQL
   A->>BK: book same startTime
   B->>BK: book same startTime
-  BK->>DB: A locks resources first
-  BK->>DB: A inserts CONFIRMED
-  BK->>DB: B locks after A
-  BK->>DB: B overlap finds A
+  BK->>JPA: A locks resources first
+  JPA->>DB: FOR UPDATE
+  BK->>JPA: A inserts CONFIRMED
+  BK->>JPA: B locks after A
+  BK->>POL: B overlap finds A
   BK-->>B: BOOKING_CONFLICT 409
         </pre>
 
@@ -678,13 +702,20 @@ sequenceDiagram
         <pre class="mermaid">
 sequenceDiagram
   participant C as Client
+  participant API as AppointmentController
+  participant ACP as AppointmentCallerPolicy
   participant CN as CancelAppointmentService
-  participant DB as PostgreSQL
+  participant JPA as adapter.out.persistence
   participant AV as FindAvailabilityService
-  C->>CN: POST cancel
-  CN->>DB: UPDATE status CANCELLED
+  participant DB as PostgreSQL
+  C->>API: POST cancel + Bearer JWT
+  API->>ACP: assert owner
+  API->>CN: cancel(command)
+  CN->>JPA: UPDATE CANCELLED
+  JPA->>DB: UPDATE
   C->>AV: GET availability/check
-  AV->>DB: read (no overlap from cancelled)
+  AV->>JPA: read schedule
+  JPA->>DB: SELECT
   AV-->>C: bookable true
         </pre>
 

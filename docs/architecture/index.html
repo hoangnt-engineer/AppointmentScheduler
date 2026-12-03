@@ -111,16 +111,24 @@
     </header>
     <nav aria-label="Diagram tabs">
       <button type="button" class="active" data-panel="system">System map (monorepo)</button>
+      <button type="button" data-panel="backend">Backend context (SDD §2.1)</button>
       <button type="button" data-panel="login">Demo UI login (PKCE)</button>
       <a href="../system-design.md" target="_blank" rel="noreferrer">System Design (SDD) ↗</a>
     </nav>
     <main>
       <section id="panel-system" class="panel active">
         <p class="hint">
-          Click the <strong>Demo UI</strong> node in the diagram to open the login sequence. Guest booking and optional Keycloak
-          are shown on the same map.
+          Click the <strong>Demo UI</strong> node to open the PKCE login sequence. Use the <strong>Backend context</strong> tab
+          for guest book vs JWT lifecycle paths.
         </p>
         <iframe title="Monorepo system map" src="system-map.html"></iframe>
+      </section>
+      <section id="panel-backend" class="panel">
+        <p class="hint">
+          Toggle <strong>Guest book</strong> vs <strong>JWT lifecycle</strong> to animate traffic. Click nodes for
+          implementation notes — matches <code>system-design.html</code> §2.1.
+        </p>
+        <iframe title="Backend context map" src="backend-context-map.html?embed=1"></iframe>
       </section>
       <section id="panel-login" class="panel">
         <p class="hint">Sign-in through Keycloak, then Bearer calls to the scheduler API for book / list / cancel.</p>

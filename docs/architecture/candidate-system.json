@@ -101,9 +101,9 @@
       "dot": "cyan",
       "title": "Auth modes",
       "items": [
-        "Default API: anonymous booking",
-        "SPRING_PROFILES_ACTIVE=keycloak validates JWT",
-        "Demo UI: PKCE to Keycloak; Bearer on API calls"
+        "Guest: book + availability (no Bearer)",
+        "JWT: list / GET / cancel / reschedule (customer_id UUID)",
+        "Demo UI: PKCE → Keycloak → Bearer on API"
       ]
     },
     {

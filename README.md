@@ -4,6 +4,8 @@ Backend service for **resource-constrained** dealership appointments: every book
 
 **Role**: Senior Java backend submission (Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway).
 
+**Keyloop reviewers — start here:** open [`docs/submission/final-submission.html`](docs/submission/final-submission.html) (15-minute gate path, deliverables, form notes). Guest book works without login; list/cancel/reschedule need JWT (`customer_id` UUID).
+
 ## Repository layout
 
 | Path | Purpose |

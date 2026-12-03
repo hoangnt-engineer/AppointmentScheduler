@@ -4,9 +4,34 @@
 >
 > **Submission copy (HTML):** open [`submission/system-design.html`](./submission/system-design.html) in a browser and use Print → Save as PDF.
 
-**Authoring target**: Keyloop Technical Assessment Part 1 · **Repo**: AppointmentScheduler · **API**: `specs/001-unified-service-scheduler/contracts/openapi.yaml`
+## Document control
 
-**Status**: Design-complete (implementation follows [tasks.md](../specs/001-unified-service-scheduler/tasks.md)). Sections marked *(implement)* tie to Flyway and Spring Boot.
+| Field | Value |
+|-------|--------|
+| **Document type** | System Design Document (SDD) — Keyloop Part 1 |
+| **Product** | Unified Service Scheduler — Scenario A |
+| **Repository** | AppointmentScheduler |
+| **Author** | Tran Nhat Hoang |
+| **Brief version** | Keyloop Technical Assessment v1.0 (01/01/2025) |
+| **SDD version** | 1.0 (final submission, Dec 2026) |
+| **Status** | Design-complete; implementation per [tasks.md](../specs/001-unified-service-scheduler/tasks.md) |
+| **Normative requirements** | [spec.md](../specs/001-unified-service-scheduler/spec.md) |
+| **API contract** | [openapi.yaml](../specs/001-unified-service-scheduler/contracts/openapi.yaml) |
+| **Audience** | Keyloop reviewers, integrators, maintainers |
+
+This SDD is the **assumption and design authority** for items deferred from the feature spec (constitution P-4). It does not duplicate every FR; traceability lives in [submission/requirements-traceability.html](./submission/requirements-traceability.html).
+
+## Executive summary
+
+The system is a **single Spring Boot resource server** backed by **PostgreSQL 16**, implementing dealership **service appointment booking** when both a **technician** and **service bay** must be free for the **full job duration** (Keyloop Scenario A).
+
+- **Core guarantee:** one `CONFIRMED` appointment per overlapping use of each resource; concurrent books resolve to **one 201** and **409** `BOOKING_CONFLICT` (FR-009, SC-006).
+- **Rule consistency:** availability GETs and book POST share **`SchedulingPolicy`** so checks cannot drift from commits (FR-010a).
+- **Architecture:** hexagonal / Clean Architecture in one bounded context (`com.appointmentscheduler.scheduling`); CQRS-lite read vs write paths on the same database.
+- **Auth model:** **guest** book and availability (FR-011a); **JWT** with `customer_id` (party UUID) for list, GET, cancel, and reschedule (ownership enforcement).
+- **Evidence:** `./gradlew test` (Testcontainers), optional Playwright **J1–J15** and k6 **P2/P4** with SQL overlap audit.
+
+Extensions (opening hours, turnover, cancel/reschedule, OAuth demo UI, k6) demonstrate senior depth **without** changing the three Keyloop gate bullets (§8).
 
 ---
 
@@ -37,7 +62,7 @@ Dealership service booking fails when **technician** and **bay** are double-book
 | Topic | Assumption | Rationale |
 |-------|------------|-----------|
 | Time model | UTC; half-open `[start, end)` | Unambiguous overlap |
-| Customer identity | Anonymous booking OK for assessment; optional JWT | Backend Part 2 |
+| Customer identity | Party **UUID**; guest book OK; JWT required for lifecycle APIs | FR-006a, FR-011a; §4.5 |
 | Assignment | Auto-assign or explicit technician+bay | Brief silent on UI |
 | Availability | GET advisory; POST re-validates under lock | Real-time without stale guarantee |
 | Qualified resources | Skills + bay capabilities in reference data | “Qualified” = eligibility rules |
@@ -45,13 +70,25 @@ Dealership service booking fails when **technician** and **bay** are double-book
 
 HTML submission copy: [submission/system-design.html](./submission/system-design.html) §1.2.
 
+### 1.3 Terms and abbreviations
+
+| Term | Meaning |
+|------|---------|
+| **Half-open interval** | `[start, end)` — touch at `end` does not overlap next slot start |
+| **Party id** | Opaque customer UUID in API/JWT — not phone or email (V6 contacts are separate) |
+| **Advisory availability** | GET may be stale by the time POST runs; POST re-validates under lock |
+| **Keyloop gate** | Minimum Scenario A scope through task **T056** (excludes FR-024/025 at gate) |
+| **SchedulingPolicy** | Single application module applying eligibility, hours, turnover, overlap |
+| **Problem Details** | RFC 7807 JSON errors with stable machine `code` |
+
 ---
 
 ## 2. Context
 
 ```text
-[Client: cURL / OpenAPI / IT] --REST--> [Spring Boot API] --JPA--> [PostgreSQL]
-                              optional JWT (Keycloak in Compose)
+[Clients: cURL · tests · OpenAPI · Demo UI] --REST--> [Spring Boot API] --JPA--> [PostgreSQL 16]
+        guest: book + availability          JWT: list / GET / cancel / reschedule
+                              Keycloak (Compose profile) issues Bearer tokens
 ```
 
 **Interactive diagrams** (monorepo + demo UI login): [architecture/index.html](./architecture/index.html) · [architecture.md](./architecture/architecture.md).
@@ -61,74 +98,99 @@ HTML submission copy: [submission/system-design.html](./submission/system-design
 
 ### 2.1 Architecture diagram (submission)
 
-Static view for PDF/export; interactive variant: [architecture/index.html](./architecture/index.html).
+**Interactive (recommended):** [backend-context-map.html](./architecture/backend-context-map.html) — guest vs JWT path animation, click-through notes. Hub: [architecture/index.html](./architecture/index.html). Static view for PDF/export below:
 
 ```mermaid
 flowchart TB
-  subgraph clients [Clients - stubbed or optional]
+  subgraph L1 [Clients — stub or optional]
     CURL[cURL / quickstart]
     IT[Integration tests]
     OAI[OpenAPI contract]
-    UI[Demo UI optional]
+    UI[Demo UI + PKCE]
   end
 
-  subgraph edge [Edge - production pattern]
-    GW[API gateway rate limit 429]
+  subgraph L2 [Edge — production pattern]
+    GW[API gateway · 429]
   end
 
-  subgraph api [Spring Boot resource server - backend]
-    WEB[adapter.in.web REST RFC7807]
-    APP[application services]
-    POL[SchedulingPolicy]
-    DOM[domain rules]
-    WEB --> APP
-    APP --> POL
-    POL --> DOM
-  end
-
-  subgraph data [Persistence]
-    JPA[JPA adapters]
-    PG[(PostgreSQL 16 Flyway)]
-    JPA --> PG
-  end
-
-  subgraph o11y [Observability]
-    ACT[Actuator health readiness]
-    MET[Micrometer metrics]
-    LOG[Structured JSON logs]
-  end
-
-  subgraph auth [Optional OIDC]
+  subgraph L3 [OIDC — Keycloak profile]
     KC[Keycloak realm]
   end
 
+  subgraph BC [Spring Boot — scheduling bounded context]
+    direction TB
+    subgraph L4 [adapter.in.web]
+      WEB[REST controllers · RFC 7807]
+    end
+    subgraph L5 [application]
+      SVC[Book · Cancel · Availability services]
+      POL[SchedulingPolicy]
+      ACP[AppointmentCallerPolicy]
+      CR[CustomerResolver]
+    end
+    subgraph L6 [domain]
+      DOM[Overlap · Eligibility · ShopHours]
+    end
+    subgraph L7 [adapter.out.persistence]
+      JPA[JPA repositories · entities]
+    end
+    WEB --> SVC
+    SVC --> POL
+    SVC --> ACP
+    SVC --> CR
+    POL --> DOM
+    SVC --> JPA
+  end
+
+  subgraph L8 [Database]
+    PG[(PostgreSQL 16 · Flyway V6)]
+  end
+
+  subgraph L9 [Observability — cross-cutting]
+    ACT[Actuator health / readiness]
+    MET[Micrometer · booking.conflicts]
+    LOG[Structured JSON logs]
+  end
+
   CURL --> GW
-  IT --> WEB
-  OAI -.-> WEB
+  IT -. IT bypass .-> WEB
+  OAI -. contract .-> WEB
   UI --> GW
+  UI -. PKCE .-> KC
   GW --> WEB
-  APP --> JPA
+  JPA --> PG
   WEB --> ACT
-  APP --> MET
+  SVC --> MET
   WEB --> LOG
-  KC -. JWT .-> WEB
+  KC -. Bearer JWT .-> WEB
 ```
+
+Package names: [code-layout.md](./code-layout.md).
 
 ### 2.2 Component roles
 
 | Component | Role |
 |-----------|------|
-| **REST controllers** (`adapter.in.web`) | HTTP boundary: validate DTOs, map Problem Details, optional JWT, idempotency headers. |
+| **REST controllers** (`adapter.in.web`) | HTTP boundary: validate DTOs, map Problem Details, security filters, idempotency headers. |
 | **`FindAvailabilityService`** | Read path: enumerate or check slots; **no** transaction locks. |
 | **`BookAppointmentService`** | Write path: single TX — policy, locks, overlap, insert, metrics. |
 | **`SchedulingPolicy`** | Single rule module: eligibility, shop hours, turnover, overlap — shared by check and book (FR-010a). |
 | **Domain** (`ServiceInterval`, `EligibilityRules`, …) | Pure Java; unit-tested without Spring. |
-| **JPA repositories** | Persistence, `FOR UPDATE` lock queries, Flyway-managed schema. |
+| **`adapter.out.persistence`** | JPA repositories, entities, `FOR UPDATE` lock queries. |
 | **PostgreSQL** | System of record; partial indexes + `EXCLUDE` on technician/bay for `CONFIRMED` rows. |
 | **Idempotency store** | Request fingerprint + response replay (24h). |
 | **Actuator / Micrometer** | Health for orchestration; `booking.conflicts` for contention signals. |
-| **Keycloak** (optional) | OIDC for demo JWT; not required for anonymous assessment path. |
+| **Keycloak** (profile) | OIDC + PKCE demo; JWT ownership on lifecycle APIs; guest book without login. |
 | **Demo UI / cURL** | Client **stub** for Part 2 — proves API without mandating a product frontend. |
+
+### 2.3 Deployment context (local / CI)
+
+| Environment | Components | Notes |
+|-------------|------------|--------|
+| **Reviewer laptop** | `docker compose up -d` → Postgres `:5433`; `./gradlew bootRun` → API `:8080` | JDBC in README; Flyway on startup |
+| **CI (GitHub Actions)** | Testcontainers Postgres; `mockJwt` security profile | No Keycloak required for gate |
+| **Shop demo** | Compose `keycloak` profile; demo UI `:5173` | [oidc-pkce-login.html](./submission/oidc-pkce-login.html) |
+| **Production pattern** | API behind gateway (rate limit **429**); OIDC at edge | [gateway-rate-limit.md](./gateway-rate-limit.md) |
 
 ---
 
@@ -208,6 +270,19 @@ sequenceDiagram
 
 Two POSTs enter separate transactions; second blocks on lock then fails overlap → **409** and increments `booking.conflicts`. Idempotent retry with same key + body returns original **201** without a second row.
 
+### 3.5 Architecture decisions (summary)
+
+| ID | Decision | Alternatives considered | Rationale |
+|----|----------|-------------------------|-----------|
+| **AD-1** | Pessimistic `FOR UPDATE` + overlap query in one TX | Optimistic locking, serializable isolation only | Clear **409** for integrators; matches dealership contention story |
+| **AD-2** | Single `SchedulingPolicy` for read and write | Separate “availability engine” | Prevents FR-010a drift between check and book |
+| **AD-3** | PostgreSQL partial **EXCLUDE** (V4) | Application-only checks | Defense in depth if lock path bypassed |
+| **AD-4** | UUID PKs + ascending lock order on resources | Natural keys, random lock order | Avoid deadlock; stable demo seed |
+| **AD-5** | Idempotency replay **only after 201** | Replay 409 bodies | Safe retries on flaky networks |
+| **AD-6** | JWT required for lifecycle; anonymous book | Phone-as-id, query-param list | Integrator party model; OAuth ownership story |
+
+Detail and research notes: [plan.md](../specs/001-unified-service-scheduler/plan.md), [research.md](../specs/001-unified-service-scheduler/research.md).
+
 ---
 
 ## 4. Domain rules
@@ -255,19 +330,78 @@ Weekly **local** open/close per dealership (`dealership_opening_hours`). A candi
 
 ## 5. API and errors
 
-- REST `/api/v1`, OpenAPI 3, Problem Details (`application/problem+json`) with stable `code`.
-- Idempotency-Key on book (and optional cancel): 24h retention; **SHA-256** request fingerprint per data-model; **201** replay only after success (not after **409**).
-- Availability: range (max 31 days) + single check; stale check → book may still **409**.
+Base path **`/api/v1`**. Contract: [openapi.yaml](../specs/001-unified-service-scheduler/contracts/openapi.yaml). Errors: **RFC 7807** `application/problem+json` with stable `code` (FR-011).
+
+### 5.1 Resource groups
+
+| Group | Representative endpoints | Auth |
+|-------|---------------------------|------|
+| **Catalog** | `GET /dealerships/{id}`, `GET …/service-types` | Anonymous |
+| **Availability** | `GET …/availability`, `GET …/availability/check` | Anonymous |
+| **Booking** | `POST /appointments` | Guest or Bearer (customer resolution §4.5) |
+| **Lifecycle** | `GET /appointments`, `GET /appointments/{id}`, `POST …/cancel`, `PATCH` reschedule | **Bearer JWT** — owner `customer_id` |
+| **Admin (stub)** | `POST/PUT/DELETE /api/v1/admin/...` | Out of Scenario A gate; no persistence |
+
+### 5.2 Idempotency and validation
+
+- **`Idempotency-Key`** on book (optional on cancel): 24h retention; **SHA-256** fingerprint of normalized body; **201** replay only after prior success (never replay **409**).
+- **Availability range:** max **31 days** (P-3); no hard cap on slot count — short ranges in README/video.
+- **Stale check:** `GET …/check` = true does **not** guarantee book success; race → **409**.
+
+### 5.3 Representative Problem Detail codes
+
+| HTTP | `code` (sample) | When |
+|------|-----------------|------|
+| 400 | validation errors | DTO / business rule at boundary |
+| 401 | unauthorized | Missing/invalid JWT on protected route |
+| 403 | `ACCESS_DENIED` | JWT `customer_id` ≠ appointment owner |
+| 409 | `BOOKING_CONFLICT` | Overlap on technician or bay |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | Same key, different body |
+| 503 | (configured) | Lock wait timeout (T079) |
+
+### 5.4 Security summary
+
+| Operation | Authentication | Authorization |
+|-----------|----------------|---------------|
+| Book, availability | Optional Bearer | Policy + vehicle/customer resolution |
+| List, GET, cancel, reschedule | Required Bearer | `AppointmentCallerPolicy` |
+| Invalid JWT | — | **401** (resource server) |
+
+Production checklist: [production-hardening.md](./production-hardening.md). Demo PKCE: [submission/oidc-pkce-login.html](./submission/oidc-pkce-login.html).
 
 ---
 
 ## 6. Data model
 
-PostgreSQL 16, Flyway, UUID PKs. See [data-model.md](../specs/001-unified-service-scheduler/data-model.md).
+PostgreSQL **16**, **Flyway**, **UUID** primary keys. Normative field list: [data-model.md](../specs/001-unified-service-scheduler/data-model.md).
 
-**Migrations**: `V1` schema, `V2` demo seed, `V3` opening hours, `V4` exclusion constraints, `V5` indexes, `V6` customer contact attributes.
+### 6.1 Core entities (logical)
 
-Partial indexes on `appointment` **WHERE status = 'CONFIRMED'`** for overlap probes.
+| Entity | Purpose |
+|--------|---------|
+| `dealership` | Tenant root; IANA `timezone` for shop hours |
+| `customer`, `vehicle` | Party and asset; appointment links both |
+| `technician`, `service_bay` | Bookable resources; skills / capabilities |
+| `service_type` | Duration and required skills |
+| `appointment` | CONFIRMED or CANCELLED; tech + bay + interval |
+| `appointment_idempotency` | Key fingerprint + stored 201 response |
+| `dealership_opening_hours` | Weekly local windows (FR-024) |
+
+### 6.2 Migrations
+
+| Version | Purpose |
+|---------|---------|
+| **V1** | Baseline schema, indexes, idempotency table |
+| **V2** | Demo seed (fixed UUIDs — README) |
+| **V3** | Opening hours for demo dealership |
+| **V4** | `EXCLUDE` constraints on CONFIRMED overlaps |
+| **V5** | List and availability query indexes |
+| **V6** | Nullable unique `phone_number` / `email` on `customer` (contacts only) |
+
+### 6.3 Indexing and integrity
+
+- Partial indexes on `appointment` **WHERE status = 'CONFIRMED'`** for overlap probes.
+- Exclusion constraints complement application locks (§3.2).
 
 ---
 
@@ -358,11 +492,11 @@ Latest dashboard: [submission/perf-report.html](./submission/perf-report.html) �
 |-----|----------|
 | **Reliability** | Single TX booking; idempotency; no `open-in-view` |
 | **Scalability** | Stateless API; DB is bottleneck; read replicas noted as future |
-| **Observability** | See §10.3 |
+| **Observability** | See §10.2 |
 | **Maintainability** | `SchedulingPolicy` single rule module; contract-first OpenAPI |
-| **Security** | Optional JWT; [gateway rate limits](./gateway-rate-limit.md) (**T098**); [production checklist](./production-hardening.md) |
+| **Security** | Guest book; JWT lifecycle ownership; [gateway rate limits](./gateway-rate-limit.md) (**T098**); [production-hardening.md](./production-hardening.md) |
 
-### 10.2 Technology stack and justifications
+### 10.1 Technology stack and justifications
 
 | Technology | Role | Why this choice |
 |------------|------|-----------------|
@@ -375,11 +509,11 @@ Latest dashboard: [submission/perf-report.html](./submission/perf-report.html) �
 | **REST Assured + JUnit 5** | API ITs | Executable contract against running app slice. |
 | **OpenAPI 3 + springdoc** | Contract | Part 2 client substitute; CI drift check. |
 | **Micrometer + Actuator** | Observability | Standard Spring metrics/health; minimal custom code. |
-| **Keycloak** (optional) | OIDC | Industry pattern for JWT demos without building an auth server. |
+| **Keycloak** (profile) | OIDC | JWT demos; not on CI gate path |
 | **Docker Compose** | Local infra | Postgres (+ optional Keycloak) matching JDBC defaults. |
 | **Gradle Kotlin DSL** | Build | Single `backend/` module; wrapper at repo root for reviewers. |
 
-### 10.3 Observability strategy
+### 10.2 Observability strategy
 
 **Goals**: detect **booking contention**, prove **readiness**, support demo/debug without exposing admin surfaces.
 
@@ -402,7 +536,7 @@ Load-test narrative and overlap SQL audit: [perf-run.md](./perf-run.md).
 
 **Gateway rate limiting (T098):** Limits live at the **API gateway / reverse proxy**, not in Spring Boot. Clients that exceed per-route budgets receive **429** with `Retry-After`; distinguish from **409** `BOOKING_CONFLICT` via gateway access logs vs `booking.conflicts` metric (see [gateway-rate-limit.md](./gateway-rate-limit.md)).
 
-### 10.1 Deferred hardening (documented, not Keyloop gate)
+### 10.3 Deferred hardening (documented, not Keyloop gate)
 
 | Option | When | Notes |
 |--------|------|--------|
