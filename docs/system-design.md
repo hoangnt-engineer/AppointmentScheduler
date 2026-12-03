@@ -85,13 +85,25 @@ HTML submission copy: [submission/system-design.html](./submission/system-design
 
 ## 2. Context
 
-```text
-[Clients: cURL · tests · OpenAPI · Demo UI] --REST--> [Spring Boot API] --JPA--> [PostgreSQL 16]
-        guest: book + availability          JWT: list / GET / cancel / reschedule
-                              Keycloak (Compose profile) issues Bearer tokens
+```mermaid
+flowchart LR
+  C[Clients · cURL OpenAPI IT Demo UI]
+  API[Spring Boot API]
+  PG[(PostgreSQL 16 · Flyway)]
+  KC[Keycloak profile]
+  C -->|REST /api/v1| API
+  API -->|JPA| PG
+  KC -. Bearer JWT .-> API
+  C -. guest .-> GB[book + availability]
+  C -. JWT .-> LC[list · GET · cancel · reschedule]
 ```
 
-**Interactive diagrams** (monorepo + demo UI login): [architecture/index.html](./architecture/index.html) · [architecture.md](./architecture/architecture.md).
+| Path | Operations | Auth |
+|------|------------|------|
+| **Guest (gate)** | Availability, check, POST book | None — **15 min reviewer path** |
+| **JWT (extension)** | List, GET by id, cancel, reschedule | Bearer `customer_id` = party UUID |
+
+**Interactive diagrams** (monorepo + demo UI login): [architecture/index.html](./architecture/index.html) · [backend-context-map.html](./architecture/backend-context-map.html). Styled HTML: [submission/system-design.html](./submission/system-design.html) §2.
 
 - Single deployable **scheduling bounded context** (`com.appointmentscheduler.scheduling`).
 - UTC instants in API and DB; dealership **IANA timezone** for open/close rules (FR-024).

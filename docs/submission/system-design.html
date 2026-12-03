@@ -206,8 +206,54 @@
         </table>
 
         <h2 id="s2">2. Context</h2>
-        <pre><code>[Client: cURL / OpenAPI / IT] --REST--> [Spring Boot API] --JPA--> [PostgreSQL]
-         guest: book + availability │ JWT: list / GET / cancel / reschedule (Keycloak profile)</code></pre>
+        <div class="context-flow" role="group" aria-label="System context — data path and auth split">
+          <p class="context-label">Runtime topology</p>
+          <div class="context-pipeline">
+            <div class="context-node clients">
+              Clients
+              <small>cURL · OpenAPI · IT · Demo UI</small>
+            </div>
+            <span class="context-connector" aria-hidden="true">REST /api/v1</span>
+            <div class="context-node api">
+              Spring Boot API
+              <small>scheduling bounded context</small>
+            </div>
+            <span class="context-connector" aria-hidden="true">JPA</span>
+            <div class="context-node data">
+              PostgreSQL 16
+              <small>Flyway V1–V6</small>
+            </div>
+          </div>
+          <div class="context-split">
+            <div class="context-path guest">
+              <h4>Guest path (FR-011a)</h4>
+              <ul>
+                <li><code>GET</code> availability / check</li>
+                <li><code>POST</code> book — no Bearer required</li>
+              </ul>
+              <p class="path-via">15-minute Keyloop gate uses this path only.</p>
+            </div>
+            <div class="context-path jwt">
+              <h4>JWT path (Keycloak profile)</h4>
+              <ul>
+                <li><code>GET</code> list · <code>GET</code> by id</li>
+                <li><code>POST</code> cancel · reschedule</li>
+              </ul>
+              <p class="path-via">
+                Claim <code>customer_id</code> (UUID) ·
+                <a href="oidc-pkce-login.html">PKCE demo</a>
+              </p>
+            </div>
+          </div>
+        </div>
+        <p class="arch-embed-hint no-print">PDF / offline — same layout prints with Background graphics on.</p>
+        <pre class="mermaid no-print">%%{init: {'theme': 'base'}}%%
+flowchart LR
+  C[Clients] -->|REST| API[Spring Boot API]
+  API -->|JPA| PG[(PostgreSQL 16)]
+  KC[Keycloak profile] -.Bearer JWT.-&gt; API
+  C -. guest .-&gt; G[book + availability]
+  C -. JWT .-&gt; L[list cancel reschedule]</pre>
         <p>
           Single scheduling bounded context (<code>com.appointmentscheduler.scheduling</code>). UTC in API and
           DB; dealership IANA timezone for opening hours.

@@ -453,6 +453,129 @@ ul.checklist li::before {
   overflow-x: auto;
 }
 
+/* SDD §2 — compact system context (replaces ASCII pre block) */
+.context-flow {
+  margin: 1.25rem 0;
+  padding: 1.15rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--card) 0%, var(--bg) 55%, #f0f9ff 100%);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+}
+
+.context-flow .context-label {
+  margin: 0 0 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.context-pipeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 0.55rem;
+}
+
+.context-node {
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  min-width: 6.5rem;
+}
+
+.context-node small {
+  display: block;
+  font-weight: 500;
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+
+.context-node.clients {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.context-node.api {
+  border-color: #047857;
+  background: #ecfdf5;
+}
+
+.context-node.data {
+  border-color: #7c3aed;
+  background: #f5f3ff;
+}
+
+.context-connector {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0 0.15rem;
+}
+
+.context-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--border);
+}
+
+.context-path {
+  border-radius: 0 10px 10px 0;
+  padding: 0.65rem 0.85rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.context-path h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.context-path ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+.context-path.guest {
+  border-left: 4px solid #047857;
+  background: #ecfdf5;
+}
+
+.context-path.jwt {
+  border-left: 4px solid #b45309;
+  background: #fffbeb;
+}
+
+.context-path .path-via {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+@media (max-width: 520px) {
+  .context-connector {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+
 .arch-embed {
   margin: 1rem 0 0.5rem;
   border: 1px solid var(--border);
@@ -555,6 +678,13 @@ p.arch-embed-hint {
   nav.top-nav,
   nav.toc {
     display: none;
+  }
+
+  .context-flow {
+    box-shadow: none;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .arch-embed {
