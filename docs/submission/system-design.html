@@ -165,19 +165,21 @@
               <td>Integrator model (FR-006a, FR-011a); §4.5</td>
             </tr>
             <tr>
-              <td>Resource assignment</td>
-              <td>Server may auto-assign eligible (technician, bay) or client may send explicit pair</td>
-              <td>Brief does not mandate UI; mirrors workshop dispatch</td>
+              <td>Booking resource management</td>
+              <td>
+                Each <strong>CONFIRMED</strong> booking reserves <strong>one technician + one service bay</strong> for
+                the full <code>[start, end)</code> (plus turnover when enabled). Eligibility: skills + bay capability +
+                same dealership. Client sends <strong>both</strong> resource ids or <strong>neither</strong> (auto-assign);
+                one id alone → validation error. Auto-assign default <code>least_loaded</code>
+                (<code>lowest</code> UUID in CI). Locks both rows <code>FOR UPDATE</code> in ascending id order; overlap
+                per resource; <strong>CANCELLED</strong> releases capacity.
+              </td>
+              <td>FR-001–005, FR-007–009; §3.2, §4.0–4.2</td>
             </tr>
             <tr>
               <td>Availability vs book</td>
               <td>GET is advisory; POST always re-validates under lock</td>
               <td>Real-time check without claiming linearizable reads</td>
-            </tr>
-            <tr>
-              <td>Skills / bay capability</td>
-              <td>Reference data: technician skills and bay service types</td>
-              <td>“Qualified” = data-driven eligibility rules</td>
             </tr>
             <tr>
               <td>Scope beyond three bullets</td>
@@ -198,6 +200,7 @@
             <tr><td>Advisory availability</td><td>GET may be stale; POST re-validates under lock</td></tr>
             <tr><td>Keyloop gate</td><td>Minimum scope through task T056</td></tr>
             <tr><td>SchedulingPolicy</td><td>Single rule module for eligibility, hours, turnover, overlap</td></tr>
+            <tr><td>TechnicianBayPair</td><td>One technician + one bay reserved together for full job duration</td></tr>
             <tr><td>Problem Details</td><td>RFC 7807 errors with stable <code>code</code></td></tr>
           </tbody>
         </table>

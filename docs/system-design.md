@@ -63,9 +63,8 @@ Dealership service booking fails when **technician** and **bay** are double-book
 |-------|------------|-----------|
 | Time model | UTC; half-open `[start, end)` | Unambiguous overlap |
 | Customer identity | Party **UUID**; guest book OK; JWT required for lifecycle APIs | FR-006a, FR-011a; §4.5 |
-| Assignment | Auto-assign or explicit technician+bay | Brief silent on UI |
-| Availability | GET advisory; POST re-validates under lock | Real-time without stale guarantee |
-| Qualified resources | Skills + bay capabilities in reference data | “Qualified” = eligibility rules |
+| **Booking resource management** | Each **CONFIRMED** appointment reserves **one technician and one service bay** for the full half-open interval `[start, end)` (plus **turnover** on that resource when FR-025 > 0). **Eligibility:** tech holds all skills for the service type; bay supports the type; both belong to the dealership. **Assignment:** client sends **both** `technicianId` and `serviceBayId` or **neither** — server auto-assigns an eligible free pair; **exactly one** id is rejected. Default auto-assign **`least_loaded`** among free pairs (`lowest` UUID sort in gate tests). **Concurrency:** booking locks **both** resource rows `FOR UPDATE` in **ascending id order**, re-runs overlap inside the transaction; only **CONFIRMED** blocks scheduling; **CANCELLED** frees the slot (reschedule = new interval, same lock path). | FR-001–005, FR-007–009, FR-018; spec clarify; §3.2, §4.0–4.2 |
+| Availability vs book | GET advisory; POST re-validates under lock | Real-time without stale guarantee |
 | Extensions | E2E, k6, cancel — beyond three bullets | Senior signal |
 
 HTML submission copy: [submission/system-design.html](./submission/system-design.html) §1.2.
@@ -79,6 +78,7 @@ HTML submission copy: [submission/system-design.html](./submission/system-design
 | **Advisory availability** | GET may be stale by the time POST runs; POST re-validates under lock |
 | **Keyloop gate** | Minimum Scenario A scope through task **T056** (excludes FR-024/025 at gate) |
 | **SchedulingPolicy** | Single application module applying eligibility, hours, turnover, overlap |
+| **TechnicianBayPair** | Coupled assignment unit for dual-resource booking and availability |
 | **Problem Details** | RFC 7807 JSON errors with stable machine `code` |
 
 ---
