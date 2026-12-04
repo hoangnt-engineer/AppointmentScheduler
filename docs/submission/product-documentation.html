@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unified Service Scheduler — Product Technical Documentation</title>
+    <link rel="stylesheet" href="submission.css" />
+  </head>
+  <body>
+    <header class="doc-header doc-header--cover">
+      <p class="eyebrow">Product technical documentation</p>
+      <h1>Unified Service Scheduler</h1>
+      <p class="meta">Version 1.2 · December 2025</p>
+    </header>
+    <nav class="top-nav no-print">
+      <a class="current" href="product-documentation.html">Product documentation</a>
+      <a href="presentation-speech-final.html">Final speech (show + say)</a>
+      <a href="presentation-product-script.html">Presentation script</a>
+      <a href="system-design.html">System design (extract)</a>
+      <a href="technical-reference.html">Technical reference</a>
+      <a href="requirements-traceability.html">Requirements map</a>
+    </nav>
+
+    <div class="layout-sdd">
+      <nav class="toc no-print" aria-label="Table of contents">
+        <strong>Contents</strong>
+        <ul>
+          <li><a href="#doc-info">Document information</a></li>
+          <li><a href="#acronyms">Definitions and acronyms</a></li>
+          <li><a href="#part1">Part 1 — Product overview</a></li>
+          <li><a href="#part2">Part 2 — Release contents and versioning</a></li>
+          <li><a href="#part3">Part 3 — Requirements</a></li>
+          <li><a href="#part4">Part 4 — System design</a></li>
+          <li><a href="#part5">Part 5 — Database design</a></li>
+          <li><a href="#part6">Part 6 — Quality assurance (final report)</a>
+            <ul>
+              <li><a href="#qa-strategy">6.2 Test strategy &amp; runs</a></li>
+              <li><a href="#s93">6.6 Performance test report</a>
+                <ul>
+                  <li><a href="#perf-summary">6.6.1 Summary</a></li>
+                  <li><a href="#perf-env">6.6.3 Environment</a></li>
+                  <li><a href="#perf-evidence">6.6.4 Evidence</a></li>
+                </ul>
+              </li>
+              <li><a href="#qa-final">6.7 Verification sign-off</a></li>
+            </ul>
+          </li>
+          <li><a href="#part7">Part 7 — Installation and integration</a></li>
+          <li><a href="#part8">Part 8 — Operations and roadmap</a></li>
+          <li><a href="#part9">Part 9 — Implementation approach</a>
+            <ul>
+              <li><a href="#impl-method">9.1 Method</a></li>
+              <li><a href="#impl-timeline">9.2 Working hours</a></li>
+              <li><a href="#impl-tools">9.3 Skills, rules, and tools</a></li>
+            </ul>
+          </li>
+          <li><a href="#references">References</a></li>
+        </ul>
+      </nav>
+
+      <article class="content">
+        <p class="lead">
+          This document describes <strong>Unified Service Scheduler</strong> — a dealership workshop appointment API that
+          books services only when a qualified technician and a suitable service bay are available for the full job
+          duration. It is the primary reference for product intent, requirements, design, verification, deployment, and
+          integration.
+        </p>
+        <p class="doc-purpose no-print">
+          Video / demo recording: open
+          <a href="presentation-speech-final.html"><strong>presentation-speech-final.html</strong></a> on a second monitor —
+          each chapter links to the Part and section to show here while you speak.
+        </p>
+
+        <h2 id="doc-info">Document information</h2>
+        <table class="sdd-meta">
+          <tbody>
+            <tr><th>Product</th><td>Unified Service Scheduler</td></tr>
+            <tr><th>Document</th><td>Product technical documentation (single volume)</td></tr>
+            <tr><th>Author</th><td>hoangnt-engineer</td></tr>
+            <tr><th>Version</th><td>1.2 (final)</td></tr>
+            <tr><th>Status</th><td>Final verification report — product technical documentation</td></tr>
+            <tr><th>Requirements</th><td>Summarised in Part 3; full specification is part of the release package (Part 2)</td></tr>
+            <tr><th>API contract</th><td>OpenAPI 3, version 1.0.0 — served by the running API at <code>/v3/api-docs</code></td></tr>
+          </tbody>
+        </table>
+
+        <h3>Revision history</h3>
+        <table>
+          <thead>
+            <tr><th>Version</th><th>Date</th><th>Author</th><th>Summary</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1.0</td><td>2025-12-04</td><td>hoangnt-engineer</td>
+              <td>Initial release — overview through operations.</td>
+            </tr>
+            <tr>
+              <td>1.1</td><td>2025-12-04</td><td>hoangnt-engineer</td>
+              <td>Final QA report — unified test strategy, captured backend/E2E/perf evidence (run <code>20261204-081015</code>).</td>
+            </tr>
+            <tr>
+              <td>1.2</td><td>2025-12-04</td><td>hoangnt-engineer</td>
+              <td>Part 9 — implementation workflow: Spec Kit phases, estimated working hours, toolchain and verification loop.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="executive" id="s0e">
+          <h3 style="margin-top: 0">Executive summary</h3>
+          <p>
+            One <strong>Spring Boot</strong> service on <strong>PostgreSQL 16</strong> exposes versioned RESTful APIs for
+            workshop scheduling. Every confirmation reserves <strong>technician + bay</strong> for
+            <code>[start, end)</code> under transactional locking.
+          </p>
+          <div class="table-scroll">
+            <table class="qa-coverage-table" id="s0e-overview">
+              <caption>Executive overview</caption>
+              <thead>
+                <tr><th>Capability</th><th>Summary</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Workshop booking</strong></td>
+                  <td>Each confirmed appointment reserves a <strong>qualified technician</strong> and a <strong>compatible service bay</strong> for the full service interval.</td>
+                </tr>
+                <tr>
+                  <td><strong>Concurrency</strong></td>
+                  <td>Parallel booking attempts against the same resources yield one success; other callers receive an HTTP <code>409</code> error response whose JSON includes <code>BOOKING_CONFLICT</code> (RFC 7807 Problem Details — see §4.8) — no overlapping confirmations.</td>
+                </tr>
+                <tr>
+                  <td><strong>Channel consistency</strong></td>
+                  <td>Availability queries and the book operation evaluate the same <code>SchedulingPolicy</code>, so channels do not expose slots that cannot be confirmed.</td>
+                </tr>
+                <tr>
+                  <td><strong>Integration</strong></td>
+                  <td>Contract-first <strong>OpenAPI 3</strong> at <code>/api/v1</code>; <strong>RFC 7807</strong> error codes for client handling; guest book and availability without a token; <strong>OIDC</strong> (Bearer JWT) for customer lifecycle APIs.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top: 0.75rem; color: var(--muted); font-size: 0.95rem">
+            <strong>Document structure:</strong> Part&nbsp;1 context → Part&nbsp;2 release contents → Part&nbsp;3 requirements → Parts&nbsp;4–5 design →
+            API surface (§4.8–4.9) → Part&nbsp;6 verification → Parts&nbsp;7–8 installation and operations.
+          </p>
+          <p class="doc-purpose no-print" style="margin-top: 0.35rem; font-size: 0.95rem">
+            Companion demo recording: live Swagger and demo UI — <a href="presentation-speech-final.html">presentation-speech-final.html</a>.
+          </p>
+        </div>
+
+        <h2 id="acronyms">Definitions and acronyms</h2>
+        <table>
+          <thead>
+            <tr><th>Term</th><th>Definition</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>API</td><td>Application programming interface — <code>/api/v1</code> REST surface</td></tr>
+            <tr><td>DMS</td><td>Dealer management system — workshop and customer master data (external to this product)</td></tr>
+            <tr><td>ERD</td><td>Entity relationship diagram</td></tr>
+            <tr><td>OIDC</td><td>OpenID Connect — sign-in and JWT issuance (authorization server)</td></tr>
+            <tr><td>FR / NFR</td><td>Functional / non-functional requirement. Each has a stable identifier (e.g. <code>FR-009</code>) used to trace requirements to design and tests</td></tr>
+            <tr><td>SDD</td><td>Software design description — Parts 4–5 of this document</td></tr>
+            <tr><td>SRS</td><td>Software requirements specification — summarised in Part 3</td></tr>
+            <tr><td>SchedulingPolicy</td><td>Shared module for eligibility, hours, turnover, and overlap</td></tr>
+            <tr><td>Party id</td><td>Customer UUID; JWT claim <code>customer_id</code> for owned appointments</td></tr>
+            <tr><td>Problem Details</td><td>RFC 7807 JSON error format with stable <code>code</code> values</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="part1">Part 1 — Product overview</h2>
+
+        <h3>1.1 Product background</h3>
+        <p>
+          Dealership service departments schedule work across limited physical resources: technicians with specific
+          skills and service bays that support only certain job types. Manual or calendar-only tools allow
+          double-booking and skill mismatches. Unified Service Scheduler centralises booking rules in one service
+          with a persistent appointment record and integrator-friendly HTTP API.
+        </p>
+
+        <h3>1.2 Market context and alternatives</h3>
+        <table>
+          <thead>
+            <tr><th>System</th><th>Relevance</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>DMS workshop modules</td>
+              <td>Often own rosters and bays but vary in real-time concurrency and integrator APIs; this product offers a focused scheduling core callable over HTTP.</td>
+            </tr>
+            <tr>
+              <td>Calendar-first tools</td>
+              <td>Good for people-time slots; weak at paired technician + bay constraints and transactional conflict handling.</td>
+            </tr>
+            <tr>
+              <td>Custom dealership spreadsheets</td>
+              <td>Low cost but no authoritative overlap rules or multi-channel API for web, DMS, and partners.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>1.3 Business value</h3>
+        <p>
+          Service departments lose revenue and customer trust when double-bookings or skill mismatches slip through manual
+          scheduling. A small, API-first scheduling service lets each dealership keep its DMS and channels while sharing one
+          rule engine for “is this slot free?” and “book this slot.” The opportunity is integration: correct booking
+          behaviour under load, exposed through OpenAPI and standard OAuth/OIDC — not replacing full dealership ERP.
+        </p>
+
+        <h3>1.4 Product vision</h3>
+        <p>
+          Provide a small, deployable scheduling core that any client (DMS connector, web front end, or partner
+          integration) can call. The service optimises for <strong>correctness under concurrency</strong> and
+          <strong>rule consistency</strong> between “is this slot free?” and “book this slot” — not for full dealership
+          ERP scope.
+        </p>
+
+        <h3>1.5 Scope and limitations</h3>
+        <h4>In scope</h4>
+        <ul>
+          <li>
+            Resource-constrained <strong>book</strong> (<code>POST /api/v1/appointments</code>): required
+            <strong>vehicle</strong>, <strong>service type</strong>, <strong>dealership</strong>, and
+            <strong>start time</strong>; optional <strong>technician</strong> and <strong>service bay</strong> —
+            both ids together or both omitted (server <strong>auto-assigns</strong> an eligible free pair); interval end
+            from service-type <strong>duration</strong>; optional <code>Idempotency-Key</code> on POST.
+          </li>
+          <li>Real-time availability (range list and single-slot check) using the same scheduling rules as book.</li>
+          <li>
+            Appointment persistence with <code>CONFIRMED</code> and <code>CANCELLED</code> statuses only: customer (via
+            vehicle), vehicle, dealership, service type, assigned technician and bay, and half-open
+            <code>[start, end)</code> interval (no in-progress, completed, or no-show workflow in this product).
+          </li>
+          <li>Cancel and reschedule for authenticated customers (transitions <code>CONFIRMED</code> → <code>CANCELLED</code> or updated <code>CONFIRMED</code> interval).</li>
+          <li>Dealership opening hours and configurable turnover buffer.</li>
+          <li>Operational health checks and booking contention metrics.</li>
+        </ul>
+        <h4>Out of scope</h4>
+        <ul>
+          <li>Dealer management system (DMS), payments, parts inventory, waitlists.</li>
+          <li>Dealership-owned consumer mobile apps (customers use integrator channels; no single mandated app).</li>
+        </ul>
+
+        <h3>1.6 Product components</h3>
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Scheduling service</td><td>Spring Boot application exposing the RESTful API on <code>/api/v1</code> — availability, book, cancel, reschedule</td></tr>
+            <tr><td>Authorization server</td><td>OIDC issuer for customer and integrator sign-in; JWKS for token validation</td></tr>
+            <tr><td>PostgreSQL</td><td>System of record for appointments, resources, and dealership configuration</td></tr>
+            <tr><td>API gateway (reference only)</td><td>Optional production placement for TLS, routing, and rate limiting — <strong>not implemented</strong> in this release; clients call the scheduling API directly</td></tr>
+            <tr><td>Client applications</td><td>DMS, customer self-service, and partner systems that call the API</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="part2">Part 2 — Release contents and versioning</h2>
+        <p>
+          This part lists what makes up the release, which items are supported product versus reference material, and the
+          compatibility rules integrators can rely on when the API or database schema changes.
+        </p>
+
+        <h3 id="s2-package">2.1 Release package</h3>
+        <div class="table-scroll">
+          <table class="db-fk-table">
+            <thead>
+              <tr><th>Item</th><th>Description</th><th>Location</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="group-head" colspan="3">Software (supported)</td></tr>
+              <tr>
+                <td>Scheduling service</td>
+                <td>Spring Boot application exposing <code>/api/v1</code>; applies Flyway migrations V1–V6 on startup</td>
+                <td><code>backend/</code></td>
+              </tr>
+              <tr>
+                <td>Local runtime stack</td>
+                <td>Docker Compose definition for PostgreSQL 16 and the API (see <a href="#part7">Part 7</a>)</td>
+                <td><code>docker-compose.yml</code></td>
+              </tr>
+              <tr><td class="group-head" colspan="3">Reference components (not supported for production)</td></tr>
+              <tr>
+                <td>Demo identity provider</td>
+                <td>Keycloak realm import for OIDC demonstrations; replace with your organisation's identity provider</td>
+                <td><code>authorization-server/</code></td>
+              </tr>
+              <tr>
+                <td>Demo web client</td>
+                <td>Thin browser client over the public API, used for demonstrations only</td>
+                <td><code>frontend/</code></td>
+              </tr>
+              <tr><td class="group-head" colspan="3">Contracts and specifications</td></tr>
+              <tr>
+                <td>HTTP API contract</td>
+                <td>OpenAPI 3 definition — normative for request, response, and error shapes</td>
+                <td>Source repository; served live at <code>/v3/api-docs</code></td>
+              </tr>
+              <tr>
+                <td>Requirements specification</td>
+                <td>Functional and non-functional requirements with acceptance scenarios</td>
+                <td>Source repository; summarised in <a href="#part3">Part 3</a></td>
+              </tr>
+              <tr>
+                <td>Requirements traceability</td>
+                <td>Maps each requirement to design sections and automated tests</td>
+                <td><a href="requirements-traceability.html">requirements-traceability.html</a></td>
+              </tr>
+              <tr><td class="group-head" colspan="3">Documentation</td></tr>
+              <tr>
+                <td>Product technical documentation</td>
+                <td>This document — overview, requirements, design, verification, operations</td>
+                <td><code>product-documentation.html</code></td>
+              </tr>
+              <tr>
+                <td>Installation and integration guides</td>
+                <td>Build, run, first API calls, and sign-in model</td>
+                <td><a href="#part7">Part 7</a> of this document</td>
+              </tr>
+              <tr>
+                <td>Verification report</td>
+                <td>Test strategy, captured results, performance evidence, sign-off</td>
+                <td><a href="#part6">Part 6</a> of this document</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="s2-versioning">2.2 Versioning and compatibility</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Artefact</th><th>Version identifier</th><th>Change policy</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>HTTP API</td>
+                <td>Path prefix <code>/api/v1</code>; OpenAPI <code>info.version</code> <code>1.0.0</code></td>
+                <td>Within <code>v1</code>, changes are additive only (new operations, new optional fields). Removing or changing existing fields or behaviour requires a new path version.</td>
+              </tr>
+              <tr>
+                <td>Error codes</td>
+                <td>Problem Details <code>code</code> values (e.g. <code>BOOKING_CONFLICT</code>)</td>
+                <td>Existing codes keep their meaning within <code>v1</code>; new codes may be added, so clients should handle unknown codes generically.</td>
+              </tr>
+              <tr>
+                <td>Database schema</td>
+                <td>Flyway versions <code>V1</code>–<code>V6</code></td>
+                <td>Forward-only: applied migrations are never edited; each schema change ships as a new numbered migration, applied automatically on startup.</td>
+              </tr>
+              <tr>
+                <td>Source and release</td>
+                <td>Git commit on <code>main</code></td>
+                <td>Code, API contract, and migrations are versioned together, so one commit identifies one consistent release.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="part3">Part 3 — Requirements</h2>
+        <p>
+          Unified Service Scheduler must expose a versioned REST API that books workshop appointments only when a qualified
+          technician and a suitable service bay are free for the full service interval, keeps availability and booking rules
+          aligned, and lets authenticated customers manage their own appointments. The subsections below summarise actors,
+          user stories, and requirement groups. Each functional requirement has an identifier (<code>FR-</code> followed by a
+          number, e.g. <code>FR-009</code> for concurrency); the same identifiers link each requirement to the tests that
+          verify it in <a href="#part6">Part 6</a>.
+        </p>
+
+        <h3>3.1 User requirements</h3>
+        <h4>Actors</h4>
+        <p>
+          Two actors call the scheduling API. Guest (no token) and signed-in (Bearer JWT) access are authentication modes
+          of the same integrator channel, not separate actors.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Actor</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Integrator channel</td><td>DMS, partner system, or customer self-service app calling <code>/api/v1</code> — guest availability/book without Bearer, or Bearer JWT when the channel has completed customer sign-in</td></tr>
+            <tr><td>Authenticated customer</td><td>End-user identity in JWT (<code>customer_id</code>); list, GET, cancel, and reschedule only for appointments they own</td></tr>
+          </tbody>
+        </table>
+
+        <h4>Primary user stories</h4>
+        <table>
+          <thead>
+            <tr><th>Story</th><th>Summary</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Book and confirm</td><td>Submit vehicle, service, dealership, start; server assigns or validates technician+bay; persist appointment</td></tr>
+            <tr><td>Check availability</td><td>Range or point check using same rules as booking; booking re-validates under lock</td></tr>
+            <tr><td>Cancel / reschedule</td><td>Owner updates lifecycle; cancelled slots release capacity</td></tr>
+          </tbody>
+        </table>
+
+        <h3>3.2 Functional requirements</h3>
+        <table class="req-table">
+          <thead>
+            <tr><th>Area</th><th>ID</th><th>Requirement</th></tr>
+          </thead>
+          <tbody>
+            <tr><td rowspan="6">Booking</td><td>FR-001</td><td>Accept a booking for a vehicle, service type, dealership, and start time. Technician and service bay are optional and must be sent together or not at all (FR-001c rejects only one). When omitted, the system assigns the free eligible pair with the lowest technician id, then lowest bay id (FR-001a); when sent, it books only that pair (FR-001b).</td></tr>
+            <tr><td>FR-002</td><td>Derive the end time from the service type duration.</td></tr>
+            <tr><td>FR-003</td><td>Confirm only if a qualified technician is free for the whole interval. Qualified means the technician belongs to the dealership and holds every skill the service type requires.</td></tr>
+            <tr><td>FR-004</td><td>Confirm only if a suitable service bay is free for the whole interval. Suitable means the bay belongs to the dealership and supports the service type.</td></tr>
+            <tr><td>FR-005</td><td>Never confirm unless both the technician check (FR-003) and the bay check (FR-004) pass.</td></tr>
+            <tr><td>FR-006</td><td>Store the confirmed appointment with its customer, vehicle, technician, and service bay. The customer is taken from the access token, else the optional <code>customerId</code>, else the vehicle's owner; a token or <code>customerId</code> that does not match the vehicle's owner is rejected (FR-006a, FR-006b).</td></tr>
+            <tr><td rowspan="2">Overlap</td><td>FR-007</td><td>No two confirmed appointments may overlap on the same technician. Intervals are <code>[start, end)</code>: back-to-back appointments do not overlap.</td></tr>
+            <tr><td>FR-008</td><td>The same rule applies to each service bay.</td></tr>
+            <tr><td>Concurrency</td><td>FR-009</td><td>Simultaneous requests for the same slot never double-book. Each booking runs in one database transaction that locks the technician and bay rows in ascending id order, with a lock timeout, and re-checks existing appointments before inserting (FR-009a, FR-009b). Exactly one request wins; the others receive <code>409 BOOKING_CONFLICT</code>.</td></tr>
+            <tr><td rowspan="2">Availability</td><td>FR-010</td><td>Provide two availability operations: a list of bookable start times over a date range, and a check for one start time. Both use the same rules as booking, and a listed slot always fits the full service duration (FR-010b). Booking re-validates everything, so an earlier availability answer is not a guarantee (FR-010a).</td></tr>
+            <tr><td>FR-010c</td><td>An optional <code>Idempotency-Key</code> on booking makes retries safe: for 24 hours, the same key with the same request returns the original <code>201</code> response without creating a second appointment; the same key with a different request returns <code>400 IDEMPOTENCY_KEY_REUSED</code>.</td></tr>
+            <tr><td>API quality</td><td>FR-011</td><td>Errors use RFC 7807 Problem Details with stable error codes (§4.8). Every endpoint accepts guest calls and an optional Bearer token; an invalid token returns <code>401</code> (FR-011a).</td></tr>
+            <tr><td rowspan="3">Platform</td><td>FR-012</td><td>Expose a RESTful HTTP API.</td></tr>
+            <tr><td>FR-013</td><td>Store appointments and reference data in a persistent database.</td></tr>
+            <tr><td>FR-014</td><td>Ship automated tests covering booking, availability, and double-booking prevention (Part 6).</td></tr>
+            <tr><td rowspan="6">Lifecycle</td><td>FR-018</td><td>Cancel a confirmed appointment. Its status becomes CANCELLED and it no longer blocks the technician or bay. Ownership rules match booking, and an optional <code>Idempotency-Key</code> is supported (FR-018a, FR-018b).</td></tr>
+            <tr><td>FR-019</td><td>Reschedule a confirmed appointment to a new start time, optionally with a new technician and bay pair, re-checked under the same locks. The appointment keeps its id; if rescheduling fails, the original booking is unchanged (FR-019a).</td></tr>
+            <tr><td>FR-020</td><td>Read a single appointment by id, for its owner.</td></tr>
+            <tr><td>FR-021</td><td>Read a dealership profile.</td></tr>
+            <tr><td>FR-022</td><td>List the service types a dealership offers.</td></tr>
+            <tr><td>FR-023</td><td>List the caller's own appointments, optionally filtered by status.</td></tr>
+            <tr><td rowspan="2">Shop realism</td><td>FR-024</td><td>Offer and confirm only slots that fall entirely within the dealership's opening hours, evaluated in the dealership's timezone.</td></tr>
+            <tr><td>FR-025</td><td>Add a configurable turnover buffer after each appointment before the technician and bay can be booked again (<code>scheduling.turnover-minutes</code>; default 0; workshops typically set 15–30 minutes).</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Identifiers with a letter suffix (for example FR-010c) are detailed rules within the parent requirement. FR-015 to
+          FR-017 cover delivery documentation and client scope; they are met by this document and Part 7. Verification evidence
+          for each requirement is in <a href="#part6">Part 6</a>.
+        </p>
+
+        <h3>3.3 Non-functional requirements</h3>
+        <table>
+          <thead>
+            <tr><th>Attribute</th><th>Target approach</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Reliability</td><td>ACID booking transaction; no partial rows on failure</td></tr>
+            <tr><td>Performance</td><td>Stateless API; DB-bound; optional k6 verification</td></tr>
+            <tr><td>Maintainability</td><td>Layered packages (domain, application, adapters), Flyway schema, OpenAPI-first</td></tr>
+            <tr><td>Observability</td><td>Actuator health, <code>booking.conflicts</code> metric, JSON logging profile</td></tr>
+            <tr><td>Security</td><td>JWT ownership on customer lifecycle APIs; production guidance in <a href="#s104">§8.4</a></td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="s12a">3.4 Design assumptions</h3>
+        <table>
+          <thead>
+            <tr><th>Topic</th><th>Assumption</th><th>What it means for integrators</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Time zones</td><td>All times in requests and responses are UTC timestamps. Opening hours are evaluated in the dealership's own timezone.</td><td>Convert to the dealership's local time only for display. For the demo dealership (<code>Europe/London</code>), an 08:00 opening is 08:00 UTC in winter and 07:00 UTC in summer.</td></tr>
+            <tr><td>Availability results</td><td>Availability results reflect the moment of the query. Only a booking request reserves a slot.</td><td>A slot shown as free can be taken by someone else before you book. Handle <code>409 BOOKING_CONFLICT</code> by refreshing availability and offering another slot.</td></tr>
+            <tr><td>Safe retries</td><td>A booking sent with an <code>Idempotency-Key</code> is remembered for 24 hours.</td><td>After a timeout or network error, resend the same request with the same key. You get the original confirmation back, not a second appointment.</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="part4">Part 4 — System design</h2>
+        <p>Architecture, integration flows, and deployment. Focused extract: <a href="system-design.html">system-design.html</a>.</p>
+
+        <h3 id="s21">4.1 Architecture components</h3>
+        <p>
+          <a href="#s21-map">Figure 4.1</a> lists each runtime component once.
+          <a href="#s21-paths">Figure 4.1b</a> shows integration paths between those components (separate rows, no overlapping arrows).
+          Time-ordered sequences are in <a href="#s21-flow">§4.2</a>.
+          Interactive map: <a href="../architecture/backend-context-map.html">backend-context-map.html</a>.
+        </p>
+        <figure class="diagram-figure" id="s21-map">
+          <figcaption>Figure 4.1 — runtime components (each box appears once)</figcaption>
+          <div class="arch-component-map-card" role="img" aria-label="Component map: client, authorization server, scheduling API inside platform, PostgreSQL">
+            <div class="arch-component-map__row arch-component-map__row--top">
+              <div class="arch-node arch-node--auth">Authorization server<small>OIDC / JWKS</small></div>
+            </div>
+            <div class="arch-component-map__row arch-component-map__row--main">
+              <div class="arch-node arch-node--client">Client applications<small>DMS · customer channel · partner</small></div>
+              <div class="arch-platform-shell arch-component-map__platform" aria-label="Scheduling platform">
+                <p class="arch-platform-shell__heading">Scheduling platform</p>
+                <div class="arch-node arch-node--api">Scheduling service<small>/api/v1</small></div>
+                <p class="arch-map-vlink">persist ↔ data</p>
+                <div class="arch-node arch-node--pg">PostgreSQL 16</div>
+              </div>
+            </div>
+            <dl class="arch-component-map__legend">
+              <dt>Client ↔ Authorization server</dt>
+              <dd>Sign-in and tokens (login, redirect, access token)</dd>
+              <dt>Client ↔ Scheduling service</dt>
+              <dd>HTTPS booking traffic (request, response)</dd>
+              <dt>Scheduling service ↔ Authorization server</dt>
+              <dd>JWT validation trust (JWKS, signing keys)</dd>
+            </dl>
+          </div>
+        </figure>
+
+        <figure class="diagram-figure" id="s21-paths">
+          <figcaption>Figure 4.1b — integration paths between the components in figure 4.1 (outbound and return on separate rows)</figcaption>
+          <div class="arch-runtime-card" role="img" aria-label="Integration path lanes">
+            <section class="arch-lane" aria-label="Identity">
+              <h4 class="arch-lane__title">Identity</h4>
+              <div class="arch-lane__track">
+                <div class="arch-node arch-node--client">Client</div>
+                <div class="arch-edge"><span class="arch-edge__label">login</span><span class="arch-edge__line"></span><span class="arch-edge__arrow" aria-hidden="true">▶</span></div>
+                <div class="arch-node arch-node--auth">Auth server</div>
+              </div>
+              <div class="arch-lane__track">
+                <div class="arch-node arch-node--auth">Auth server</div>
+                <div class="arch-edge arch-edge--reverse"><span class="arch-edge__label">token</span><span class="arch-edge__line"></span><span class="arch-edge__arrow" aria-hidden="true">▶</span></div>
+                <div class="arch-node arch-node--client">Client</div>
+              </div>
+            </section>
+
+            <div class="arch-platform-shell" aria-label="Scheduling platform paths">
+              <h4 class="arch-lane__title">Scheduling platform</h4>
+              <section class="arch-lane" aria-label="Booking API">
+                <h4 class="arch-lane__title">Booking API</h4>
+                <div class="arch-lane__track">
+                  <div class="arch-node arch-node--client">Client</div>
+                  <div class="arch-edge"><span class="arch-edge__label">request</span><span class="arch-edge__line"></span><span class="arch-edge__arrow" aria-hidden="true">▶</span></div>
+                  <div class="arch-node arch-node--api">Scheduling service</div>
+                </div>
+                <div class="arch-lane__track">
+                  <div class="arch-node arch-node--api">Scheduling service</div>
+                  <div class="arch-edge arch-edge--reverse"><span class="arch-edge__label">response</span><span class="arch-edge__line"></span><span class="arch-edge__arrow" aria-hidden="true">▶</span></div>
+                  <div class="arch-node arch-node--client">Client</div>
+                </div>
+              </section>
+              <section class="arch-lane" aria-label="Persistence">
+                <h4 class="arch-lane__title">Persistence</h4>
+                <div class="arch-lane__track">
+                  <div class="arch-node arch-node--api">Scheduling service</div>
+                  <div class="arch-edge"><span class="arch-edge__label">persist</span><span class="arch-edge__line"></span><span class="arch-edge__arrow" aria-hidden="true">▶</span></div>
+                  <div class="arch-node arch-node--pg">PostgreSQL</div>
+                </div>
+                <div class="arch-lane__track">
+                  <div class="arch-node arch-node--pg">PostgreSQL</div>
+                  <div class="arch-edge arch-edge--reverse"><span class="arch-edge__label">data</span><span class="arch-edge__line"></span><span class="arch-edge__arrow" aria-hidden="true">▶</span></div>
+                  <div class="arch-node arch-node--api">Scheduling service</div>
+                </div>
+              </section>
+            </div>
+
+            <section class="arch-lane" aria-label="JWT validation trust">
+              <h4 class="arch-lane__title">JWT validation</h4>
+              <div class="arch-lane__track">
+                <div class="arch-node arch-node--api">Scheduling service</div>
+                <div class="arch-edge"><span class="arch-edge__label">JWKS</span><span class="arch-edge__line"></span><span class="arch-edge__arrow" aria-hidden="true">▶</span></div>
+                <div class="arch-node arch-node--auth">Auth server</div>
+              </div>
+              <div class="arch-lane__track">
+                <div class="arch-node arch-node--auth">Auth server</div>
+                <div class="arch-edge arch-edge--reverse"><span class="arch-edge__label">signing keys</span><span class="arch-edge__line"></span><span class="arch-edge__arrow" aria-hidden="true">▶</span></div>
+                <div class="arch-node arch-node--api">Scheduling service</div>
+              </div>
+            </section>
+          </div>
+        </figure>
+        <table>
+          <caption>Component status (figure 4.1)</caption>
+          <thead>
+            <tr><th>Component</th><th>Shipped in this release</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Client applications</td><td>Integrator-owned (not part of the scheduling product)</td></tr>
+            <tr><td>Authorization server</td><td>Yes (OIDC / JWKS for JWT validation)</td></tr>
+            <tr><td>Scheduling service and PostgreSQL</td><td>Yes</td></tr>
+            <tr><td>API gateway</td><td><strong>Not in diagram</strong> — not implemented; clients call the API directly. Hosts may add a gateway in production (see §4.5)</td></tr>
+          </tbody>
+        </table>
+        <p>
+          <strong>Client applications</strong> are dealership or partner systems that call the scheduling API.
+          <strong>Identity</strong> is established through the authorization server; <strong>appointment data</strong>
+          is owned by the scheduling platform. Use figure 4.1 for the component list, figure 4.1b for paths, and
+          <a href="#s21-flow">§4.2</a> for time-ordered sequences.
+        </p>
+        <table>
+          <caption>Client applications (logical)</caption>
+          <thead>
+            <tr><th>Client</th><th>Typical use</th><th>Auth on lifecycle APIs</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Dealer management system (DMS)</td><td>Workshop scheduling, resource-aware book/cancel</td><td>Service or customer token per integration design</td></tr>
+            <tr><td>Customer self-service channel</td><td>Web/mobile: availability, book, view, cancel, reschedule</td><td>Guest book + Bearer JWT for owned appointments</td></tr>
+            <tr><td>Partner / OEM integration</td><td>External portals feeding appointments into the dealership</td><td>Integrator credentials; same API contract</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <caption>Access model (summary)</caption>
+          <thead>
+            <tr><th>Operations</th><th>Authentication</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Availability, guest book</td><td>None required</td></tr>
+            <tr><td>List, GET, cancel, reschedule</td><td>Bearer JWT (<code>customer_id</code> UUID)</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="s21-flow">4.2 Interaction flows</h3>
+        <p>Expanded sequences for the relationships in figures 4.1 and 4.1b.</p>
+
+        <h4 id="s21-flow-auth">4.2.1 Signed-in access (OIDC)</h4>
+        <table>
+          <caption>Standards alignment (browser / public client)</caption>
+          <thead>
+            <tr><th>Standard</th><th>What we implement</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>OAuth 2.0 authorization code</td><td><code>response_type=code</code>; token exchange with <code>grant_type=authorization_code</code> (RFC 6749)</td></tr>
+            <tr><td>PKCE (RFC 7636)</td><td><code>code_challenge_method=S256</code>; realm requires PKCE for public client; SPA sends <code>code_verifier</code> at token endpoint</td></tr>
+            <tr><td>OIDC Core</td><td><code>openid</code> scope; <code>nonce</code> on authorize; demo channel checks <code>nonce</code> in <strong>id_token</strong> (production channels should fully validate <strong>id_token</strong> per OIDC §3.1.3.7 — signature, <code>iss</code>, <code>aud</code>, <code>exp</code>)</td></tr>
+            <tr><td>Bearer token (RFC 6750)</td><td>Scheduling service receives <strong>access_token</strong> in <code>Authorization: Bearer</code> — not the id_token</td></tr>
+            <tr><td>Resource server JWT</td><td>API validates issuer, signature (JWKS), expiry, audience <code>appointment-scheduler-api</code>, scope <code>scheduling:book</code> where required, and <code>customer_id</code> for ownership</td></tr>
+            <tr><td>OAuth 2.0 Security BCP</td><td><code>state</code> for CSRF on redirect; no implicit grant; password grant only for local automation (not browser)</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Normative integrator detail: <a href="oidc-pkce-login.html">oidc-pkce-login.html</a>. Machine-to-machine integrators
+          should use a <strong>confidential</strong> client with client credentials or code+secret at the token endpoint —
+          not the demo public client.
+        </p>
+        <figure class="diagram-figure diagram-figure--wide">
+          <figcaption>Figure 4.2a — sign-in (customer channel; DMS/partner use the same OIDC pattern)</figcaption>
+          <pre class="mermaid">flowchart LR
+  CSP[Customer channel]
+  OIDC[Authorization server]
+  CSP -->|authorize redirect| OIDC
+  OIDC -->|redirect + code| CSP
+  CSP -->|token request| OIDC
+  OIDC -->|access token| CSP
+
+  classDef actor fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#0f172a
+  classDef idp fill:#fff7ed,stroke:#ea580c,stroke-width:2px,color:#0f172a
+  class CSP actor
+  class OIDC idp</pre>
+        </figure>
+        <figure class="diagram-figure diagram-figure--wide">
+          <figcaption>Figure 4.2b — protected API call and JWT validation</figcaption>
+          <pre class="mermaid">flowchart LR
+  CSP[Customer channel]
+  OIDC[Authorization server]
+  API[Scheduling service]
+  CSP -->|Bearer JWT| API
+  API -->|JWKS| OIDC
+  OIDC -->|signing keys| API
+  API -->|JSON response| CSP
+
+  classDef actor fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#0f172a
+  classDef api fill:#ecfdf5,stroke:#059669,stroke-width:2px,color:#0f172a
+  classDef idp fill:#fff7ed,stroke:#ea580c,stroke-width:2px,color:#0f172a
+  class CSP actor
+  class API api
+  class OIDC idp</pre>
+        </figure>
+        <figure class="diagram-figure diagram-figure--seq">
+          <figcaption>Figure 4.2c — same flow as 4.2a–b (time order)</figcaption>
+          <pre class="mermaid">sequenceDiagram
+  autonumber
+  participant C as Customer channel
+  participant I as Authorization server
+  participant A as Scheduling service
+  C->>I: Authorize code + PKCE S256 + state + nonce
+  I-->>C: Redirect with code + state
+  C->>I: Token code + code_verifier + redirect_uri
+  I-->>C: access_token + id_token
+  Note over C: Validate state, then nonce in id_token
+  C->>A: HTTP request + Bearer access_token
+  Note over A,I: JWKS / issuer metadata cached at API startup
+  A-->>C: 200 or 401</pre>
+        </figure>
+        <table>
+          <caption>Authorization server interactions</caption>
+          <thead>
+            <tr><th>Direction</th><th>Interaction</th><th>When</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Client → IdP</td><td>Authorize (<code>response_type=code</code>, PKCE S256, <code>state</code>, <code>nonce</code>); then token request (<code>code</code> + <code>code_verifier</code>)</td><td>Before lifecycle APIs that require a principal</td></tr>
+            <tr><td>IdP → client</td><td>Redirect with authorization <code>code</code>; token response with <code>access_token</code> and <code>id_token</code> (when <code>openid</code> scope requested)</td><td>Callback URL must match registered redirect URI</td></tr>
+            <tr><td>API → IdP</td><td>JWKS / OIDC metadata</td><td>Startup and periodic refresh of validation keys</td></tr>
+            <tr><td>Client → API</td><td><code>Authorization: Bearer</code> on <code>/api/v1</code></td><td>List, GET, cancel, reschedule; optional on book per FR-006a</td></tr>
+            <tr><td>API → client</td><td>JSON body and Problem Details (<code>200</code>, <code>201</code>, <code>401</code>, …)</td><td>Every HTTP call from the channel</td></tr>
+            <tr><td>IdP → API</td><td>JWKS / signing keys</td><td>Response to metadata fetch used for JWT validation</td></tr>
+            <tr><td>Client → API (no IdP)</td><td>Guest availability and guest book</td><td>No Bearer token (FR-011a)</td></tr>
+          </tbody>
+        </table>
+
+        <h4 id="s21-flow-book">4.2.2 Book appointment (write path)</h4>
+        <figure class="diagram-figure diagram-figure--seq">
+          <figcaption>Figure 4.3 — transactional booking after HTTP reaches the application layer</figcaption>
+          <pre class="mermaid">sequenceDiagram
+  autonumber
+  participant C as Client
+  participant W as REST /api/v1
+  participant B as BookAppointmentService
+  participant DB as PostgreSQL
+  C->>W: POST /appointments
+  W->>B: book command
+  B->>DB: lock technician and bay
+  DB-->>B: lock granted
+  B->>B: SchedulingPolicy overlap check
+  alt slot free
+    B->>DB: insert appointment
+    DB-->>B: committed
+    B-->>W: success
+    W-->>C: 201 Created
+  else conflict
+    B-->>W: conflict
+    W-->>C: 409 BOOKING_CONFLICT
+  end</pre>
+        </figure>
+
+        <h3 id="s12pkg">4.3 Package structure</h3>
+        <p>All packages sit under <code>com.appointmentscheduler</code>.</p>
+        <table>
+          <thead>
+            <tr><th>Package</th><th>Contents</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>config</code></td><td>Security (OAuth2 resource server, booking and admin scope checks), API rate limiting, demo CORS, OpenAPI metadata, and <code>scheduling.*</code> settings</td></tr>
+            <tr><td><code>scheduling.domain</code></td><td>Scheduling rules in plain Java with no framework dependencies: eligibility, interval overlap, opening hours, slot grid (<code>EligibilityRules</code>, <code>IntervalOverlap</code>, <code>ShopHours</code>, <code>SlotGrid</code>)</td></tr>
+            <tr><td><code>scheduling.application</code></td><td>Use-case services (book, availability, cancel, reschedule, get, list, dealership catalog, admin resources), the shared <code>SchedulingPolicy</code>, auto-assignment, customer resolution and ownership checks, idempotency with its expiry job</td></tr>
+            <tr><td><code>scheduling.adapter.in.web</code></td><td>REST controllers for appointments, availability, dealerships, and admin resources; <code>dto</code> request and response types; <code>error</code> mapping to RFC 7807 Problem Details</td></tr>
+            <tr><td><code>scheduling.adapter.out.persistence</code></td><td>Spring Data JPA repositories and idempotency storage; <code>entity</code> JPA entities mapped to the Flyway schema</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Dependencies point inward: web adapters call application services, and the domain depends on nothing. The application
+          layer uses the Spring Data repositories and entities directly rather than through separate port interfaces, which
+          keeps the code small for a single database; introducing ports is the step to take if a second storage backend is needed.
+        </p>
+
+        <h3 id="s22">4.4 Application components</h3>
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>FindAvailabilityService</code></td><td>Read-only slot enumeration and check</td></tr>
+            <tr><td><code>BookAppointmentService</code></td><td>Transactional book with locks and overlap</td></tr>
+            <tr><td><code>CancelAppointmentService</code> / <code>RescheduleAppointmentService</code></td><td>Lifecycle mutations</td></tr>
+            <tr><td><code>AppointmentCallerPolicy</code></td><td>JWT ownership enforcement</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="s23">4.5 Deployment</h3>
+        <p>
+          This release ships as a container image and a Docker Compose file for local and test environments. No production
+          environment is operated as part of the release; the second table lists what a host environment must provide.
+        </p>
+        <table>
+          <caption>Shipped with this release (Docker Compose)</caption>
+          <thead>
+            <tr><th>Service</th><th>Image</th><th>Host port</th><th>Started by</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>PostgreSQL</td><td><code>postgres:16-alpine</code></td><td>5433</td><td>Default (<code>docker compose up</code>)</td></tr>
+            <tr><td>Scheduling service</td><td>Built from <code>backend/Dockerfile</code></td><td>8080</td><td><code>--profile app</code>, or run locally with <code>gradlew bootRun</code></td></tr>
+            <tr><td>Keycloak (demo authorization server)</td><td><code>quay.io/keycloak/keycloak:26.0</code></td><td>8081</td><td><code>--profile keycloak</code></td></tr>
+          </tbody>
+        </table>
+        <table>
+          <caption>Requirements for a production deployment</caption>
+          <thead>
+            <tr><th>Concern</th><th>Requirement</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Scaling</td><td>The service keeps no session state, so several replicas can run behind a load balancer. Booking correctness relies on database locks, not on a single instance.</td></tr>
+            <tr><td>Database</td><td>PostgreSQL 16 with backups; Flyway applies schema migrations at startup.</td></tr>
+            <tr><td>Identity</td><td>The organisation's OIDC provider replaces the demo Keycloak; the service only needs its issuer URL.</td></tr>
+            <tr><td>API gateway</td><td>Optional and provided by the host environment; not part of this release.</td></tr>
+            <tr><td>Hardening</td><td>See <a href="#s104">§8.4 Production hardening</a>.</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="s3">4.6 Internal architecture</h3>
+        <p id="s30">Layered packages (§4.3) with CQRS-lite: reads do not take row locks; writes re-execute <code>SchedulingPolicy</code> inside a single transaction. Concurrency uses ordered <code>FOR UPDATE</code> on technician and bay plus overlap queries on CONFIRMED appointments; Flyway V4 adds partial EXCLUDE constraints as a safety net.</p>
+
+        <h3 id="s35">4.7 Architecture decisions</h3>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Decision</th><th>Rationale</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>AD-1</td><td>Pessimistic locking in booking TX</td><td>Predictable 409 responses</td></tr>
+            <tr><td>AD-2</td><td>Shared <code>SchedulingPolicy</code></td><td>Availability/book parity</td></tr>
+            <tr><td>AD-3</td><td>Flyway-only schema</td><td>Reproducible environments</td></tr>
+            <tr><td>AD-4</td><td>OpenAPI as contract</td><td>Integrator stability</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="s5">4.8 API surface and errors</h3>
+        <p>
+          The normative HTTP contract is the OpenAPI 3 definition, served by the running API at <code>/v3/api-docs</code>
+          (Swagger UI when enabled). Base path <code>/api/v1</code>. Mutating
+          endpoints map to the application services in §4.4; appointment <code>CONFIRMED</code> /
+          <code>CANCELLED</code> semantics are in §5.3. Errors use RFC 7807 Problem Details with stable
+          <code>code</code> values — for example <code>BOOKING_CONFLICT</code> (409), <code>ACCESS_DENIED</code> (403),
+          and <code>IDEMPOTENCY_KEY_REUSED</code> (400).
+        </p>
+
+        <h3 id="s7">4.9 Concurrency scenarios</h3>
+        <table>
+          <thead>
+            <tr><th>Scenario</th><th>Outcome</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Parallel book same slot</td><td>One <code>201</code>, others <code>409 BOOKING_CONFLICT</code></td></tr>
+            <tr><td>Cancel then book</td><td>Slot available after cancel commits (<code>CANCELLED</code> excluded from overlap)</td></tr>
+            <tr><td>Duplicate <code>Idempotency-Key</code> (book or cancel)</td><td>Replay stored <code>201</code> / <code>200</code> body when fingerprint matches</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="part5">Part 5 — Database design</h2>
+        <p>
+          PostgreSQL 16 is the system of record. Schema is applied only through Flyway (
+          <code>backend/src/main/resources/db/migration/</code>). All primary keys are <code>UUID</code> (default
+          <code>gen_random_uuid()</code>). Appointment times use half-open intervals <code>[start_at, end_at)</code> in
+          <code>TIMESTAMPTZ</code> (UTC storage; opening hours use dealership local time).
+        </p>
+
+        <h3 id="s61-erd">5.1 Entity relationships</h3>
+        <p>
+          The data model has two parts. Figure 5.1a shows the reference data that describes a workshop: dealerships and
+          their opening hours, customers and vehicles, and the technicians, service bays, skills, and service types that
+          determine which bookings are possible. Figure 5.1b shows how an appointment links to that reference data, and how
+          idempotency records link to appointments.
+        </p>
+        <p>
+          Each line is a foreign key enforced by PostgreSQL with <code>ON DELETE RESTRICT</code>: a row cannot be deleted
+          while other rows still reference it, so appointments never lose their customer, vehicle, or resources. Columns are
+          shown in <a href="#s612-tables">§5.2</a> and described in <a href="#s612-dict">§5.3</a>.
+        </p>
+        <div class="diagram-er-grid">
+          <figure class="diagram-figure diagram-figure--er">
+            <figcaption>Figure 5.1a — Workshop, parties, and resources</figcaption>
+            <div class="diagram-er-scroll">
+              <pre class="mermaid">erDiagram
+  dealership ||--o{ dealership_opening_hours : hours
+  dealership ||--o{ vehicle : vehicle
+  dealership ||--o{ service_type : service
+  dealership ||--o{ technician : tech
+  dealership ||--o{ service_bay : bay
+  customer ||--o{ vehicle : owns
+  skill ||--o{ service_type_skill : skill
+  service_type ||--o{ service_type_skill : type
+  skill ||--o{ technician_skill : skill
+  technician ||--o{ technician_skill : tech
+  service_bay ||--o{ bay_service_type : bay
+  service_type ||--o{ bay_service_type : type</pre>
+            </div>
+          </figure>
+          <figure class="diagram-figure diagram-figure--er">
+            <figcaption>Figure 5.1b — Booking and idempotency</figcaption>
+            <div class="diagram-er-scroll">
+              <pre class="mermaid">erDiagram
+  customer ||--o{ appointment : customer
+  vehicle ||--o{ appointment : vehicle
+  dealership ||--o{ appointment : dealer
+  service_type ||--o{ appointment : service
+  technician ||--o{ appointment : tech
+  service_bay ||--o{ appointment : bay
+  appointment ||--o{ booking_idempotency : appointment_id</pre>
+            </div>
+          </figure>
+        </div>
+        <p class="diagram-note">
+          <code>booking_idempotency</code> stores the response to each successful booking or cancel request sent with an
+          <code>Idempotency-Key</code>, so that a retried request returns the original result. Its primary key is the
+          client-supplied key, so one appointment can be referenced by several records (for example, one for the booking and
+          one for its cancellation).
+        </p>
+
+        <h3 id="s612-tables">5.2 Physical data model</h3>
+        <p>
+          Three diagrams list <strong>columns inside each table</strong> and draw the same <code>REFERENCES</code> links as
+          production (Flyway <code>V1__schema.sql</code> + V6 customer contacts). Scroll horizontally on smaller screens.
+          Edge text is the <strong>FK column name</strong> on the child row.
+        </p>
+        <div class="diagram-er-grid">
+          <figure class="diagram-figure diagram-figure--er">
+            <figcaption>Figure 5.2a — Workshop and parties</figcaption>
+            <div class="diagram-er-scroll">
+              <pre class="mermaid">erDiagram
+  dealership ||--o{ dealership_opening_hours : dealership_id
+  dealership ||--o{ vehicle : dealership_id
+  customer ||--o{ vehicle : customer_id
+  dealership {
+    uuid id PK
+    text name
+    varchar timezone
+  }
+  dealership_opening_hours {
+    uuid dealership_id "PK,FK"
+    smallint day_of_week PK
+    time opens_at
+    time closes_at
+  }
+  customer {
+    uuid id PK
+    varchar external_id UK
+    text display_name
+    varchar phone_number UK
+    varchar email UK
+  }
+  vehicle {
+    uuid id PK
+    uuid customer_id FK
+    uuid dealership_id FK
+    varchar vin "uq per dealership"
+  }</pre>
+            </div>
+          </figure>
+          <figure class="diagram-figure diagram-figure--er">
+            <figcaption>Figure 5.2b — Eligibility and bookable resources</figcaption>
+            <div class="diagram-er-scroll">
+              <pre class="mermaid">erDiagram
+  dealership ||--o{ service_type : dealership_id
+  dealership ||--o{ technician : dealership_id
+  dealership ||--o{ service_bay : dealership_id
+  dealership {
+    uuid id PK
+  }
+  service_type ||--o{ service_type_skill : service_type_id
+  skill ||--o{ service_type_skill : skill_id
+  technician ||--o{ technician_skill : technician_id
+  skill ||--o{ technician_skill : skill_id
+  service_bay ||--o{ bay_service_type : service_bay_id
+  service_type ||--o{ bay_service_type : service_type_id
+  skill {
+    uuid id PK
+    varchar code UK
+  }
+  service_type {
+    uuid id PK
+    uuid dealership_id FK
+    varchar code "uq per dealership"
+    int duration_minutes
+  }
+  service_type_skill {
+    uuid service_type_id "PK,FK"
+    uuid skill_id "PK,FK"
+  }
+  technician {
+    uuid id PK
+    uuid dealership_id FK
+    text display_name
+  }
+  technician_skill {
+    uuid technician_id "PK,FK"
+    uuid skill_id "PK,FK"
+  }
+  service_bay {
+    uuid id PK
+    uuid dealership_id FK
+    varchar code "uq per dealership"
+  }
+  bay_service_type {
+    uuid service_bay_id "PK,FK"
+    uuid service_type_id "PK,FK"
+  }</pre>
+            </div>
+          </figure>
+          <figure class="diagram-figure diagram-figure--er">
+            <figcaption>Figure 5.2c — Appointment write path</figcaption>
+            <div class="diagram-er-scroll">
+              <pre class="mermaid">erDiagram
+  customer ||--o{ appointment : customer_id
+  vehicle ||--o{ appointment : vehicle_id
+  dealership ||--o{ appointment : dealership_id
+  service_type ||--o{ appointment : service_type_id
+  technician ||--o{ appointment : technician_id
+  service_bay ||--o{ appointment : service_bay_id
+  appointment ||--o{ booking_idempotency : appointment_id
+  appointment {
+    uuid id PK
+    uuid customer_id FK
+    uuid vehicle_id FK
+    uuid dealership_id FK
+    uuid service_type_id FK
+    uuid technician_id FK
+    uuid service_bay_id FK
+    timestamptz start_at
+    timestamptz end_at
+    varchar status
+    timestamptz created_at
+  }
+  booking_idempotency {
+    varchar idempotency_key PK
+    varchar request_fingerprint
+    uuid appointment_id FK
+    jsonb response_body
+    timestamptz created_at
+    timestamptz expires_at
+  }</pre>
+            </div>
+          </figure>
+        </div>
+        <div class="table-scroll">
+          <table class="db-fk-table pdm-rel-table">
+            <caption>Foreign keys by area (child.column → parent.id)</caption>
+            <thead>
+              <tr><th>Child table</th><th>FK column</th><th>Parent</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="group-head" colspan="3">Workshop and parties</td></tr>
+              <tr><td><code>dealership_opening_hours</code></td><td><code>dealership_id</code></td><td><code>dealership</code></td></tr>
+              <tr><td><code>vehicle</code></td><td><code>customer_id</code></td><td><code>customer</code></td></tr>
+              <tr><td><code>vehicle</code></td><td><code>dealership_id</code></td><td><code>dealership</code></td></tr>
+              <tr><td class="group-head" colspan="3">Eligibility and resources</td></tr>
+              <tr><td><code>service_type</code></td><td><code>dealership_id</code></td><td><code>dealership</code></td></tr>
+              <tr><td><code>technician</code></td><td><code>dealership_id</code></td><td><code>dealership</code></td></tr>
+              <tr><td><code>service_bay</code></td><td><code>dealership_id</code></td><td><code>dealership</code></td></tr>
+              <tr><td><code>service_type_skill</code></td><td><code>service_type_id</code>, <code>skill_id</code></td><td><code>service_type</code>, <code>skill</code></td></tr>
+              <tr><td><code>technician_skill</code></td><td><code>technician_id</code>, <code>skill_id</code></td><td><code>technician</code>, <code>skill</code></td></tr>
+              <tr><td><code>bay_service_type</code></td><td><code>service_bay_id</code>, <code>service_type_id</code></td><td><code>service_bay</code>, <code>service_type</code></td></tr>
+              <tr><td class="group-head" colspan="3">Booking</td></tr>
+              <tr><td><code>appointment</code></td><td><code>customer_id</code>, <code>vehicle_id</code>, <code>dealership_id</code>, <code>service_type_id</code>, <code>technician_id</code>, <code>service_bay_id</code></td><td>matching dimension tables</td></tr>
+              <tr><td><code>booking_idempotency</code></td><td><code>appointment_id</code> (many idempotency rows may share one appointment)</td><td><code>appointment</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 id="s612-dict">5.3 Table and column reference</h3>
+        <p>Meaning of each persisted column in the running database. Junction tables link many-to-many eligibility rules.</p>
+
+        <h4><code>dealership</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>uuid PK</td><td>Dealership identifier exposed on API paths and booking requests</td></tr>
+            <tr><td><code>name</code></td><td>text</td><td>Display name for catalog GET and integrator UI</td></tr>
+            <tr><td><code>timezone</code></td><td>varchar(64)</td><td>IANA timezone id for evaluating opening hours (FR-024)</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>dealership_opening_hours</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>dealership_id</code></td><td>uuid PK, FK</td><td>Workshop whose local hours are defined</td></tr>
+            <tr><td><code>day_of_week</code></td><td>smallint PK</td><td>ISO weekday 1=Monday … 7=Sunday</td></tr>
+            <tr><td><code>opens_at</code> / <code>closes_at</code></td><td>time</td><td>Local wall-clock window; entire job must fit inside on book</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>customer</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>uuid PK</td><td>Party id — JWT claim <code>customer_id</code> and optional API <code>customerId</code></td></tr>
+            <tr><td><code>external_id</code></td><td>varchar(64) UNIQUE</td><td>Optional id from DMS/CDP; not the primary API customer key</td></tr>
+            <tr><td><code>display_name</code></td><td>text</td><td>Human-readable customer label</td></tr>
+            <tr><td><code>phone_number</code></td><td>varchar(20)</td><td>Contact for notifications (V6); unique when set</td></tr>
+            <tr><td><code>email</code></td><td>varchar(254)</td><td>Contact for notifications (V6); unique when set</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>vehicle</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>uuid PK</td><td>Vehicle referenced on book requests</td></tr>
+            <tr><td><code>customer_id</code></td><td>uuid FK</td><td>Owner; used for anonymous customer resolution</td></tr>
+            <tr><td><code>dealership_id</code></td><td>uuid FK</td><td>Dealership that services this vehicle</td></tr>
+            <tr><td><code>vin</code></td><td>varchar(17)</td><td>Unique per dealership (<code>dealership_id</code> + <code>vin</code>)</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>skill</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>uuid PK</td><td>Skill surrogate key</td></tr>
+            <tr><td><code>code</code></td><td>varchar(64) UNIQUE</td><td>Stable skill code (e.g. diesel, EV)</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>service_type</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>uuid PK</td><td>Service type on book/availability requests</td></tr>
+            <tr><td><code>dealership_id</code></td><td>uuid FK</td><td>Catalog scoped to one workshop</td></tr>
+            <tr><td><code>code</code></td><td>varchar(64)</td><td>Unique per dealership</td></tr>
+            <tr><td><code>duration_minutes</code></td><td>integer</td><td>Job length; drives <code>end_at</code> on book</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>service_type_skill</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>service_type_id</code></td><td>uuid PK, FK</td><td>Service requiring skills</td></tr>
+            <tr><td><code>skill_id</code></td><td>uuid PK, FK</td><td>Required skill for that service</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>technician</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>uuid PK</td><td>Bookable technician; row locked <code>FOR UPDATE</code> on book</td></tr>
+            <tr><td><code>dealership_id</code></td><td>uuid FK</td><td>Employing dealership</td></tr>
+            <tr><td><code>display_name</code></td><td>text</td><td>Workshop roster label</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>technician_skill</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>technician_id</code></td><td>uuid PK, FK</td><td>Technician holding the skill</td></tr>
+            <tr><td><code>skill_id</code></td><td>uuid PK, FK</td><td>Skill held (must cover all <code>service_type_skill</code> rows for a book)</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>service_bay</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>uuid PK</td><td>Bookable bay; row locked <code>FOR UPDATE</code> on book</td></tr>
+            <tr><td><code>dealership_id</code></td><td>uuid FK</td><td>Dealership that owns the bay</td></tr>
+            <tr><td><code>code</code></td><td>varchar(64)</td><td>Bay code unique per dealership</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>bay_service_type</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>service_bay_id</code></td><td>uuid PK, FK</td><td>Bay that can run the service</td></tr>
+            <tr><td><code>service_type_id</code></td><td>uuid PK, FK</td><td>Service type allowed on that bay</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>appointment</code></h4>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>uuid PK</td><td>Appointment id returned on <code>201 Created</code></td></tr>
+            <tr><td><code>customer_id</code></td><td>uuid FK</td><td>Booking party (from JWT, request, or vehicle owner)</td></tr>
+            <tr><td><code>vehicle_id</code></td><td>uuid FK</td><td>Vehicle being serviced</td></tr>
+            <tr><td><code>dealership_id</code></td><td>uuid FK</td><td>Denormalized workshop id for overlap/list filters (must match vehicle and resources)</td></tr>
+            <tr><td><code>service_type_id</code></td><td>uuid FK</td><td>Job type and duration source</td></tr>
+            <tr><td><code>technician_id</code></td><td>uuid FK</td><td>Assigned technician for the interval</td></tr>
+            <tr><td><code>service_bay_id</code></td><td>uuid FK</td><td>Assigned bay for the interval</td></tr>
+            <tr><td><code>start_at</code></td><td>timestamptz</td><td>Interval start (inclusive)</td></tr>
+            <tr><td><code>end_at</code></td><td>timestamptz</td><td>Interval end (exclusive)</td></tr>
+            <tr><td><code>status</code></td><td>varchar(32)</td><td><code>CONFIRMED</code> (counts for overlap) or <code>CANCELLED</code></td></tr>
+            <tr><td><code>created_at</code></td><td>timestamptz</td><td>Row insert time (audit)</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4><code>booking_idempotency</code></h4>
+        <p>
+          HTTP integration artifact — not a workshop business entity. Used when the client sends
+          <code>Idempotency-Key</code> on <strong>POST book</strong> (fingerprint of the booking JSON) and on
+          <strong>DELETE cancel</strong> (fingerprint of the appointment id). Reschedule does not use this table in the
+          current API. Reusing the same key with a different fingerprint returns <code>400</code>; expired rows are
+          purged and keys may be reused.
+        </p>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>idempotency_key</code></td><td>varchar(128) PK</td><td>Client <code>Idempotency-Key</code> header — one row per key, not per appointment</td></tr>
+            <tr><td><code>request_fingerprint</code></td><td>varchar(64)</td><td>SHA-256 hex of canonical request (book body or cancel target appointment id)</td></tr>
+            <tr><td><code>appointment_id</code></td><td>uuid FK</td><td>Appointment affected by the first successful book or cancel under this key</td></tr>
+            <tr><td><code>response_body</code></td><td>jsonb</td><td>Stored <code>201</code> or <code>200</code> body replayed on duplicate key + matching fingerprint</td></tr>
+            <tr><td><code>created_at</code></td><td>timestamptz</td><td>When the idempotency record was written</td></tr>
+            <tr><td><code>expires_at</code></td><td>timestamptz</td><td>Retention horizon (24h from create)</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4 id="s613-logical">5.3.1 Logical constraints (application layer)</h4>
+        <p>
+          Foreign keys tie each column to <em>some</em> parent row; they do not guarantee a valid book. These rules are
+          enforced in <code>BookAppointmentService</code>, <code>ResourcePairResolver</code>,
+          <code>CustomerResolver</code>, and <code>SchedulingPolicy</code> (see Part 4 §4.6):
+        </p>
+        <ul>
+          <li><strong>Dealership consistency</strong> — <code>vehicle.dealership_id</code>, <code>service_type.dealership_id</code>, assigned technician, and assigned bay must equal the book request’s <code>dealershipId</code> (and <code>appointment.dealership_id</code>).</li>
+          <li><strong>Customer and vehicle</strong> — If the body or JWT supplies <code>customerId</code>, it must match <code>vehicle.customer_id</code>; otherwise the appointment party is the vehicle owner.</li>
+          <li><strong>Eligibility</strong> — Technician’s skills ⊇ service type required skills; bay supports the service type (<code>EligibilityRules</code>).</li>
+          <li><strong>Hours and time</strong> — Entire job interval inside dealership opening hours when enforced; <code>startTime</code> not in the past (clock skew allowance).</li>
+          <li><strong>Overlap</strong> — No interior intersection of <code>CONFIRMED</code> intervals on the same technician or bay (transactional checks + turnover buffer; V4 <code>EXCLUDE</code> as backup).</li>
+          <li><strong>Paired resources</strong> — <code>technicianId</code> and <code>serviceBayId</code> are both omitted (auto-assign) or both provided — never exactly one.</li>
+        </ul>
+
+        <h3 id="s62">5.4 Indexes and migrations</h3>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Migration</th><th>What it adds</th></tr></thead>
+          <tbody>
+            <tr><td>V1</td><td>All tables; partial indexes <code>idx_appointment_*_confirmed</code> for overlap probes; dealership and bridge indexes</td></tr>
+            <tr><td>V2</td><td>Demo seed data (fixed UUIDs for integrator tests)</td></tr>
+            <tr><td>V3</td><td>Demo opening hours rows</td></tr>
+            <tr><td>V4</td><td>GiST exclusion on CONFIRMED technician/bay overlaps</td></tr>
+            <tr><td>V5</td><td><code>idx_appointment_customer_start</code>; dealership confirmed window index</td></tr>
+            <tr><td>V6</td><td><code>phone_number</code>, <code>email</code> on <code>customer</code></td></tr>
+          </tbody>
+        </table></div>
+        <h2 id="part6">Part 6 — Quality assurance (final verification report)</h2>
+        <p class="lead">
+          This part is the <strong>release test report</strong>: strategy, commands to reproduce each layer, captured results
+          (backend gate, E2E catalogue, k6 perf run <code>20261204-081015</code>), and sign-off criteria. Normative FR mapping
+          remains in <a href="requirements-traceability.html">requirements-traceability.html</a>.
+        </p>
+
+        <h3>6.1 Verification scope</h3>
+        <p>
+          In scope: booking correctness, concurrency, idempotency, availability parity, lifecycle APIs, JWT scope and audience
+          when Bearer tokens are used, and load-based correctness (k6 P2/P4 + overlap SQL). Out of scope: full DMS integration
+          suites, penetration testing of organisational identity providers, and WM-A latency SLAs on fixed 2 CPU (latency is
+          reported, not a release blocker when correctness gates pass).
+        </p>
+
+        <h3 id="qa-strategy">6.2 Test strategy and how to run</h3>
+        <p>
+          Pyramid: fast <strong>unit</strong> tests prove pure rules; <strong>integration</strong> tests prove HTTP + PostgreSQL
+          behaviour under Testcontainers; <strong>E2E</strong> proves named business journeys over a live stack; <strong>performance</strong>
+          proves scheduling invariants under parallel load (functional safety net is still <code>ConcurrentBookingIT</code> /
+          <code>BookingIdempotencyConcurrentIT</code> in L2).
+        </p>
+        <div class="table-scroll">
+          <table class="db-fk-table qa-run-table">
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>Required for final report</th>
+                <th>When</th>
+                <th>Run (repo root unless noted)</th>
+                <th>Pass criteria</th>
+                <th>Evidence in this doc</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="group-head" colspan="6">L1 — Unit</td></tr>
+              <tr>
+                <td>Unit (<code>*Test.java</code>)</td>
+                <td>Yes (via Gradle)</td>
+                <td>Every change; CI</td>
+                <td><code>cd backend &amp;&amp; ./gradlew test</code></td>
+                <td>0 failures; domain/application rules green</td>
+                <td><a href="#s91-jacoco">§6.4.1</a> (unit + JaCoCo)</td>
+              </tr>
+              <tr><td class="group-head" colspan="6">L2 — Integration (release gate)</td></tr>
+              <tr>
+                <td>Integration (<code>*IT.java</code>)</td>
+                <td><strong>Yes</strong></td>
+                <td>Before merge / release</td>
+                <td><code>cd backend &amp;&amp; ./gradlew test jacocoTestReport</code></td>
+                <td>0 failures; JaCoCo on <code>main</code> (classes below)</td>
+                <td><a href="#s91">§6.3</a> · <a href="#s91-jacoco">§6.4.1</a> · <a href="#s92-api">§6.4.2</a></td>
+              </tr>
+              <tr><td class="group-head" colspan="6">L3 — End-to-end</td></tr>
+              <tr>
+                <td>E2E Playwright</td>
+                <td>Recommended before demo / major release</td>
+                <td>After API + stack up (<code>docker compose</code>, optional Keycloak profile)</td>
+                <td><code>cd e2e &amp;&amp; npm run test:api</code> · <code>npm run test:ui</code> (<code>npm run test:oauth</code> with Keycloak)</td>
+                <td>42 business cases pass (<code>@oauth</code> where marked)</td>
+                <td><a href="#s92-e2e">§6.5</a></td>
+              </tr>
+              <tr><td class="group-head" colspan="6">L4 — Performance (k6)</td></tr>
+              <tr>
+                <td>P2 / WM-B hot-slot</td>
+                <td><strong>Yes</strong> (concurrency proof)</td>
+                <td>After booking/concurrency changes; included in perf script</td>
+                <td><code>.\perf\scripts\run-real-traffic-perf.ps1</code> (or <code>run-p2.ps1</code>)</td>
+                <td>Exactly <code>1×201</code>, <code>(N−1)×409</code>; overlap SQL 0 rows</td>
+                <td><a href="#perf-p2">§6.6 P2</a> · <a href="perf-report.html">perf-report.html</a></td>
+              </tr>
+              <tr>
+                <td>P4 / WM-C idempotency</td>
+                <td><strong>Yes</strong> (FR-010c under load)</td>
+                <td>Same perf script (after P2)</td>
+                <td>Same script; <code>K6_P2_VUS</code> sets parallel batch size</td>
+                <td>All <code>201</code>; single appointment <code>id</code>; checks 100%</td>
+                <td><a href="#perf-p4">§6.6 P4</a></td>
+              </tr>
+              <tr>
+                <td>WM-A real traffic</td>
+                <td>Recommended (capacity story)</td>
+                <td>Submission / capacity review</td>
+                <td><code>run-real-traffic-perf.ps1 -RealVus &lt;n&gt; -RealHold &lt;duration&gt; -ExtraPairs &lt;n&gt;</code></td>
+                <td><strong>Correctness:</strong> 0% http_fail; overlap 0 rows. <strong>Latency:</strong> informational (thresholds optional)</td>
+                <td><a href="#perf-wma">§6.6 WM-A</a> · embedded HTML</td>
+              </tr>
+              <tr>
+                <td>Overlap + data audit</td>
+                <td><strong>Yes</strong> (after every perf run)</td>
+                <td>Automatic in <code>run-real-traffic-perf.ps1</code></td>
+                <td><code>perf/sql/overlap-audit-exit.sql</code> + integrity block in dashboard</td>
+                <td>0 overlapping <code>CONFIRMED</code> rows; GiST present; 0 orphan idempotency</td>
+                <td><a href="#perf-audit">§6.6 audit</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <strong>Perf prerequisites:</strong> k6 on PATH, <code>docker compose --profile perf</code> (<code>app-perf</code> on
+          host <code>:8085</code>), fleet prep via <code>perf/sql/perf-prep.sql</code>. Rate limits disabled on
+          <code>application-perf</code> profile.
+          <strong>Captured final perf command:</strong>
+        </p>
+        <pre class="no-print"><code>.\perf\scripts\run-real-traffic-perf.ps1 -SkipBuild -P2Vus 200 -RealVus 50 -RealHold 10m -ExtraPairs 128</code></pre>
+
+        <h3 id="s91">6.3 Backend test report (captured)</h3>
+        <p class="qa-snapshot">
+          <strong>Gate:</strong> <code>cd backend &amp;&amp; ./gradlew test jacocoTestReport</code> ·
+          <strong>Snapshot:</strong> 2025-12-04 (re-run before release) ·
+          <strong>Result:</strong> 280 tests (<span class="num">35</span> <code>*Test</code> classes,
+          <span class="num">43</span> <code>*IT</code> classes), 0 failures, 0 skipped · wall time ~9 s ·
+          <strong>JaCoCo</strong> 0.8.13 on <code>main</code> sources.
+        </p>
+        <div class="table-scroll">
+          <table class="qa-run-table">
+            <thead>
+              <tr><th>Package area (Gradle report)</th><th class="num">Tests</th><th>Result</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="group-head" colspan="3">L1 — Unit (no full-stack HTTP)</td></tr>
+              <tr><td><code>scheduling.domain</code> + policy unit</td><td class="num">34</td><td class="qa-pass">PASS</td></tr>
+              <tr><td><code>scheduling.application</code> services</td><td class="num">95</td><td class="qa-pass">PASS</td></tr>
+              <tr><td><code>config</code> (rate limit, OAuth scopes)</td><td class="num">38</td><td class="qa-pass">PASS</td></tr>
+              <tr><td>Web / DTO / entity unit</td><td class="num">31</td><td class="qa-pass">PASS</td></tr>
+              <tr><td class="group-head" colspan="3">L2 — Integration (Testcontainers + HTTP)</td></tr>
+              <tr><td>Booking + concurrency</td><td class="num">26</td><td class="qa-pass">PASS</td></tr>
+              <tr><td>Availability</td><td class="num">9</td><td class="qa-pass">PASS</td></tr>
+              <tr><td>Cancel / reschedule</td><td class="num">16</td><td class="qa-pass">PASS</td></tr>
+              <tr><td>Discovery / list</td><td class="num">8</td><td class="qa-pass">PASS</td></tr>
+              <tr><td>Security / JWT / OAuth</td><td class="num">7</td><td class="qa-pass">PASS</td></tr>
+              <tr><td>Persistence / Flyway / exclusion</td><td class="num">9</td><td class="qa-pass">PASS</td></tr>
+              <tr><td>Admin, web errors, Problem Details</td><td class="num">7</td><td class="qa-pass">PASS</td></tr>
+              <tr><td><strong>Total</strong></td><td class="num"><strong>280</strong></td><td class="qa-pass"><strong>PASS</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="s91-coverage">6.4 Backend automated tests (unit and integration)</h3>
+        <p>
+          Single Gradle gate (<code>./gradlew test jacocoTestReport</code>): <strong>198</strong> unit-level test methods in
+          <code>*Test.java</code> (and unit-scoped packages) plus <strong>82</strong> integration test methods in
+          <code>*IT.java</code> feature packages (Testcontainers + HTTP) — <strong>280</strong> total (§6.3). Exercises
+          scheduling rules and every <code>/api/v1</code> path before E2E (§6.5). FR mapping:
+          <a href="requirements-traceability.html">requirements-traceability.html</a>.
+        </p>
+
+        <h4 id="s91-jacoco">6.4.1 Coverage and automated tests</h4>
+        <p>
+          JaCoCo runs on the same Gradle gate as the suites below (<code>./gradlew test jacocoTestReport</code>). Unit tests
+          (<code>*Test.java</code>) drive domain, application, config, and entity coverage; integration tests (<code>*IT.java</code>)
+          exercise HTTP adapters, security, and PostgreSQL. <code>AppointmentSchedulerApplication.main</code> is omitted from the
+          report (bootstrap only; context starts in ITs).
+        </p>
+        <div class="table-scroll">
+          <table class="qa-coverage-table">
+            <thead>
+              <tr><th>Scope</th><th>Instructions</th><th>Branches</th><th>Lines</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>All production code</strong></td><td class="num">98%</td><td class="num">94%</td><td class="num">99%</td><td>~1,400 lines in report; 94 classes (<code>main</code> entry excluded)</td></tr>
+              <tr><td><code>scheduling.domain</code></td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td><td>Pure rules — primary unit-test target</td></tr>
+              <tr><td><code>scheduling.application</code></td><td class="num">98%</td><td class="num">95%</td><td class="num">98%</td><td><code>BookAppointmentServiceTest</code>, <code>RescheduleAppointmentServiceTest</code>, resolvers, idempotency</td></tr>
+              <tr><td><code>adapter.in.web</code> (+ <code>error</code>, <code>dto</code>)</td><td class="num">99%</td><td class="num">93%</td><td class="num">99%</td><td><code>AppointmentControllerTest</code> + <code>*IT</code></td></tr>
+              <tr><td><code>adapter.out.persistence.entity</code></td><td class="num">96%</td><td class="num">94%</td><td class="num">96%</td><td><code>PersistenceEntityCoverageTest</code> — factories, getters, embeddable <code>equals</code>/<code>hashCode</code></td></tr>
+              <tr><td><code>adapter.out.persistence</code> (repositories)</td><td class="num">97%</td><td class="num">100%</td><td class="num">100%</td><td>Spring Data repositories; behaviour via <code>*IT</code></td></tr>
+              <tr><td><code>config</code></td><td class="num">99%</td><td class="num">89%</td><td class="num">99%</td><td>OAuth scopes, rate limit, bearer-without-JWT filter</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>HTML detail: <code>backend/build/reports/jacoco/test/html/index.html</code>.</p>
+
+        <h5 id="s91-unit">Unit tests (<code>*Test.java</code>)</h5>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Class</th><th class="num">Cases</th><th>What it proves</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>EligibilityRulesTest</code></td><td class="num">9</td><td>Skills, dealership match, bay supports service type</td></tr>
+              <tr><td><code>IntervalOverlapTest</code></td><td class="num">7</td><td>Half-open <code>[start,end)</code> overlap logic</td></tr>
+              <tr><td><code>ShopHoursTest</code></td><td class="num">8</td><td>Opening-hours containment, validation, empty hours</td></tr>
+              <tr><td><code>SlotGridTest</code> / <code>ServiceIntervalTest</code></td><td class="num">7</td><td>Slot stepping (UTC/TZ), interval validation</td></tr>
+              <tr><td><code>SchedulingExceptionHandlerTest</code> (+ error support)</td><td class="num">12</td><td>RFC 7807 mapping, overlap vs validation errors</td></tr>
+              <tr><td><code>IdempotencyServiceTest</code> / <code>BookingIdempotencyWriterTest</code></td><td class="num">14</td><td>FR-010c fingerprint, replay, duplicate-key paths</td></tr>
+              <tr><td><code>PersistenceEntityCoverageTest</code> / <code>AppointmentResponseTest</code></td><td class="num">6</td><td>JPA entity surface + response DTO factories</td></tr>
+              <tr><td><code>BookAppointmentServiceTest</code> / <code>RescheduleAppointmentServiceTest</code></td><td class="num">12</td><td>Booking/reschedule branches: idempotency, overlap, hours, lock order</td></tr>
+              <tr><td><code>AutoAssignCatalogTest</code> / <code>CancelAppointmentServiceTest</code></td><td class="num">8</td><td>Auto-assign eligibility, occupancy, cancel/idempotency replay</td></tr>
+              <tr><td><code>ApiRateLimitFilterTest</code> / <code>ScopeAuthorizationManagersTest</code></td><td class="num">14</td><td>429 budgets, booking/admin OAuth scopes, bearer-without-JWT</td></tr>
+              <tr><td><code>SchedulingPolicyTest</code></td><td class="num">7</td><td>Turnover, bookable start time, pair selection order</td></tr>
+              <tr><td><code>SchedulingPolicyHoursTest</code></td><td class="num">5</td><td>Policy + shop hours integration</td></tr>
+              <tr><td><code>AutoAssignPairSelectorTest</code></td><td class="num">3</td><td>Lowest eligible technician+bay tie-break</td></tr>
+              <tr><td><code>AutoAssignTieBreakTest</code></td><td class="num">3</td><td>Deterministic pair ordering under ties</td></tr>
+              <tr><td><code>ConfirmedResourceScheduleTest</code></td><td class="num">2</td><td>Busy intervals with turnover on resources</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h5 id="s91-cases">Integration tests (<code>*IT.java</code>)</h5>
+        <p>43 integration test classes; each row is the primary proof (several <code>@Test</code> methods per class).</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Area</th><th>Test class</th><th>Behaviour under test</th></tr>
+            </thead>
+            <tbody>
+              <tr><td rowspan="8">Book</td><td><code>BookingHappyPathIT</code></td><td>201 with auto-assigned technician + bay</td></tr>
+              <tr><td><code>ConcurrentBookingIT</code></td><td>One winner, others <code>409 BOOKING_CONFLICT</code></td></tr>
+              <tr><td><code>BookingValidationIT</code></td><td>Unknown ids, dealership mismatch, past <code>startTime</code></td></tr>
+              <tr><td><code>BookingSkillRejectionIT</code></td><td>No eligible pair when skills/bay types fail</td></tr>
+              <tr><td><code>OpeningHoursIT</code> / <code>TurnoverBufferIT</code></td><td>FR-024 hours; FR-025 post-job buffer on overlap</td></tr>
+              <tr><td><code>BookingIdempotencyIT</code> / <code>BookingIdempotencyConcurrentIT</code></td><td>Replay <code>201</code>; at most one row per key under load</td></tr>
+              <tr><td><code>BookingCustomerResolutionIT</code> / <code>AuthJwtIT</code></td><td>JWT / body <code>customerId</code> vs vehicle owner</td></tr>
+              <tr><td><code>LockTimeoutIT</code></td><td>Ordered <code>FOR UPDATE</code> avoids deadlocks</td></tr>
+              <tr><td rowspan="3">Availability</td><td><code>AvailabilityRangeIT</code> / <code>AvailabilityRangeLimitIT</code></td><td>Range list; 31-day guardrail</td></tr>
+              <tr><td><code>AvailabilityCheckIT</code> / <code>AvailabilityStaleCheckIT</code></td><td>Point check; advisory vs book authority</td></tr>
+              <tr><td><code>AvailabilitySkillGatedIT</code></td><td>Slots respect skill + bay eligibility</td></tr>
+              <tr><td rowspan="3">Cancel</td><td><code>CancelAppointmentIT</code> / <code>CancelPolicyIT</code></td><td><code>CANCELLED</code> releases capacity; owner rules</td></tr>
+              <tr><td><code>CancelIdempotencyIT</code></td><td>Cancel replay with <code>Idempotency-Key</code></td></tr>
+              <tr><td><code>ConcurrentCancelBookIT</code></td><td>Cancel vs competing book on same slot</td></tr>
+              <tr><td rowspan="2">Reschedule</td><td><code>RescheduleAppointmentIT</code> / <code>RescheduleConflictIT</code></td><td>Move interval; 409 when target busy</td></tr>
+              <tr><td><code>ConcurrentRescheduleIT</code></td><td>Parallel reschedule contention</td></tr>
+              <tr><td rowspan="2">Discovery</td><td><code>DealershipGetIT</code> / <code>DealershipServiceTypesIT</code></td><td>Catalog GETs</td></tr>
+              <tr><td><code>AppointmentListIT</code></td><td>JWT-scoped list (FR-023)</td></tr>
+              <tr><td rowspan="3">Security</td><td><code>JwtResourceServerIT</code> / <code>CustomerScopedAccessIT</code></td><td>Bearer required; cross-owner 403</td></tr>
+              <tr><td><code>OAuthScopeIT</code></td><td>Audience + scope enforcement</td></tr>
+              <tr><td><code>ProblemDetailsIT</code></td><td>RFC 7807 shape and stable <code>code</code></td></tr>
+              <tr><td rowspan="2">Persistence</td><td><code>FlywayMigrationIT</code></td><td>V1–V6 schema + seed integrity</td></tr>
+              <tr><td><code>ExclusionConstraintIT</code></td><td>V4 GiST rejects overlapping CONFIRMED rows</td></tr>
+              <tr><td>Contract</td><td><code>SpringdocOpenApiContractIT</code></td><td>Published OpenAPI matches implemented routes</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 id="s92-api">6.4.2 OpenAPI operations ↔ integration tests</h4>
+        <p>Each public path in the OpenAPI contract has at least one <code>*IT</code> (Playwright journeys in §6.5).</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Operation</th><th>Method</th><th>Integration tests</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Dealership profile</td><td><code>GET /dealerships/{id}</code></td><td><code>DealershipGetIT</code></td></tr>
+              <tr><td>Service types</td><td><code>GET …/service-types</code></td><td><code>DealershipServiceTypesIT</code></td></tr>
+              <tr><td>List availability</td><td><code>GET …/availability</code></td><td><code>AvailabilityRangeIT</code>, <code>AvailabilityRangeLimitIT</code></td></tr>
+              <tr><td>Check availability</td><td><code>GET …/availability/check</code></td><td><code>AvailabilityCheckIT</code>, <code>AvailabilityStaleCheckIT</code></td></tr>
+              <tr><td>Book</td><td><code>POST /appointments</code></td><td><code>BookingHappyPathIT</code>, <code>BookingValidationIT</code>, …</td></tr>
+              <tr><td>Book conflict</td><td><code>POST /appointments</code></td><td><code>ConcurrentBookingIT</code>, <code>BookingSkillRejectionIT</code></td></tr>
+              <tr><td>List appointments</td><td><code>GET /appointments</code></td><td><code>AppointmentListIT</code></td></tr>
+              <tr><td>Get by id</td><td><code>GET /appointments/{id}</code></td><td><code>CustomerScopedAccessIT</code></td></tr>
+              <tr><td>Cancel</td><td><code>POST …/cancel</code></td><td><code>CancelAppointmentIT</code>, <code>CancelIdempotencyIT</code></td></tr>
+              <tr><td>Reschedule</td><td><code>POST …/reschedule</code></td><td><code>RescheduleAppointmentIT</code>, <code>RescheduleConflictIT</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="s92-e2e">6.5 End-to-end business cases (all Playwright tests)</h3>
+        <p>
+          <strong>42</strong> named cases across <strong>23</strong> specs (<code>e2e/api/</code> black-box HTTP,
+          <code>e2e/ui/</code> demo UI). <code>@oauth</code> = Keycloak profile required. Commands are in
+          <a href="#qa-strategy">§6.2</a>.
+        </p>
+        <div class="table-scroll">
+          <table class="db-fk-table">
+            <thead>
+              <tr><th>ID</th><th>Business case</th><th>Spec file</th><th>Auth</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="group-head" colspan="4">Core requirements — Scenario A</td></tr>
+              <tr><td>CR1</td><td>Valid request creates bookable commitment (technician + bay)</td><td><code>cr1-resource-constrained-booking.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR1</td><td>Bay without technician → <code>400 VALIDATION_ERROR</code> (F2-3)</td><td><code>cr1-resource-constrained-booking.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR1</td><td>Vehicle not at dealership → <code>400</code> (US1-4)</td><td><code>cr1-resource-constrained-booking.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR1</td><td>Unknown <code>vehicleId</code> → <code>400</code> (F2-1)</td><td><code>cr1-resource-constrained-booking.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR1</td><td>Diesel on tech without skill → <code>400</code> (US1-8)</td><td><code>cr1-resource-constrained-booking.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR1</td><td>Skill-gated diesel auto-assign → <code>201</code> (US1-6)</td><td><code>cr1-resource-constrained-booking.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR1</td><td>Explicit pair already held → <code>409</code> (F2-6)</td><td><code>cr1-resource-constrained-booking.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR2</td><td>Range slots include pair and full interval</td><td><code>cr2-real-time-availability.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR2</td><td>Check mirrors bookable pair for start</td><td><code>cr2-real-time-availability.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR2</td><td><code>from</code> after <code>to</code> → <code>400</code> (F1-7)</td><td><code>cr2-real-time-availability.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR2</td><td>Diesel check false when qualified tech busy</td><td><code>cr2-real-time-availability.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR2</td><td>After cancel, slot bookable again (F1-9)</td><td><code>cr2-real-time-availability.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR3</td><td><code>201</code> associates customer, vehicle, technician, bay</td><td><code>cr3-confirmed-appointment-record.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR3</td><td>GET by id matches created record</td><td><code>cr3-confirmed-appointment-record.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR3</td><td>Auto-assign matches availability-check pair (US1-5)</td><td><code>cr3-confirmed-appointment-record.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR</td><td>Adjacent slots same tech+bay → both <code>201</code> (F2-14)</td><td><code>cr-conflicts-lifecycle.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>CR</td><td>Cancel unknown appointment → <code>404</code> (F4-2)</td><td><code>cr-conflicts-lifecycle.spec.ts</code></td><td>JWT</td></tr>
+              <tr><td>CR</td><td>Reschedule cancelled → <code>APPOINTMENT_NOT_CONFIRMABLE</code> (F5-4)</td><td><code>cr-conflicts-lifecycle.spec.ts</code></td><td>JWT</td></tr>
+              <tr><td>CR</td><td>Interior overlap same technician → <code>409</code> (F2-12)</td><td><code>cr-conflicts-lifecycle.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td class="group-head" colspan="4">Gate journeys — guest / integrator</td></tr>
+              <tr><td>J1</td><td>F0 → F1 → F2-A: check availability, book, slot consumed</td><td><code>j1-guest-book-after-availability.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>J2</td><td>Validation and conflict errors (not silent failure)</td><td><code>j2-validation-not-silent.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>J3</td><td>Stale book after first <code>201</code> on same slot</td><td><code>j3-second-customer-loses-race.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>J5</td><td><code>Idempotency-Key</code> replay and reuse rejection</td><td><code>j5-idempotency-key.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>J6</td><td>Availability span &gt; 31 days → <code>RANGE_TOO_WIDE</code></td><td><code>j6-range-guardrail.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>J11</td><td>F0 catalog → use service type id in F1</td><td><code>j11-discover-dealership-catalog.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>J11</td><td>Unknown dealership → <code>404 NOT_FOUND</code> (F0-1)</td><td><code>j11-discover-dealership-catalog.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>J12</td><td>Booked appointment GET returns <code>CONFIRMED</code> (F3-1)</td><td><code>j12-get-appointment-by-id.spec.ts</code></td><td>JWT</td></tr>
+              <tr><td>J12</td><td>Unknown appointment → <code>404</code> (F3-2)</td><td><code>j12-get-appointment-by-id.spec.ts</code></td><td>JWT</td></tr>
+              <tr><td>J15</td><td>Specified technician+bay pair → <code>201</code> (F2-B)</td><td><code>j15-explicit-pair-book.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td class="group-head" colspan="4">Lifecycle — JWT owner</td></tr>
+              <tr><td>J7</td><td>Book → cancel → same slot bookable again</td><td><code>j7-cancel-frees-capacity.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td>J8</td><td>Book T1 → reschedule T2 → T1 conflict</td><td><code>j8-reschedule-moves-job.spec.ts</code></td><td>JWT</td></tr>
+              <tr><td>J9</td><td>Owner JWT list includes new booking</td><td><code>j9-customer-sees-own-appointments.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td>J9</td><td>Blair list excludes Alex appointment</td><td><code>j9-customer-sees-own-appointments.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td>J13</td><td>Second cancel is <code>200</code> unchanged (idempotent)</td><td><code>j13-cancel-idempotent.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td>J14</td><td>Cancelled row appears only with <code>CANCELLED</code> filter</td><td><code>j14-list-cancelled-filter.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td class="group-head" colspan="4">OAuth / auth matrix</td></tr>
+              <tr><td>J4</td><td>Guest book OK; optional JWT; bad token fails</td><td><code>j4-optional-jwt.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td>OAuth</td><td>Alex: book → list (no <code>customerId</code> query) → cancel</td><td><code>oauth-after-login-flows.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td>OAuth</td><td>Blair list excludes Alex-only booking</td><td><code>oauth-after-login-flows.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td class="group-head" colspan="4">Demo UI (same business stories)</td></tr>
+              <tr><td>U1</td><td>Guest: load slot, book, see in list</td><td><code>u1-guest-book-ui.spec.ts</code></td><td>Guest</td></tr>
+              <tr><td>U2</td><td>PKCE Keycloak login and book as Alex</td><td><code>u2-sign-in-book-alex.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td>U3</td><td>Sign in, book, cancel from UI</td><td><code>u3-sign-in-cancel-ui.spec.ts</code></td><td><code>@oauth</code></td></tr>
+              <tr><td>U4</td><td>After login, list uses Bearer (no <code>customerId</code> query)</td><td><code>u4-oauth-after-login-ui.spec.ts</code></td><td><code>@oauth</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="s93">6.6 Performance test report</h3>
+        <p class="perf-section-lead">
+          Layer <strong>L4</strong> documents a captured load-test execution against the perf Docker stack.
+          Scenario names <strong>P2</strong>, <strong>P4</strong>, and <strong>WM-A</strong> match the project performance matrix;
+          integration tests in §6.4 remain the primary functional gate for logic not exercised here.
+        </p>
+
+        <h4 id="perf-summary">6.6.1 Report summary</h4>
+        <div class="perf-report-header">
+          <table class="perf-report-meta">
+            <tbody>
+              <tr><th>Report ID</th><td><code>PERF-20261204-081015</code></td></tr>
+              <tr><th>Executed</th><td>2026-12-04 · isolated test environment</td></tr>
+              <tr><th>Build</th><td>Git <code>88538c6</code> · image <code>appointment-scheduler:perf</code></td></tr>
+              <tr><th>Conclusion</th><td>
+                All <strong>release gates</strong> passed (P2, P4, post-run SQL audit, WM-A correctness).
+                WM-A latency at 50&nbsp;VU on a <strong>2&nbsp;CPU / 2&nbsp;GiB</strong> API container is recorded for sizing;
+                it is not treated as a functional failure.
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-scroll">
+          <table class="db-fk-table perf-results-matrix">
+            <caption>Table 6.1 — Test outcomes (single captured run)</caption>
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>Maps to</th>
+                <th>What we exercised</th>
+                <th>Measured outcome</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="scenario-id">P2</td>
+                <td>FR-009</td>
+                <td>200 parallel books on one technician, bay, and <code>startTime</code></td>
+                <td><code>201</code>=1 · <code>409</code>=199 · HTTP p95 663&nbsp;ms</td>
+                <td class="qa-pass">PASS</td>
+              </tr>
+              <tr>
+                <td class="scenario-id">P4</td>
+                <td>FR-010c</td>
+                <td>200 parallel POSTs with one <code>Idempotency-Key</code></td>
+                <td>All <code>201</code>, one appointment id · p95 47&nbsp;ms</td>
+                <td class="qa-pass">PASS</td>
+              </tr>
+              <tr>
+                <td class="scenario-id">WM-A</td>
+                <td>SC-006</td>
+                <td>50&nbsp;VU for 10&nbsp;min · ~70% reads / ~25% books / ~5% check-then-book</td>
+                <td><code>201</code>=4155 · 0% HTTP fail · overlap audit 0 rows</td>
+                <td class="qa-pass">PASS</td>
+              </tr>
+              <tr id="perf-audit">
+                <td class="scenario-id">Audit</td>
+                <td>—</td>
+                <td><code>overlap-audit-exit.sql</code> + integrity checks after k6</td>
+                <td>0 overlapping <code>CONFIRMED</code> rows · GiST constraints present</td>
+                <td class="qa-pass">PASS</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="perf-section-lead">
+          <strong>Capacity (informational):</strong> WM-A book / availability-read p95 ≈ 3.5&nbsp;s at 50&nbsp;VU.
+          Lighter baseline run: <code>20261202-081742</code>. Dashboard:
+          <a href="../../perf/reports/index-perf-20261204-081015.html">index-perf-20261204-081015.html</a> ·
+          <a href="perf-report.html">perf-report.html</a>.
+        </p>
+
+        <h4 id="perf-method">6.6.2 Methodology</h4>
+        <p class="perf-section-lead">
+          Black-box <strong>k6</strong> scripts under <code>perf/k6/scenarios/</code> call the running API.
+          The wrapper script builds or reuses the perf container, seeds data, runs scenarios in order, exports HTML,
+          and fails the run if SQL audit returns overlaps.
+        </p>
+        <ol class="perf-exec-sequence">
+          <li><strong>P2</strong> — hot-slot concurrency gate (<code>p2-hot-slot.js</code>).</li>
+          <li><strong>P4</strong> — idempotency gate (<code>p4-idempotency.js</code>).</li>
+          <li><strong>WM-A</strong> — sustained mixed traffic (<code>real-traffic.js</code>).</li>
+          <li><strong>Audit</strong> — PostgreSQL overlap and data-integrity checks.</li>
+        </ol>
+        <p><strong>Reproduce</strong> (also listed in §6.2):</p>
+        <pre class="no-print"><code>.\perf\scripts\run-real-traffic-perf.ps1 -SkipBuild -P2Vus 200 -RealVus 50 -RealHold 10m -ExtraPairs 128</code></pre>
+        <h4 id="perf-env">6.6.3 Test environment</h4>
+        <p class="perf-section-lead">
+          Fixed resource limits on the API container keep results comparable across runs.
+          k6 executed on the host and targeted <code>http://localhost:8085</code>.
+        </p>
+        <div class="table-scroll">
+          <table class="perf-spec-sheet">
+            <caption>Table 6.2 — Compute and data services</caption>
+            <tbody>
+              <tr><th>Orchestration</th><td>Docker Compose · profile <code>perf</code> · same repo as production image build</td></tr>
+              <tr><th>API container</th><td><code>app-perf</code> · <strong>2.0</strong> CPUs · <strong>2&nbsp;GiB</strong> memory limit and reservation</td></tr>
+              <tr><th>JVM</th><td>Eclipse Temurin 21 · <code>-XX:MaxRAMPercentage=75.0</code> (~1.5&nbsp;GiB heap within cgroup)</td></tr>
+              <tr><th>API port</th><td>Host <code>8085</code> → container <code>8080</code> (<code>PERF_API_HOST_PORT</code>)</td></tr>
+              <tr><th>PostgreSQL</th><td>Image <code>postgres:16-alpine</code> · host port <code>5433</code> · volume <code>postgres-data</code> · schema Flyway V1–V6</td></tr>
+              <tr><th>DB resource cap</th><td>None in Compose (shared host CPU/RAM)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <table class="perf-spec-sheet">
+            <caption>Table 6.3 — Application and test data</caption>
+            <tbody>
+              <tr><th>Spring profile</th><td><code>perf</code> (<code>application-perf.yml</code>)</td></tr>
+              <tr><th>Rate limiting</th><td>Disabled (<code>scheduling.rate-limit-enabled: false</code>)</td></tr>
+              <tr><th>HikariCP</th><td>Max pool <strong>30</strong> · minimum idle <strong>10</strong></td></tr>
+              <tr><th>Turnover (audit)</th><td><code>PERF_TURNOVER_MINUTES=0</code> aligned with API overlap SQL</td></tr>
+              <tr><th>Pre-run seed</th><td><code>perf/sql/perf-prep.sql</code> · <code>-ExtraPairs 128</code></td></tr>
+              <tr><th>Workshop fleet</th><td><strong>130</strong> technicians and <strong>130</strong> bays (demo + seeded pairs)</td></tr>
+              <tr><th>DB constraints under test</th><td>GiST exclusion on technician/bay <code>CONFIRMED</code> bookings (migration V4)</td></tr>
+              <tr><th>Load generator</th><td>Grafana k6 on host · <code>K6_BASE_URL=http://localhost:8085</code> · guest book / availability paths</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 id="perf-evidence">6.6.4 Archived scenario reports</h4>
+        <p class="perf-section-lead">
+          Figures below are frozen k6 HTML exports for report <code>PERF-20261204-081015</code>.
+          Metrics in Table 6.1 are taken from these runs; open the dashboard index for CSV and docker-stats files.
+        </p>
+
+        <article class="perf-evidence-card" id="perf-p2">
+          <h5>P2 — Hot-slot concurrency</h5>
+          <p class="perf-evidence-blurb">
+            Simultaneous <code>POST /api/v1/appointments</code> on one slot and resource pair.
+            Script: <code>p2-hot-slot.js</code> · 200 virtual users.
+          </p>
+          <table class="perf-measures">
+            <tbody>
+              <tr><th>HTTP mix</th><td>1 success · 199 <code>BOOKING_CONFLICT</code> · 0 failed checks</td></tr>
+              <tr><th>Latency</th><td>HTTP p95 663&nbsp;ms (avg ~455&nbsp;ms)</td></tr>
+            </tbody>
+          </table>
+          <figure class="perf-embed-dashboard">
+            <figcaption>Figure 6.1 — P2 k6 report</figcaption>
+            <iframe src="../../perf/reports/20261204-081015-p2-hot-slot.html" title="P2 hot-slot k6 report"></iframe>
+          </figure>
+        </article>
+
+        <article class="perf-evidence-card" id="perf-p4">
+          <h5>P4 — Idempotency under load</h5>
+          <p class="perf-evidence-blurb">
+            Parallel submits with identical body and <code>Idempotency-Key</code>.
+            Script: <code>p4-idempotency.js</code> · 200 parallel requests.
+          </p>
+          <table class="perf-measures">
+            <tbody>
+              <tr><th>Behaviour</th><td>Single appointment id across responses · k6 checks 100%</td></tr>
+              <tr><th>Latency</th><td>HTTP p95 47&nbsp;ms</td></tr>
+            </tbody>
+          </table>
+          <figure class="perf-embed-dashboard">
+            <figcaption>Figure 6.2 — P4 k6 report</figcaption>
+            <iframe src="../../perf/reports/20261204-081015-p4-idempotency.html" title="P4 idempotency k6 report"></iframe>
+          </figure>
+        </article>
+
+        <article class="perf-evidence-card" id="perf-wma">
+          <h5>WM-A — Mixed dealership traffic</h5>
+          <p class="perf-evidence-blurb">
+            Production-shaped read/book mix after ramp-up. Script: <code>real-traffic.js</code> ·
+            50&nbsp;VU held 10&nbsp;minutes (~16.4k iterations).
+          </p>
+          <table class="perf-measures">
+            <tbody>
+              <tr><th>Throughput</th><td>4 155 bookings created · 11 434 successful availability reads</td></tr>
+              <tr><th>Correctness</th><td>0% hard HTTP failures · post-run overlap SQL 0 rows</td></tr>
+              <tr><th>Latency</th><td>Book p95 3 487&nbsp;ms · read-range p95 3 238&nbsp;ms (optional k6 thresholds exceeded)</td></tr>
+            </tbody>
+          </table>
+          <figure class="perf-embed-dashboard">
+            <figcaption>Figure 6.3 — WM-A k6 report</figcaption>
+            <iframe
+              class="perf-embed-dashboard--tall"
+              src="../../perf/reports/20261204-081015-real-traffic.html"
+              title="WM-A real-traffic k6 report"
+            ></iframe>
+          </figure>
+        </article>
+
+        <h4 id="perf-resources">6.6.5 Resource utilisation (WM-A plateau)</h4>
+        <p class="perf-section-lead">
+          <code>docker stats</code> sampled every ~7&nbsp;s (84 samples) while WM-A held 50&nbsp;VU.
+          The API container used both allocated CPUs; PostgreSQL stayed lightly loaded on this profile.
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Container</th><th class="num">Samples</th><th>Peak CPU</th><th>Peak memory</th></tr></thead>
+            <tbody>
+              <tr><td><code>appointment-scheduler-app-perf</code></td><td class="num">84</td><td>206% (~2 cores)</td><td>997&nbsp;MiB (48.7% of 2&nbsp;GiB limit)</td></tr>
+              <tr><td><code>appointment-scheduler-postgres</code></td><td class="num">84</td><td>16.3%</td><td>~134&nbsp;MiB RSS</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figure class="perf-embed-dashboard">
+          <figcaption>Figure 6.4 — CPU and memory over time (<code>20261204-081015-docker-stats.html</code>)</figcaption>
+          <iframe src="../../perf/reports/20261204-081015-docker-stats.html" title="Docker stats during WM-A"></iframe>
+        </figure>
+
+        <h3 id="qa-final">6.7 Final verification sign-off</h3>
+        <p class="qa-snapshot">
+          <strong>Release gate:</strong> L2 integration (<code>./gradlew test jacocoTestReport</code>) +
+          L4 P2/P4 + overlap audit. E2E and WM-A latency are documented for stakeholders; WM-A correctness passed on run
+          <code>20261204-081015</code> with elevated load (50 VU / 10m).
+        </p>
+        <div class="table-scroll">
+          <table class="qa-run-table">
+            <thead>
+              <tr><th>Layer</th><th>Final status</th><th>Snapshot / artifact</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>L2 Integration + JaCoCo</td><td class="qa-pass">PASS</td><td><a href="#s91">§6.3</a> — 0 failures (see §6.4 for coverage)</td></tr>
+              <tr><td>L3 E2E (42 cases)</td><td class="qa-pass">Catalogued</td><td><a href="#s92-e2e">§6.5</a> · commands in <a href="#qa-strategy">§6.2</a></td></tr>
+              <tr><td>L4 P2 hot-slot</td><td class="qa-pass">PASS</td><td>1×201, 199×409 — <a href="#perf-p2">§6.6</a></td></tr>
+              <tr><td>L4 P4 idempotency</td><td class="qa-pass">PASS</td><td>200 parallel — <a href="#perf-p4">§6.6</a></td></tr>
+              <tr><td>L4 WM-A correctness</td><td class="qa-pass">PASS</td><td>0% http_fail; overlap 0 — <a href="#perf-wma">§6.6</a></td></tr>
+              <tr><td>Standalone perf summary</td><td>—</td><td><a href="perf-report.html">perf-report.html</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="part7">Part 7 — Installation and integration</h2>
+
+        <h3>7.1 Prerequisites</h3>
+        <ul>
+          <li>JDK 21</li>
+          <li>Docker (Postgres for local run; Testcontainers for tests)</li>
+          <li>HTTP client (curl, Postman, or generated OpenAPI client)</li>
+        </ul>
+
+        <h3>7.2 Build and run</h3>
+        <pre><code>docker compose up -d
+./gradlew bootRun
+./gradlew test</code></pre>
+        <table>
+          <thead>
+            <tr><th>Setting</th><th>Default</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>JDBC</td><td><code>localhost:5433/appointmentscheduler</code></td></tr>
+            <tr><td>API</td><td><code>http://localhost:8080</code></td></tr>
+            <tr><td>OpenAPI document</td><td><code>/v3/api-docs</code> (machine-readable contract)</td></tr>
+            <tr><td>Health</td><td><code>/actuator/health</code></td></tr>
+          </tbody>
+        </table>
+
+        <h3>7.3 Integration quickstart</h3>
+        <p>Use dealership, vehicle, and service-type identifiers provisioned in your environment. Times in UTC ISO-8601.</p>
+        <pre><code>curl -s -G "http://localhost:8080/api/v1/dealerships/{dealershipId}/availability" \
+  --data-urlencode "serviceTypeId={serviceTypeId}" \
+  --data-urlencode "from=2030-08-01T00:00:00Z" \
+  --data-urlencode "to=2030-08-07T23:59:59Z"
+
+curl -s -X POST "http://localhost:8080/api/v1/appointments" \
+  -H "Content-Type: application/json" \
+  -d '{"vehicleId":"…","serviceTypeId":"…","dealershipId":"…","startTime":"2030-06-15T10:00:00Z"}'</code></pre>
+        <p>Guest book needs no token. List, cancel, and reschedule require <code>Authorization: Bearer</code> with JWT
+          claim <code>customer_id</code> matching the appointment owner. Channels obtain tokens from the authorization server
+          with the OIDC Authorization Code flow (PKCE for browser and mobile clients); the API validates token signatures
+          against the issuer's published keys (JWKS).</p>
+        <h3>7.4 Integrator guides</h3>
+        <p>
+          Step-by-step demonstration and OIDC sign-in walkthroughs are provided as companion guides:
+          <a href="demo-script.html">demo-script.html</a> and <a href="oidc-pkce-login.html">oidc-pkce-login.html</a>.
+        </p>
+
+        <h2 id="part8">Part 8 — Operations and roadmap</h2>
+
+        <h3 id="s102">8.1 Technology stack</h3>
+        <table>
+          <thead>
+            <tr><th>Layer</th><th>Technology</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Runtime</td><td>Java 21, Spring Boot 3.5</td></tr>
+            <tr><td>Data</td><td>PostgreSQL 16, Flyway, Spring Data JPA</td></tr>
+            <tr><td>API docs</td><td>OpenAPI 3, springdoc</td></tr>
+            <tr><td>Metrics</td><td>Micrometer, Actuator</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="s103">8.2 Observability</h3>
+        <p>Expose health for orchestration; track <code>booking.conflicts</code> for contention dashboards. Use JSON log profile for centralised logging. Readiness requires the database to be reachable and Flyway migrations applied; alert on a sustained spike in <code>booking.conflicts</code> (contention or abuse).</p>
+
+        <h3 id="s101">8.3 Roadmap</h3>
+        <ul>
+          <li>First-party API gateway module (today optional / host-provided only)</li>
+          <li>Read replicas with strict POST-path consistency</li>
+          <li>Transactional outbox for notifications / DMS events</li>
+        </ul>
+
+        <h3 id="s104">8.4 Production hardening</h3>
+        <p>
+          Guest booking is enabled for integrator convenience. For a production dealership deployment, apply the following.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Area</th><th>Guidance</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Authentication</td><td>Keep Bearer JWT ownership checks on list, GET, cancel, and reschedule. Optionally require a token for <code>POST /appointments</code>; catalog reads may stay public.</td></tr>
+            <tr><td>Ownership</td><td>Requests where the JWT <code>customer_id</code> differs from the appointment owner are rejected with <code>403</code>.</td></tr>
+            <tr><td>Customer identity</td><td>The API uses an opaque customer UUID. Phone and email belong to the customer master record for notifications and sign-in; never use them as an appointment key.</td></tr>
+            <tr><td>Rate limiting</td><td>The API enforces per-client request budgets (<code>429</code>). Hosts may add stricter limits at a gateway, for example on <code>POST /appointments</code> and availability queries.</td></tr>
+            <tr><td>Abuse resistance</td><td>No public vehicle enumeration; <code>Idempotency-Key</code> limited to 128 characters with scheduled purge; availability ranges capped at 31 days.</td></tr>
+            <tr><td>Caching</td><td>Do not cache bookable slots without invalidation. Availability is advisory; the book operation always re-validates under lock.</td></tr>
+            <tr><td>Data retention</td><td>Appointments, including <code>CANCELLED</code>, are retained for audit. Idempotency records expire after 24 hours.</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="part9">Part 9 — Implementation approach (appendix)</h2>
+        <aside class="callout-check no-print" role="note">
+          <strong>Appendix.</strong> This part describes how the release was produced. It does not define product behaviour
+          and may be omitted from customer-facing copies.
+        </aside>
+        <p>
+          The release was delivered through 117 planned tasks, all completed, ending with the verification evidence in
+          <a href="#part6">Part 6</a>. This appendix summarises the delivery method, the estimated effort, and the tools used.
+        </p>
+
+        <h3 id="impl-method">9.1 Delivery method</h3>
+        <p>
+          Delivery followed Spec-Driven Development.           A requirements specification defined what the product must do and why, and open questions were resolved before
+          planning. An implementation plan then defined how, and was reviewed against the project's engineering principles. The plan was
+          broken into an ordered task list.
+        </p>
+        <p>
+          Tasks were grouped into slices, one per user story. Within each slice, tests were written before the implementation.
+          A failing test suite or review finding returned the work to implementation; the slice closed only after the suite
+          passed, the change was reviewed, and verification and documentation were complete.
+        </p>
+        <div class="mermaid-wrap">
+          <pre class="mermaid">
+flowchart LR
+  A[Specification] --> A2[Clarify open questions]
+  A2 --> B[Plan]
+  B --> B2{Meets engineering principles}
+  B2 -->|no| B
+  B2 -->|yes| C[Task list]
+  C --> S
+  subgraph S[Each user-story slice]
+    direction LR
+    D[Write tests] --> E[Implement]
+    E --> F{Test suite passes}
+    F -->|no| E
+    F -->|yes| R{Review approved}
+    R -->|changes needed| E
+    R -->|yes| V[Verify and document]
+  end
+  V -->|next slice| D
+  V -->|all slices done| H[Release verification]
+          </pre>
+        </div>
+        <p>
+          Implementation was carried out with an AI coding assistant (Cursor Agent) working one task at a time. Each change was
+          limited to the files in the task's scope, verified with the test suite, and reviewed before the task was marked complete.
+        </p>
+
+        <h3 id="impl-timeline">9.2 Effort</h3>
+        <p>
+          Effort is reported as focused working hours: time spent on specification, implementation, review, and documentation.
+          Machine time, such as test runs, container startup, and load tests, is excluded. Hours are estimated from completed
+          scope and are not taken from time-tracking logs.
+        </p>
+        <table class="qa-coverage-table">
+          <caption>Estimated focused effort by phase (total 14&nbsp;h; range 12–16&nbsp;h)</caption>
+          <thead>
+            <tr><th>Phase</th><th class="num">Hours</th><th>Work completed</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Specification and planning</td><td class="num">1</td><td>Engineering principles, specification, plan, task list, review checklists</td></tr>
+            <tr><td>Project foundation</td><td class="num">2</td><td>Build, containers, initial schema and seed data, domain rules, security baseline, integration test harness</td></tr>
+            <tr><td>Booking</td><td class="num">4</td><td>Booking API, resource locking, overlap checks, idempotency, conflict tests</td></tr>
+            <tr><td>Availability</td><td class="num">1</td><td>Availability operations aligned with booking rules; OpenAPI contract</td></tr>
+            <tr><td>Cancel, reschedule, and sign-in</td><td class="num">2</td><td>Lifecycle APIs, token scopes, demo authorization server, ownership tests</td></tr>
+            <tr><td>Workshop rules and administration</td><td class="num">1</td><td>Opening hours, turnover buffer, database exclusion constraints, admin resource APIs, migrations V3–V6</td></tr>
+            <tr><td>Quality and performance</td><td class="num">2</td><td>Coverage improvements, end-to-end and performance suites</td></tr>
+            <tr><td>Documentation</td><td class="num">1</td><td>Verification evidence, this document, demo and integration guides</td></tr>
+            <tr><td><strong>Total</strong></td><td class="num"><strong>14</strong></td><td>Estimated range 12–16&nbsp;h</td></tr>
+          </tbody>
+        </table>
+        <table class="qa-coverage-table">
+          <caption>Delivery metrics</caption>
+          <thead>
+            <tr><th>Metric</th><th class="num">Value</th><th>Source</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Tasks completed</td><td class="num">117</td><td>Task list (all items complete)</td></tr>
+            <tr><td>Commits on <code>main</code></td><td class="num">39</td><td>Git history (Conventional Commits)</td></tr>
+            <tr><td>Automated backend tests</td><td class="num">280</td><td><a href="#s91">§6.3</a> and <a href="#s91-jacoco">§6.4.1</a></td></tr>
+            <tr><td>Focused working hours</td><td class="num">12–16</td><td>Estimate (table above)</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="impl-tools">9.3 Tools</h3>
+        <table>
+          <thead>
+            <tr><th>Category</th><th>Tools</th><th>Purpose</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Development environment</td><td>Cursor with Cursor Agent; JDK&nbsp;21</td><td>Code editing, terminal commands, and assisted implementation</td></tr>
+            <tr><td>Specification workflow</td><td>Spec Kit</td><td>Specification, clarification, planning, task breakdown, and consistency checks</td></tr>
+            <tr><td>Project guidance</td><td>Project rules for workflow, architecture, Java style, persistence, Git, and code quality</td><td>Consistent standards applied to every change</td></tr>
+            <tr><td>Build and test</td><td>Gradle, Spring Boot&nbsp;3.5, Testcontainers, JaCoCo</td><td>Build, integration tests against PostgreSQL, coverage reports</td></tr>
+            <tr><td>Runtime</td><td>Docker Compose, PostgreSQL&nbsp;16, Keycloak</td><td>Local database and demo authorization server</td></tr>
+            <tr><td>End-to-end and performance</td><td>Playwright, k6</td><td>API and UI journeys against the running stack (§6.2); load scenarios (§6.6)</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="references">References</h2>
+        <ul>
+          <li>OpenAPI 3 contract — served by the running API at <code>/v3/api-docs</code></li>
+          <li><a href="requirements-traceability.html">requirements-traceability.html</a> — requirement → test mapping (companion)</li>
+          <li><a href="system-design.html">system-design.html</a> — design deep-dive extract (companion)</li>
+          <li><a href="technical-reference.html">technical-reference.html</a> — implementation map (companion)</li>
+        </ul>
+      </article>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js" crossorigin="anonymous"></script>
+    <script src="mermaid-boot.js"></script>
+  </body>
+</html>
