@@ -122,6 +122,12 @@ public class BookAppointmentService {
         lockResourcesInAscendingOrder(pair.technicianId(), pair.serviceBayId());
 
         int turnoverMinutes = schedulingPolicy.turnoverMinutes();
+        if (appointmentRepository.hasConfirmedVehicleOverlap(
+                vehicle.getId(), interval.start(), interval.end(), null)) {
+            bookingConflicts.increment();
+            throw SchedulingProblemException.bookingConflict(
+                    "This vehicle already has a confirmed appointment during the requested time");
+        }
         if (appointmentRepository.hasConfirmedTechnicianOverlap(
                         pair.technicianId(),
                         interval.start(),

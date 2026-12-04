@@ -99,6 +99,12 @@ public class RescheduleAppointmentService {
 
         UUID excludeId = entity.getId();
         int turnoverMinutes = schedulingPolicy.turnoverMinutes();
+        if (appointmentRepository.hasConfirmedVehicleOverlap(
+                entity.getVehicleId(), interval.start(), interval.end(), excludeId)) {
+            bookingConflicts.increment();
+            throw SchedulingProblemException.bookingConflict(
+                    "This vehicle already has a confirmed appointment during the requested time");
+        }
         if (appointmentRepository.hasConfirmedTechnicianOverlap(
                         pair.technicianId(),
                         interval.start(),

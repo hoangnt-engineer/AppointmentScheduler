@@ -59,6 +59,17 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
             @Param("turnoverMinutes") int turnoverMinutes,
             @Param("excludeId") UUID excludeId);
 
+    @Query(
+            """
+            SELECT COUNT(a) > 0 FROM AppointmentEntity a
+            WHERE a.vehicleId = :vehicleId
+              AND a.status = 'CONFIRMED'
+              AND a.startAt < :endAt
+              AND a.endAt > :startAt
+              AND (:excludeId IS NULL OR a.id <> :excludeId)
+            """)
+    boolean hasConfirmedVehicleOverlap(UUID vehicleId, Instant startAt, Instant endAt, UUID excludeId);
+
     default boolean hasConfirmedTechnicianOverlap(
             UUID technicianId, Instant startAt, Instant endAt, UUID excludeId, int turnoverMinutes) {
         return existsConfirmedTechnicianOverlap(
