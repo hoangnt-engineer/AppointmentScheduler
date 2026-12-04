@@ -174,7 +174,7 @@ class BookAppointmentServiceTest {
         stubHappyPathPrerequisites();
         stubPairAndLocks(TECH_LOW, BAY_HIGH);
         when(appointmentRepository.hasConfirmedTechnicianOverlap(
-                        eq(TECH_LOW), eq(START), any(), isNull(), eq(0)))
+                        eq(TECH_LOW), any(), any(), isNull()))
                 .thenReturn(true);
 
         assertThrows(
@@ -198,10 +198,10 @@ class BookAppointmentServiceTest {
     void book_serviceBayOverlap_conflict() {
         stubHappyPathPrerequisites();
         stubPairAndLocks(TECH_LOW, BAY_HIGH);
-        when(appointmentRepository.hasConfirmedTechnicianOverlap(any(), any(), any(), isNull(), eq(0)))
+        when(appointmentRepository.hasConfirmedTechnicianOverlap(any(), any(), any(), isNull()))
                 .thenReturn(false);
         when(appointmentRepository.hasConfirmedServiceBayOverlap(
-                        eq(BAY_HIGH), eq(START), any(), isNull(), eq(0)))
+                        eq(BAY_HIGH), any(), any(), isNull()))
                 .thenReturn(true);
 
         assertThrows(
@@ -291,9 +291,9 @@ class BookAppointmentServiceTest {
     private void stubNoOverlap() {
         when(appointmentRepository.hasConfirmedVehicleOverlap(any(), any(), any(), isNull()))
                 .thenReturn(false);
-        when(appointmentRepository.hasConfirmedTechnicianOverlap(any(), any(), any(), isNull(), eq(0)))
+        when(appointmentRepository.hasConfirmedTechnicianOverlap(any(), any(), any(), isNull()))
                 .thenReturn(false);
-        when(appointmentRepository.hasConfirmedServiceBayOverlap(any(), any(), any(), isNull(), eq(0)))
+        when(appointmentRepository.hasConfirmedServiceBayOverlap(any(), any(), any(), isNull()))
                 .thenReturn(false);
     }
 

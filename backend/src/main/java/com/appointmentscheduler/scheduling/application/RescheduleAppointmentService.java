@@ -98,7 +98,7 @@ public class RescheduleAppointmentService {
         lockResourcesInAscendingOrder(pair.technicianId(), pair.serviceBayId());
 
         UUID excludeId = entity.getId();
-        int turnoverMinutes = schedulingPolicy.turnoverMinutes();
+        Instant overlapProbeStart = schedulingPolicy.overlapProbeStart(interval.start());
         if (appointmentRepository.hasConfirmedVehicleOverlap(
                 entity.getVehicleId(), interval.start(), interval.end(), excludeId)) {
             bookingConflicts.increment();
@@ -106,17 +106,9 @@ public class RescheduleAppointmentService {
                     "This vehicle already has a confirmed appointment during the requested time");
         }
         if (appointmentRepository.hasConfirmedTechnicianOverlap(
-                        pair.technicianId(),
-                        interval.start(),
-                        interval.end(),
-                        excludeId,
-                        turnoverMinutes)
+                        pair.technicianId(), interval.end(), overlapProbeStart, excludeId)
                 || appointmentRepository.hasConfirmedServiceBayOverlap(
-                        pair.serviceBayId(),
-                        interval.start(),
-                        interval.end(),
-                        excludeId,
-                        turnoverMinutes)) {
+                        pair.serviceBayId(), interval.end(), overlapProbeStart, excludeId)) {
             bookingConflicts.increment();
             throw SchedulingProblemException.bookingConflict("The requested slot is no longer available");
         }

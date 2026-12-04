@@ -18,7 +18,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 class BookingCustomerResolutionIT extends AbstractIntegrationTest {
 
-    private static final String SLOT = "2032-03-10T11:00:00Z";
+    private static final String SLOT_ANONYMOUS = "2032-03-10T10:00:00Z";
+    private static final String SLOT_JWT = "2032-03-10T11:00:00Z";
 
     @Autowired
     MockMvc mockMvc;
@@ -27,7 +28,7 @@ class BookingCustomerResolutionIT extends AbstractIntegrationTest {
     void anonymousBookingUsesVehicleOwnerCustomer() throws Exception {
         String body =
                 BookingTestSupport.autoAssignJson(
-                        DemoIds.VEHICLE, DemoIds.SERVICE_TYPE_OIL, DemoIds.DEALERSHIP, SLOT);
+                        DemoIds.VEHICLE, DemoIds.SERVICE_TYPE_OIL, DemoIds.DEALERSHIP, SLOT_ANONYMOUS);
 
         mockMvc.perform(
                         post(BookingTestSupport.bookingPath())
@@ -41,7 +42,7 @@ class BookingCustomerResolutionIT extends AbstractIntegrationTest {
     void jwtWithMatchingCustomerIdBooksForTokenCustomer() throws Exception {
         String body =
                 BookingTestSupport.autoAssignJson(
-                        DemoIds.VEHICLE, DemoIds.SERVICE_TYPE_OIL, DemoIds.DEALERSHIP, SLOT);
+                        DemoIds.VEHICLE, DemoIds.SERVICE_TYPE_OIL, DemoIds.DEALERSHIP, SLOT_JWT);
 
         mockMvc.perform(
                         post(BookingTestSupport.bookingPath())

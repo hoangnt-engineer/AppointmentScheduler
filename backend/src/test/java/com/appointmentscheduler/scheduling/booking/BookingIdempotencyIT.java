@@ -60,7 +60,7 @@ class BookingIdempotencyIT extends AbstractIntegrationTest {
                         DemoIds.VEHICLE,
                         DemoIds.SERVICE_TYPE_OIL,
                         DemoIds.DEALERSHIP,
-                        START_T1);
+                        START_T2);
 
         MvcResult first =
                 mockMvc.perform(

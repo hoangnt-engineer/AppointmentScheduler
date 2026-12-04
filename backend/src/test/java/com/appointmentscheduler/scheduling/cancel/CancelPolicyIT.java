@@ -21,7 +21,9 @@ import org.springframework.test.web.servlet.MvcResult;
 @AutoConfigureMockMvc
 class CancelPolicyIT extends AbstractIntegrationTest {
 
-    private static final String SLOT = "2030-06-26T11:00:00Z";
+    private static final String SLOT_CANCEL_OK = "2030-06-26T11:00:00Z";
+    private static final String SLOT_CROSS_CUSTOMER = "2030-06-26T12:00:00Z";
+    private static final String SLOT_REBOOK = "2030-06-26T13:00:00Z";
 
     @Autowired MockMvc mockMvc;
 
@@ -29,7 +31,7 @@ class CancelPolicyIT extends AbstractIntegrationTest {
 
     @Test
     void cancelConfirmedAppointmentReturns200WithCancelledStatus() throws Exception {
-        UUID appointmentId = bookAutoAt(SLOT);
+        UUID appointmentId = bookAutoAt(SLOT_CANCEL_OK);
 
         mockMvc.perform(
                         post(BookingTestSupport.cancelPath(appointmentId))
@@ -41,7 +43,7 @@ class CancelPolicyIT extends AbstractIntegrationTest {
 
     @Test
     void crossCustomerCancelReturns403() throws Exception {
-        UUID appointmentId = bookAutoAt(SLOT);
+        UUID appointmentId = bookAutoAt(SLOT_CROSS_CUSTOMER);
 
         mockMvc.perform(
                         post(BookingTestSupport.cancelPath(appointmentId))
@@ -54,7 +56,7 @@ class CancelPolicyIT extends AbstractIntegrationTest {
 
     @Test
     void afterCancelExplicitResourcesCanBeRebooked() throws Exception {
-        UUID appointmentId = bookAutoAt(SLOT);
+        UUID appointmentId = bookAutoAt(SLOT_REBOOK);
         mockMvc.perform(
                         post(BookingTestSupport.cancelPath(appointmentId))
                                 .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
@@ -68,9 +70,9 @@ class CancelPolicyIT extends AbstractIntegrationTest {
                                                 DemoIds.VEHICLE_2,
                                                 DemoIds.SERVICE_TYPE_OIL,
                                                 DemoIds.DEALERSHIP,
-                                                SLOT)))
+                                                SLOT_REBOOK)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.startTime").value(SLOT));
+                .andExpect(jsonPath("$.startTime").value(SLOT_REBOOK));
     }
 
     private UUID bookAutoAt(String startTime) throws Exception {

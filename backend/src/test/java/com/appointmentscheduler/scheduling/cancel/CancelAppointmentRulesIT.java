@@ -21,7 +21,8 @@ import org.springframework.test.web.servlet.MvcResult;
 @AutoConfigureMockMvc
 class CancelAppointmentRulesIT extends AbstractIntegrationTest {
 
-    private static final String SLOT = "2030-09-11T11:00:00Z";
+    private static final String SLOT_IDEMPOTENT = "2030-09-11T11:00:00Z";
+    private static final String SLOT_JWT_MISMATCH = "2030-09-11T12:00:00Z";
 
     @Autowired MockMvc mockMvc;
 
@@ -37,7 +38,7 @@ class CancelAppointmentRulesIT extends AbstractIntegrationTest {
 
     @Test
     void secondCancelIsIdempotent200() throws Exception {
-        UUID appointmentId = bookOilAt(SLOT);
+        UUID appointmentId = bookOilAt(SLOT_IDEMPOTENT);
         mockMvc.perform(
                         post(BookingTestSupport.cancelPath(appointmentId))
                                 .header("Authorization", "Bearer " + BookingTestSupport.bearerForCustomer(DemoIds.CUSTOMER)))
@@ -53,7 +54,7 @@ class CancelAppointmentRulesIT extends AbstractIntegrationTest {
 
     @Test
     void cancelWithMismatchedJwtCustomerReturns403() throws Exception {
-        UUID appointmentId = bookOilAt(SLOT);
+        UUID appointmentId = bookOilAt(SLOT_JWT_MISMATCH);
         mockMvc.perform(
                         post(BookingTestSupport.cancelPath(appointmentId))
                                 .header(

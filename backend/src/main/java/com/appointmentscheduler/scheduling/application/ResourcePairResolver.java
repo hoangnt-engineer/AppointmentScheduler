@@ -139,9 +139,10 @@ public class ResourcePairResolver {
         if (technicianIds.isEmpty() && serviceBayIds.isEmpty()) {
             return ConfirmedResourceSchedule.empty(schedulingPolicy);
         }
+        Instant overlapProbeStart = schedulingPolicy.overlapProbeStart(windowStart);
         List<ConfirmedAppointmentIntervalView> rows =
                 appointmentRepository.findConfirmedIntervalsByDealershipOverlapping(
-                        dealershipId, windowStart, windowEnd, schedulingPolicy.turnoverMinutes());
+                        dealershipId, overlapProbeStart, windowEnd);
         List<ConfirmedResourceSchedule.ConfirmedBookingInterval> intervals = new ArrayList<>(rows.size());
         for (ConfirmedAppointmentIntervalView row : rows) {
             intervals.add(

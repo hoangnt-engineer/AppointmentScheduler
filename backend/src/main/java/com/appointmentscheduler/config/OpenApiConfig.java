@@ -52,8 +52,8 @@ public class OpenApiConfig {
                                                                         "Book appointments"))))))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH_SCHEME))
                 .addServersItem(new Server()
-                        .url("http://localhost:8080/api/v1")
-                        .description("Local dev (normative paths in specs/001-unified-service-scheduler/contracts/openapi.yaml)"));
+                        .url("/")
+                        .description("Current host — operation paths already include /api/v1"));
     }
 
     @Bean

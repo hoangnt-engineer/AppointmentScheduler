@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @AutoConfigureMockMvc
 class CancelAppointmentIT extends AbstractIntegrationTest {
 
-    private static final String SLOT = "2030-09-10T10:00:00Z";
+    private static final String SLOT = "2030-09-12T10:00:00Z";
 
     @Autowired MockMvc mockMvc;
 

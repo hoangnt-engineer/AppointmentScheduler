@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -76,6 +77,15 @@ public class SchedulingPolicy {
 
     public int turnoverMinutes() {
         return turnoverMinutes;
+    }
+
+    /** Start of the probe window for technician/bay overlap (accounts for post-job turnover). */
+    public Instant overlapProbeStart(Instant candidateStart) {
+        Objects.requireNonNull(candidateStart, "candidateStart");
+        if (turnoverMinutes == 0) {
+            return candidateStart;
+        }
+        return candidateStart.minus(turnoverMinutes, ChronoUnit.MINUTES);
     }
 
     public boolean enforceOpeningHours() {

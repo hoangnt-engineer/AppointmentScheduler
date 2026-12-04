@@ -105,6 +105,11 @@ class SchedulingPolicyTest {
     }
 
     @Test
+    void withTurnoverMinutes_rejectsNegative() {
+        assertThrows(IllegalArgumentException.class, () -> SchedulingPolicy.withTurnoverMinutes(-1));
+    }
+
+    @Test
     void selectLowestEligiblePair_picksLowestTechnicianThenBay() {
         List<TechnicianBayPair> pairs =
                 List.of(new TechnicianBayPair(TECH_B, BAY_2), new TechnicianBayPair(TECH_A, BAY_2));
@@ -112,5 +117,14 @@ class SchedulingPolicyTest {
         Optional<TechnicianBayPair> selected = policy.selectLowestEligiblePair(pairs);
 
         assertEquals(Optional.of(new TechnicianBayPair(TECH_A, BAY_2)), selected);
+    }
+
+    @Test
+    void overlapProbeStart_shiftsBackByTurnoverMinutes() {
+        Instant start = Instant.parse("2030-01-01T10:00:00Z");
+        SchedulingPolicy withTurnover = SchedulingPolicy.withTurnoverMinutes(15);
+
+        assertEquals(start, SchedulingPolicy.withTurnoverMinutes(0).overlapProbeStart(start));
+        assertEquals(Instant.parse("2030-01-01T09:45:00Z"), withTurnover.overlapProbeStart(start));
     }
 }
